@@ -24,8 +24,7 @@ vp test
 pnpm knip
 ```
 
-If you changed a published package, add a changeset:
+## Releases
 
-```sh
-pnpm changeset
-```
+Push a `v*` tag (e.g. `v0.1.0`). CI builds a multi-arch Docker image, pushes it to
+`ghcr.io/minocorp/opencompany`, and creates a GitHub Release with generated notes.

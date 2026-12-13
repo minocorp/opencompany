@@ -10,4 +10,3 @@
 
 - [ ] `vp check` passes
 - [ ] `vp test` passes
-- [ ] Added a changeset (`pnpm changeset`) if a published package changed
