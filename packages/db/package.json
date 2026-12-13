@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "drizzle-orm": "catalog:",
-    "postgres": "4.3.0"
+    "postgres": "catalog:"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",

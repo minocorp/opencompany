@@ -28,7 +28,7 @@ export const workspaces = {
     .input(z.object({ name: z.string().trim().min(1).max(100), slug: Slug }))
     .output(Workspace)
     .handler(({ input, context }) =>
-      context.db.transaction(async (tx) => {
+      context.events.write(context.actor.id, async (tx, emit) => {
         const [workspace] = await tx
           .insert(table)
           .values(input)
@@ -39,6 +39,10 @@ export const workspaces = {
         await tx
           .insert(members)
           .values({ workspaceId: workspace.id, userId: context.actor.id, role: 'owner' });
+        emit(workspace.id, {
+          type: 'workspace.created',
+          data: { name: workspace.name, slug: workspace.slug },
+        });
         return { ...workspace, role: 'owner' as const };
       }),
     ),

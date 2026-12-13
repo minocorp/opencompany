@@ -1,69 +1,13 @@
-import { PGlite } from '@electric-sql/pglite';
-import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { createORPCClient } from '@orpc/client';
-import { RPCLink } from '@orpc/client/fetch';
-import type { RouterClient } from '@orpc/server';
-import { migrate } from '@opencompany/db';
 import { users } from '@opencompany/db/schema';
-import { drizzle } from 'drizzle-orm/pglite';
-import { pino } from 'pino';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createApp } from './app.ts';
-import { createLifecycle } from './lifecycle.ts';
-import type { Router } from './orpc/router.ts';
-
-const origin = 'http://localhost';
-const json = (body: unknown) => ({
-  method: 'POST',
-  headers: { 'content-type': 'application/json' },
-  body: JSON.stringify(body),
-});
-
-async function setup() {
-  const db = drizzle({ client: new PGlite() });
-  await migrate(db);
-  const lifecycle = createLifecycle();
-  const services = { db, logger: pino({ level: 'silent' }), secureCookies: false };
-  const app = createApp(services, lifecycle, origin);
-  const fetch = async (input: string | URL | Request, init?: RequestInit) =>
-    app.fetch(
-      input instanceof Request
-        ? new Request(input, init)
-        : new Request(new URL(input, origin), init),
-    );
-
-  const client = (headers: Record<string, string>): RouterClient<Router> =>
-    createORPCClient(new RPCLink({ origin, url: '/rpc', fetch, headers }));
-
-  async function signUp(email: string) {
-    const response = await fetch(
-      '/auth/sign-up',
-      json({ name: email.split('@')[0], email, password: 'correct-horse-battery' }),
-    );
-    const cookie = response.headers.get('set-cookie')?.split(';')[0] ?? '';
-    return { response, cookie, rpc: client({ cookie, origin }) };
-  }
-
-  async function connectMcp(token: string) {
-    const mcp = new Client({ name: 'test-agent', version: '0.0.0' });
-    await mcp.connect(
-      new StreamableHTTPClientTransport(new URL('/mcp', origin), {
-        fetch,
-        requestInit: { headers: { authorization: `Bearer ${token}` } },
-      }),
-    );
-    return mcp;
-  }
-
-  return { db, lifecycle, fetch, client, signUp, connectMcp };
-}
+import { createHarness, json, origin } from './testing/harness.ts';
 
 describe('app', () => {
-  let t: Awaited<ReturnType<typeof setup>>;
-  let mino: Awaited<ReturnType<Awaited<ReturnType<typeof setup>>['signUp']>>;
+  let t: Awaited<ReturnType<typeof createHarness>>;
+  let mino: Awaited<ReturnType<typeof t.signUp>>;
 
   beforeAll(async () => {
-    t = await setup();
+    t = await createHarness();
     mino = await t.signUp('Mino@Example.com');
   });
 
@@ -281,6 +225,8 @@ describe('app', () => {
           'workspaces_members',
         ]),
       );
+
+      expect(tools.map((tool) => tool.name)).not.toContain('events_subscribe');
 
       const result = await mcp.callTool({ name: 'workspaces_list', arguments: {} });
       expect(result.structuredContent).toMatchObject({

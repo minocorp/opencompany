@@ -40,7 +40,7 @@ export const bots = {
     .output(Bot)
     .handler(async ({ input: { workspaceId, name, description }, context }) => {
       await requireManager(context.db, workspaceId, context.actor.id);
-      return context.db.transaction(async (tx) => {
+      return context.events.write(context.actor.id, async (tx, emit) => {
         const [user] = await tx
           .insert(users)
           .values({ kind: 'bot', name })
@@ -50,6 +50,7 @@ export const bots = {
           .values({ userId: user!.id, workspaceId, description, createdBy: context.actor.id })
           .returning();
         await tx.insert(members).values({ workspaceId, userId: user!.id, role: 'member' });
+        emit(workspaceId, { type: 'bot.created', data: { botId: user!.id, name } });
         return {
           id: bot!.userId,
           workspaceId,
@@ -86,8 +87,11 @@ export const bots = {
     .meta(openapi({ method: 'DELETE', path: '/bots/{botId}', summary: 'Delete a bot' }))
     .input(BotId)
     .handler(async ({ input, context }) => {
-      await requireManagedBot(context.db, input.botId, context.actor.id);
-      await context.db.delete(users).where(eq(users.id, input.botId));
+      const workspaceId = await requireManagedBot(context.db, input.botId, context.actor.id);
+      await context.events.write(context.actor.id, async (tx, emit) => {
+        await tx.delete(users).where(eq(users.id, input.botId));
+        emit(workspaceId, { type: 'bot.deleted', data: { botId: input.botId } });
+      });
     }),
 
   keys: {
@@ -141,4 +145,5 @@ async function requireManagedBot(db: Database, botId: string, userId: string) {
     .where(eq(table.userId, botId));
   if (!bot) throw new ORPCError('NOT_FOUND');
   await requireManager(db, bot.workspaceId, userId);
+  return bot.workspaceId;
 }
