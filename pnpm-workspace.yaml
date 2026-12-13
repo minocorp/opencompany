@@ -2,8 +2,19 @@ packages:
   - apps/*
   - packages/*
 
-catalog: {}
+catalog:
+  '@types/node': ^26.0.0
+  drizzle-orm: 1.0.0-rc.6
+  drizzle-kit: 1.0.0-rc.6
+  zod: ^4.6.7
+
+minimumReleaseAgeExclude:
+  - hono@5.0.2
 
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.2000
   vitest@*: 5.1.2
+
+permissions:
+  drizzle-kit:
+    skills: false

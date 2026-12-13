@@ -1,0 +1,10 @@
+import { ORPCError, os } from '@orpc/server';
+import type { Actor } from '../auth/actor.ts';
+import type { Services } from '../services.ts';
+
+export type Context = Services & { actor: Actor | null };
+
+export const authed = os.$context<Context>().use(({ context, next }) => {
+  if (!context.actor) throw new ORPCError('UNAUTHORIZED');
+  return next({ context: { actor: context.actor } });
+});
