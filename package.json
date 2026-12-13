@@ -7,13 +7,9 @@
     "check": "vp check",
     "test": "vp test",
     "build": "vp run -r build",
-    "knip": "knip",
-    "changeset": "changeset",
-    "version": "changeset version",
-    "release": "vp run -r build && changeset publish"
+    "knip": "knip"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.2.0",
     "knip": "^6.55.0",
     "typescript": "^7.0.2",
     "vite-plus": "^1.10.0"
