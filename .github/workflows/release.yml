@@ -22,7 +22,6 @@ jobs:
           cache: true
       - uses: changesets/action@v2.1.2
         with:
-          version: pnpm run version
-          publish: pnpm run release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          version-script: pnpm run version
+          publish-script: pnpm run release
+          github-token: ${{ secrets.GITHUB_TOKEN }}
