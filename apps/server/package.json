@@ -22,6 +22,7 @@
     "drizzle-orm": "catalog:",
     "hono": "5.0.2",
     "pino": "10.4.0",
+    "postgres": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
