@@ -8,3 +8,9 @@ export const authed = os.$context<Context>().use(({ context, next }) => {
   if (!context.actor) throw new ORPCError('UNAUTHORIZED');
   return next({ context: { actor: context.actor } });
 });
+
+export const human = authed.use(({ context, next }) => {
+  if (context.actor.kind !== 'human')
+    throw new ORPCError('FORBIDDEN', { message: 'Only humans can do this' });
+  return next();
+});

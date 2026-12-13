@@ -35,7 +35,7 @@ export function auth({ db, secureCookies }: Services) {
       const { name, email, password } = input.data;
       const [user] = await db
         .insert(users)
-        .values({ name, email, passwordHash: await hashPassword(password) })
+        .values({ kind: 'human', name, email, passwordHash: await hashPassword(password) })
         .onConflictDoNothing()
         .returning({ id: users.id, name: users.name, email: users.email });
       if (!user) return c.json({ error: 'email_taken' }, 409);

@@ -6,8 +6,9 @@ import { validateSession } from './sessions.ts';
 
 export const Actor = z.object({
   id: z.uuid(),
+  kind: z.enum(['human', 'bot']),
   name: z.string(),
-  email: z.email(),
+  email: z.email().nullable(),
 });
 
 export type Actor = z.infer<typeof Actor>;
@@ -26,5 +27,5 @@ function bearerToken(headers: Headers) {
 }
 
 function toActor(user: Actor | null) {
-  return user && { id: user.id, name: user.name, email: user.email };
+  return user && { id: user.id, kind: user.kind, name: user.name, email: user.email };
 }

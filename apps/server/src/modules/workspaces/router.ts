@@ -1,10 +1,10 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { members, users, workspaces as table } from '@opencompany/db/schema';
-import type { Database } from '@opencompany/db';
-import { authed } from '../../orpc/base.ts';
+import { authed, human } from '../../orpc/base.ts';
+import { requireMember } from './access.ts';
 
 const Role = z.enum(['owner', 'admin', 'member']);
 const Slug = z
@@ -14,10 +14,16 @@ const Slug = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
 const Workspace = z.object({ id: z.uuid(), name: z.string(), slug: z.string(), role: Role });
-const Member = z.object({ userId: z.uuid(), name: z.string(), email: z.string(), role: Role });
+const Member = z.object({
+  userId: z.uuid(),
+  kind: z.enum(['human', 'bot']),
+  name: z.string(),
+  email: z.string().nullable(),
+  role: Role,
+});
 
 export const workspaces = {
-  create: authed
+  create: human
     .meta(openapi({ method: 'POST', path: '/workspaces', summary: 'Create a workspace' }))
     .input(z.object({ name: z.string().trim().min(1).max(100), slug: Slug }))
     .output(Workspace)
@@ -60,21 +66,18 @@ export const workspaces = {
     .input(z.object({ workspaceId: z.uuid() }))
     .output(z.array(Member))
     .handler(async ({ input, context }) => {
-      await requireMembership(context.db, input.workspaceId, context.actor.id);
+      await requireMember(context.db, input.workspaceId, context.actor.id);
       return context.db
-        .select({ userId: users.id, name: users.name, email: users.email, role: members.role })
+        .select({
+          userId: users.id,
+          kind: users.kind,
+          name: users.name,
+          email: users.email,
+          role: members.role,
+        })
         .from(members)
         .innerJoin(users, eq(users.id, members.userId))
         .where(eq(members.workspaceId, input.workspaceId))
         .orderBy(asc(users.name));
     }),
 };
-
-async function requireMembership(db: Database, workspaceId: string, userId: string) {
-  const [membership] = await db
-    .select({ role: members.role })
-    .from(members)
-    .where(and(eq(members.workspaceId, workspaceId), eq(members.userId, userId)));
-  if (!membership) throw new ORPCError('NOT_FOUND');
-  return membership;
-}

@@ -1,0 +1,346 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4335d03a-bb50-4a8a-b602-9908e4202091",
+  "prevIds": ["99009695-4e88-496b-ac39-0932cb7ed459"],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "user_kind"],
+      "writes": [
+        "s|enum|public.user_kind",
+        "n|enum|public.user_kind",
+        "e|enum|public.user_kind",
+        "n|type|public.user_kind"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "bots"],
+      "writes": [
+        "s|tbl|public.bots",
+        "n|tbl|public.bots",
+        "e|tbl|public.bots",
+        "n|rel|public.bots",
+        "n|type|public.bots",
+        "n|rel|public.bots_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "users", "kind"],
+      "writes": ["s|col|public.users.kind", "n|col|public.users.kind", "e|col|public.users.kind"],
+      "reads": ["n|tbl|public.users", "n|sch|public", "n|enum|public.user_kind"]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "users", "email"],
+      "writes": ["s|colprop|public.users.email.notNull"],
+      "reads": ["n|tbl|public.users", "n|sch|public", "n|col|public.users.email"],
+      "sqlHash": "fb7521ebb57d0a4e"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "bots", "bots_workspace_id_index"],
+      "writes": [
+        "s|idx|public.bots_workspace_id_index",
+        "n|idx|public.bots_workspace_id_index",
+        "e|idx|public.bots_workspace_id_index",
+        "n|rel|public.bots_workspace_id_index"
+      ],
+      "reads": ["n|tbl|public.bots", "n|sch|public", "n|col|public.bots.workspace_id"]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bots"],
+      "writes": [
+        "s|fk|public.bots.bots_user_id_users_id_fkey",
+        "n|fk|public.bots.bots_user_id_users_id_fkey",
+        "e|fk|public.bots.bots_user_id_users_id_fkey",
+        "n|con|public.bots.bots_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bots",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.bots.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bots"],
+      "writes": [
+        "s|fk|public.bots.bots_workspace_id_workspaces_id_fkey",
+        "n|fk|public.bots.bots_workspace_id_workspaces_id_fkey",
+        "e|fk|public.bots.bots_workspace_id_workspaces_id_fkey",
+        "n|con|public.bots.bots_workspace_id_workspaces_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bots",
+        "n|sch|public",
+        "n|tbl|public.workspaces",
+        "n|sch|public",
+        "n|col|public.bots.workspace_id",
+        "n|col|public.workspaces.id",
+        "e|uniqueness|public.workspaces.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bots"],
+      "writes": [
+        "s|fk|public.bots.bots_created_by_users_id_fkey",
+        "n|fk|public.bots.bots_created_by_users_id_fkey",
+        "e|fk|public.bots.bots_created_by_users_id_fkey",
+        "n|con|public.bots.bots_created_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bots",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.bots.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": ["table", "public", "users"],
+      "writes": [
+        "s|ck|public.users.users_credentials_check",
+        "n|ck|public.users.users_credentials_check",
+        "e|ck|public.users.users_credentials_check",
+        "n|con|public.users.users_credentials_check"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.kind",
+        "n|col|public.users.email",
+        "n|col|public.users.password_hash"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bots",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "user_kind",
+        "values": ["human", "bot"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "kind",
+        "type": "user_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "bots_workspace_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "bots_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "bots_workspace_id_workspaces_id_fkey",
+        "nameExplicit": false,
+        "columns": ["workspace_id"],
+        "schemaTo": "public",
+        "tableTo": "workspaces",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "bots_created_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["created_by"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "bots_pkey",
+        "columns": ["user_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "users_credentials_check",
+        "value": "(\"kind\" = 'human' and \"email\" is not null) or (\"kind\" = 'bot' and \"email\" is null and \"password_hash\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"users\",\"email\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

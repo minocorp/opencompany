@@ -1,14 +1,27 @@
-import { index, snakeCase, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { check, index, pgEnum, snakeCase, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { createdAt, id, updatedAt } from './columns.ts';
 
-export const users = snakeCase.table('users', {
-  id: id(),
-  name: text().notNull(),
-  email: text().notNull().unique(),
-  passwordHash: text(),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
+export const userKind = pgEnum('user_kind', ['human', 'bot']);
+
+export const users = snakeCase.table(
+  'users',
+  {
+    id: id(),
+    kind: userKind().notNull(),
+    name: text().notNull(),
+    email: text().unique(),
+    passwordHash: text(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    check(
+      'users_credentials_check',
+      sql`(${table.kind} = 'human' and ${table.email} is not null) or (${table.kind} = 'bot' and ${table.email} is null and ${table.passwordHash} is null)`,
+    ),
+  ],
+);
 
 export const sessions = snakeCase.table(
   'sessions',

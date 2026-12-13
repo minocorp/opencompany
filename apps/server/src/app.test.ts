@@ -4,6 +4,7 @@ import { createORPCClient } from '@orpc/client';
 import { RPCLink } from '@orpc/client/fetch';
 import type { RouterClient } from '@orpc/server';
 import { migrate } from '@opencompany/db';
+import { users } from '@opencompany/db/schema';
 import { drizzle } from 'drizzle-orm/pglite';
 import { pino } from 'pino';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
@@ -54,7 +55,7 @@ async function setup() {
     return mcp;
   }
 
-  return { lifecycle, fetch, client, signUp, connectMcp };
+  return { db, lifecycle, fetch, client, signUp, connectMcp };
 }
 
 describe('app', () => {
@@ -172,6 +173,91 @@ describe('app', () => {
       ).rejects.toMatchObject({
         code: 'NOT_FOUND',
       });
+    });
+  });
+
+  describe('bots', () => {
+    const asBot = (token: string) => t.client({ authorization: `Bearer ${token}` });
+
+    async function createBot(name: string) {
+      const [workspace] = await mino.rpc.workspaces.list();
+      const bot = await mino.rpc.bots.create({
+        workspaceId: workspace!.id,
+        name,
+        description: 'Triages issues',
+      });
+      const { token } = await mino.rpc.bots.keys.create({ botId: bot.id, name: 'default' });
+      return { workspace: workspace!, bot, token };
+    }
+
+    it('joins the workspace as a member', async () => {
+      const { workspace, bot } = await createBot('Triage');
+      expect(bot).toMatchObject({ name: 'Triage', description: 'Triages issues' });
+      expect(await mino.rpc.bots.list({ workspaceId: workspace.id })).toEqual([bot]);
+      expect(await mino.rpc.workspaces.members({ workspaceId: workspace.id })).toContainEqual(
+        expect.objectContaining({ userId: bot.id, kind: 'bot', email: null, role: 'member' }),
+      );
+    });
+
+    it('acts as itself with its own key', async () => {
+      const { bot, token } = await createBot('Scribe');
+      expect(await asBot(token).users.me()).toEqual({
+        id: bot.id,
+        kind: 'bot',
+        name: 'Scribe',
+        email: null,
+      });
+      expect(await asBot(token).workspaces.list()).toEqual([
+        expect.objectContaining({ role: 'member' }),
+      ]);
+    });
+
+    it('cannot mint keys, create workspaces or manage bots', async () => {
+      const { workspace, bot, token } = await createBot('Contained');
+      const forbidden = { code: 'FORBIDDEN' };
+      await expect(asBot(token).apiKeys.create({ name: 'escape' })).rejects.toMatchObject(
+        forbidden,
+      );
+      await expect(
+        asBot(token).workspaces.create({ name: 'own', slug: 'own' }),
+      ).rejects.toMatchObject(forbidden);
+      await expect(
+        asBot(token).bots.keys.create({ botId: bot.id, name: 'more' }),
+      ).rejects.toMatchObject(forbidden);
+      await expect(
+        asBot(token).bots.create({ workspaceId: workspace.id, name: 'child' }),
+      ).rejects.toMatchObject(forbidden);
+    });
+
+    it('is invisible to outsiders', async () => {
+      const { workspace, bot } = await createBot('Private');
+      const outsider = await t.signUp('outsider@example.com');
+      const notFound = { code: 'NOT_FOUND' };
+      await expect(outsider.rpc.bots.list({ workspaceId: workspace.id })).rejects.toMatchObject(
+        notFound,
+      );
+      await expect(outsider.rpc.bots.delete({ botId: bot.id })).rejects.toMatchObject(notFound);
+    });
+
+    it('stops working once its key is revoked or it is deleted', async () => {
+      const { workspace, bot, token } = await createBot('Temporary');
+      const [key] = await mino.rpc.bots.keys.list({ botId: bot.id });
+      await mino.rpc.bots.keys.revoke({ botId: bot.id, keyId: key!.id });
+      await expect(asBot(token).users.me()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+
+      const { token: second } = await mino.rpc.bots.keys.create({ botId: bot.id, name: 'second' });
+      await mino.rpc.bots.delete({ botId: bot.id });
+      await expect(asBot(second).users.me()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+      expect(await mino.rpc.bots.list({ workspaceId: workspace.id })).not.toContainEqual(
+        expect.objectContaining({ id: bot.id }),
+      );
+    });
+
+    it('keeps humans and bots apart in the database', async () => {
+      await expect(t.db.insert(users).values({ kind: 'human', name: 'ghost' })).rejects.toThrow();
+      await expect(
+        t.db.insert(users).values({ kind: 'bot', name: 'imposter', email: 'x@example.com' }),
+      ).rejects.toThrow();
     });
   });
 
