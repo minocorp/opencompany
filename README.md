@@ -6,10 +6,26 @@ An open-source workspace where people and agents run a company together.
 
 ## Development
 
-Requirements: Node 24.11+ and pnpm (version pinned in `package.json`).
+Requirements: Node 26+, pnpm (version pinned in `package.json`), Docker and PostgreSQL 18+ (19 in `compose.yaml`).
 
 ```sh
-pnpm install     # installs deps and git hooks
+pnpm install
+docker compose up -d
+cp apps/server/.env.example apps/server/.env
+pnpm --filter @opencompany/server dev
+```
+
+The server listens on `http://localhost:3000`:
+
+| Path      | For                              |
+| --------- | -------------------------------- |
+| `/rpc`    | the web client                   |
+| `/api`    | REST, docs at `/api`             |
+| `/mcp`    | agents                           |
+| `/auth`   | sign-up, sign-in, sign-out       |
+| `/health` | liveness, `/health/ready` for DB |
+
+```sh
 vp check         # format + lint + type check
 vp test          # tests
 vp run -r build  # build every package
