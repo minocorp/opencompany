@@ -4,7 +4,9 @@ import type { Services } from '../services.ts';
 
 export type Context = Services & { actor: Actor | null };
 
-export const authed = os.$context<Context>().use(({ context, next }) => {
+export const procedure = os.$context<Context>();
+
+export const authed = procedure.use(({ context, next }) => {
   if (!context.actor) throw new ORPCError('UNAUTHORIZED');
   return next({ context: { actor: context.actor } });
 });

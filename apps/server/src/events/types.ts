@@ -10,6 +10,10 @@ export const EventPayload = z.discriminatedUnion('type', [
     data: z.object({ botId: z.uuid(), name: z.string() }),
   }),
   z.object({ type: z.literal('bot.deleted'), data: z.object({ botId: z.uuid() }) }),
+  z.object({
+    type: z.literal('member.joined'),
+    data: z.object({ userId: z.uuid(), role: z.enum(['admin', 'member']), invitationId: z.uuid() }),
+  }),
 ]);
 
 export type EventPayload = z.infer<typeof EventPayload>;
