@@ -1,16 +1,21 @@
-import { and, asc, desc, eq, gt, isNull, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lt } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
-import { mentions, messages as table } from '@opencompany/db/schema';
+import { files, mentions, messages as table } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import { authenticated } from '../../orpc/base.ts';
 import { isManager, requireActive, requireChannel, requireJoined } from '../channels/access.ts';
 import { advanceRead } from '../channels/read-state.ts';
 import { syncMentions } from './mentions.ts';
+import { findMessage, requireMessage } from './access.ts';
 import { Message, messageColumns } from './model.ts';
 
-const Body = z.string().trim().min(1).max(40_000);
+const Body = z.string().trim().max(40_000);
+const FileIds = z
+  .array(z.uuid())
+  .max(10)
+  .transform((ids) => [...new Set(ids)]);
 const MessageId = z.object({ messageId: z.uuid() });
 const Limit = z.coerce.number().int().min(1).max(100).default(50);
 const clockSkew = 5 * 60 * 1000;
@@ -25,12 +30,18 @@ export const messages = {
       }),
     )
     .input(
-      z.object({
-        id: z.uuidv7().optional(),
-        channelId: z.uuid(),
-        body: Body,
-        threadId: z.uuid().optional(),
-      }),
+      z
+        .object({
+          id: z.uuidv7().optional(),
+          channelId: z.uuid(),
+          body: Body.default(''),
+          fileIds: FileIds.default([]),
+          threadId: z.uuid().optional(),
+        })
+        .refine(
+          (input) => input.body || input.fileIds.length > 0,
+          'Write a message or attach a file',
+        ),
     )
     .output(Message)
     .handler(async ({ input, context }) => {
@@ -48,7 +59,7 @@ export const messages = {
           });
       }
 
-      return context.events.write(context.actor.id, async (tx, emit) => {
+      const { message, fresh } = await context.events.write(context.actor.id, async (tx, emit) => {
         const [created] = await tx
           .insert(table)
           .values({
@@ -63,21 +74,28 @@ export const messages = {
         if (!created) {
           const existing = await findSent(tx, input.id!, sent);
           if (!existing) throw new ORPCError('CONFLICT', { message: 'Message id is taken' });
-          return existing;
+          return { message: existing, fresh: false };
         }
+        await attach(tx, input.fileIds, {
+          messageId: created.id,
+          uploaderId: context.actor.id,
+          workspaceId: channel.workspaceId,
+        });
         if (!input.threadId) await advanceRead(tx, channel.id, context.actor.id, created.id);
         await syncMentions(
           tx,
-          { id: created!.id, authorId: context.actor.id, body: input.body },
+          { id: created.id, authorId: context.actor.id, body: input.body },
           channel,
         );
         emit(
           channel.workspaceId,
-          { type: 'message.created', data: { messageId: created!.id } },
+          { type: 'message.created', data: { messageId: created.id } },
           { channelId: channel.id },
         );
-        return find(tx, created!.id);
+        return { message: await findMessage(tx, created.id), fresh: true };
       });
+      if (fresh) void context.push.notifyMessage(message.id);
+      return message;
     }),
 
   list: authenticated
@@ -137,7 +155,7 @@ export const messages = {
     .output(Message)
     .handler(async ({ input, context }) => {
       await requireMessage(context.db, input.messageId, context.actor.id);
-      return find(context.db, input.messageId);
+      return findMessage(context.db, input.messageId);
     }),
 
   edit: authenticated
@@ -154,6 +172,8 @@ export const messages = {
       if (message.authorId !== context.actor.id)
         throw new ORPCError('FORBIDDEN', { message: 'Only the author can edit' });
       if (message.deletedAt) throw new ORPCError('NOT_FOUND');
+      if (!input.body && !(await hasAttachments(context.db, message.id)))
+        throw new ORPCError('BAD_REQUEST', { message: 'Write a message' });
 
       return context.events.write(context.actor.id, async (tx, emit) => {
         await tx
@@ -170,7 +190,7 @@ export const messages = {
           { type: 'message.updated', data: { messageId: message.id } },
           { channelId: channel.id },
         );
-        return find(tx, message.id);
+        return findMessage(tx, message.id);
       });
     }),
 
@@ -222,31 +242,42 @@ async function findSent(
     existing.authorId !== sent.authorId
   )
     throw new ORPCError('CONFLICT', { message: 'Message id is taken' });
-  return find(db, id);
+  return findMessage(db, id);
 }
 
 function timestampOf(id: string) {
   return Number.parseInt(id.replaceAll('-', '').slice(0, 12), 16);
 }
 
-async function find(db: Database, messageId: string) {
-  const [message] = await db.select(messageColumns).from(table).where(eq(table.id, messageId));
-  if (!message) throw new ORPCError('NOT_FOUND');
-  return message;
+async function attach(
+  tx: Database,
+  fileIds: string[],
+  owner: { messageId: string; uploaderId: string; workspaceId: string },
+) {
+  if (fileIds.length === 0) return;
+  const attached = await tx
+    .update(files)
+    .set({ messageId: owner.messageId })
+    .where(
+      and(
+        inArray(files.id, fileIds),
+        eq(files.uploaderId, owner.uploaderId),
+        eq(files.workspaceId, owner.workspaceId),
+        isNull(files.messageId),
+      ),
+    )
+    .returning({ id: files.id });
+  if (attached.length !== fileIds.length)
+    throw new ORPCError('BAD_REQUEST', { message: 'Attach files you uploaded to this workspace' });
 }
 
-async function requireMessage(db: Database, messageId: string, userId: string) {
-  const [message] = await db
-    .select({
-      id: table.id,
-      channelId: table.channelId,
-      authorId: table.authorId,
-      deletedAt: table.deletedAt,
-    })
-    .from(table)
-    .where(eq(table.id, messageId));
-  if (!message) throw new ORPCError('NOT_FOUND');
-  return { message, channel: await requireChannel(db, message.channelId, userId) };
+async function hasAttachments(db: Database, messageId: string) {
+  const [file] = await db
+    .select({ id: files.id })
+    .from(files)
+    .where(eq(files.messageId, messageId))
+    .limit(1);
+  return file !== undefined;
 }
 
 async function requireThreadRoot(db: Database, threadId: string, channelId: string) {

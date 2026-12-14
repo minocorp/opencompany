@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { auth } from './http/auth.ts';
+import { files } from './http/files.ts';
 import { health } from './http/health.ts';
 import { mcp } from './http/mcp.ts';
 import { openApi, rpc } from './http/orpc.ts';
@@ -18,6 +19,7 @@ export function createApp(
     .use(sameOrigin(origin))
     .route('/health', health(services, lifecycle))
     .route('/auth', auth(services))
+    .route('/files', files(services))
     .use('/rpc/*', rpc(services))
     .use('/api/*', openApi(services))
     .all('/mcp', mcp(services));

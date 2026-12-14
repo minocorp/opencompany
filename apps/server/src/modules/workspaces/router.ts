@@ -10,6 +10,7 @@ const reservedSlugs = new Set([
   'api',
   'assets',
   'auth',
+  'files',
   'health',
   'invite',
   'mcp',

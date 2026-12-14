@@ -3,10 +3,14 @@ import { apiKeys } from '../modules/api-keys/router.ts';
 import { bots } from '../modules/bots/router.ts';
 import { channels } from '../modules/channels/router.ts';
 import { events } from '../modules/events/router.ts';
+import { files } from '../modules/files/router.ts';
 import { invitations } from '../modules/invitations/router.ts';
 import { members } from '../modules/members/router.ts';
 import { mentions } from '../modules/mentions/router.ts';
 import { messages } from '../modules/messages/router.ts';
+import { notifications } from '../modules/notifications/router.ts';
+import { reactions } from '../modules/reactions/router.ts';
+import { search } from '../modules/search/router.ts';
 import { users } from '../modules/users/router.ts';
 import { workspaces } from '../modules/workspaces/router.ts';
 
@@ -19,7 +23,11 @@ export const router = {
   bots,
   channels,
   messages,
+  files,
+  reactions,
   mentions,
+  search,
+  notifications,
   events,
 };
 

@@ -18,7 +18,9 @@ WORKDIR /app
 COPY --from=build --chown=node:node /out ./
 COPY --from=build --chown=node:node /repo/packages/db/migrations ./migrations
 COPY --from=build --chown=node:node /repo/apps/web/dist ./web
-ENV WEB_ROOT=/app/web
+RUN mkdir /app/data && chown node:node /app/data
+ENV WEB_ROOT=/app/web STORAGE_DIR=/app/data/files
+VOLUME /app/data
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=3s CMD ["node", "-e", "fetch('http://localhost:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]

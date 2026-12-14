@@ -1,4 +1,8 @@
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { createORPCClient } from '@orpc/client';
 import { RPCLink } from '@orpc/client/fetch';
@@ -9,7 +13,9 @@ import { createApp } from '../app.ts';
 import { createBroker } from '../events/broker.ts';
 import { createEventLog } from '../events/log.ts';
 import { createLifecycle } from '../lifecycle.ts';
+import { createPush } from '../notifications/push.ts';
 import type { ApiClient } from '../orpc/router.ts';
+import { diskStorage } from '../storage/disk.ts';
 
 export const origin = 'http://localhost';
 
@@ -19,8 +25,16 @@ export const json = (body: unknown) => ({
   body: JSON.stringify(body),
 });
 
+type Pushed = { endpoint: string; payload: { title: string; body: string; url: string } };
+
 export async function createHarness() {
-  const pglite = new PGlite();
+  const storage = diskStorage(await mkdtemp(join(tmpdir(), 'opencompany-files-')));
+  const pushed: Pushed[] = [];
+  const send = async (subscription: { endpoint: string }, payload?: string | Buffer | null) => {
+    pushed.push({ endpoint: subscription.endpoint, payload: JSON.parse(String(payload)) });
+    return { statusCode: 201, body: '', headers: {} };
+  };
+  const pglite = new PGlite({ extensions: { pg_trgm } });
   const db = drizzle({ client: pglite });
   await migrate(db);
 
@@ -43,7 +57,15 @@ export async function createHarness() {
     const lifecycle = createLifecycle();
     lifecycle.onShutdown(() => broker.stop());
 
-    const services = { db, events: createEventLog(db, broker), logger, secureCookies: false };
+    const services = {
+      db,
+      events: createEventLog(db, broker),
+      logger,
+      secureCookies: false,
+      storage,
+      push: createPush(db, logger, { subject: 'mailto:push@localhost', send }),
+      maxUploadBytes: 1024 * 1024,
+    };
     const app = createApp(services, lifecycle, origin, webRoot);
 
     const fetch = async (input: string | URL | Request, init?: RequestInit) =>
@@ -79,5 +101,5 @@ export async function createHarness() {
     return { lifecycle, fetch, client, signUp, connectMcp };
   }
 
-  return { db, startInstance, ...(await startInstance()) };
+  return { db, pushed, startInstance, ...(await startInstance()) };
 }
