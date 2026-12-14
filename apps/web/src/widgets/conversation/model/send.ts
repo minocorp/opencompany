@@ -34,7 +34,13 @@ export function useSendMessage() {
   }
 
   return {
-    send: (channelId: string, threadId: string | null, body: string, attachments: Attachment[]) =>
+    send: (
+      channelId: string,
+      threadId: string | null,
+      body: string,
+      attachments: Attachment[],
+      alsoInChannel = false,
+    ) =>
       mutate({
         draft: {
           id: uuidv7(),
@@ -42,6 +48,7 @@ export function useSendMessage() {
           body,
           fileIds: attachments.map(({ id }) => id),
           ...(threadId ? { threadId } : {}),
+          ...(threadId && alsoInChannel && { alsoInChannel }),
         },
         attachments,
       }),
@@ -76,9 +83,15 @@ export function useOutgoing(channelId: string, threadId: string | null, authorId
           id: sending.draft.id,
           channelId: sending.draft.channelId,
           threadId: sending.draft.threadId ?? null,
+          alsoInChannel: sending.draft.alsoInChannel ?? false,
+          threadPreview: null,
           authorId,
           body,
           replyCount: 0,
+          lastReplyAt: null,
+          replierIds: [],
+          webhook: null,
+          invocation: null,
           mentions: mentionedIds(body),
           attachments: sending.attachments,
           reactions: [],

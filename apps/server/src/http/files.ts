@@ -22,7 +22,7 @@ export function files(services: Services) {
     );
     if (!file) return c.notFound();
 
-    const response = await services.storage.serve(file);
+    const response = await services.storage.serve(file, c.req.header('range'));
     response.headers.set('X-Content-Type-Options', 'nosniff');
     response.headers.set('Content-Security-Policy', "sandbox; default-src 'none'");
     return response;

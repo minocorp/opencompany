@@ -136,6 +136,29 @@ describe('read state', () => {
       });
     });
 
+    it('marks a channel unread again from a message', async () => {
+      const channelId = await room('unread-again');
+      const first = await alice.rpc.messages.send({ channelId, body: 'one' });
+      const second = await alice.rpc.messages.send({ channelId, body: `<@${bob.id}> two` });
+      await alice.rpc.messages.send({ channelId, body: 'three' });
+      await bob.rpc.channels.markRead({ channelId });
+      expect(await state(bob, channelId)).toMatchObject({ unreadCount: 0, mentionCount: 0 });
+
+      await bob.rpc.channels.markUnread({ channelId, messageId: second.id });
+      expect(await state(bob, channelId)).toEqual({
+        lastReadMessageId: first.id,
+        unreadCount: 2,
+        mentionCount: 1,
+      });
+
+      await bob.rpc.channels.markUnread({ channelId, messageId: first.id });
+      expect(await state(bob, channelId)).toMatchObject({
+        lastReadMessageId: null,
+        unreadCount: 3,
+      });
+      await bob.rpc.channels.markRead({ channelId });
+    });
+
     it('moves your read position when you post', async () => {
       const channelId = await room('posting');
       await alice.rpc.messages.send({ channelId, body: 'question?' });
@@ -229,13 +252,17 @@ describe('read state', () => {
     it('tells only the reader that mentions were read', async () => {
       const channelId = await room('inbox');
       const message = await alice.rpc.messages.send({ channelId, body: `<@${bob.id}> hey` });
+      await t.inbox.idle();
       const [bobAfter, aliceAfter] = [await head(bob), await head(alice)];
 
       await bob.rpc.mentions.markRead({ messageIds: [message.id] });
       await bob.rpc.mentions.markRead({ messageIds: [message.id] });
       expect(await bob.rpc.events.list({ workspaceId, after: bobAfter })).toMatchObject([
         { type: 'mention.read', data: { messageIds: [message.id] } },
+        { type: 'notification.read' },
       ]);
+      const unread = await bob.rpc.inbox.list({ workspaceId });
+      expect(unread.map((item) => item.message?.id)).not.toContain(message.id);
       expect(await alice.rpc.events.list({ workspaceId, after: aliceAfter })).toEqual([]);
     });
   });

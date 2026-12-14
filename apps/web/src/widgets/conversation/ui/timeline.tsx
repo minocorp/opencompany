@@ -1,7 +1,12 @@
+import { ArrowDownIcon } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { VList, type VListHandle } from 'virtua';
+import { Button } from '@opencompany/ui/components/button';
+import { cn } from '@opencompany/ui/lib/utils';
 import { formatDay } from '@/shared/lib';
 import type { Row } from '../lib/rows.ts';
+
+const bottomTolerance = 32;
 
 export function Timeline({
   rows,
@@ -11,6 +16,11 @@ export function Timeline({
   loadOlder,
   onBottomChange,
   renderMessage,
+  anchor = 'bottom',
+  footer,
+  inset = false,
+  newCount = 0,
+  focusKey,
 }: {
   rows: Row[];
   intro: ReactNode;
@@ -19,9 +29,19 @@ export function Timeline({
   loadOlder: () => void;
   onBottomChange: (atBottom: boolean) => void;
   renderMessage: (row: Extract<Row, { kind: 'message' }>) => ReactNode;
+  anchor?: 'bottom' | 'top';
+  footer?: ReactNode;
+  inset?: boolean;
+  newCount?: number;
+  focusKey?: string | undefined;
 }) {
   const list = useRef<VListHandle>(null);
-  const stuck = useRef(true);
+  const stuck = useRef(anchor === 'bottom');
+  const opened = useRef(false);
+  const [atBottom, setAtBottom] = useState(true);
+  const items: (Row | { kind: 'footer'; key: string })[] = footer
+    ? [...rows, { kind: 'footer', key: 'footer' }]
+    : rows;
   const first = rows[0]?.key;
   const last = rows.at(-1);
   const [edges, setEdges] = useState({ first, last: last?.key, shift: false });
@@ -29,45 +49,115 @@ export function Timeline({
     setEdges({ first, last: last?.key, shift: edges.first !== first && edges.last === last?.key });
   }
 
+  const follow = (bottom: boolean) => {
+    if (bottom === stuck.current) return;
+    stuck.current = bottom;
+    setAtBottom(bottom);
+    onBottomChange(bottom);
+  };
+
+  const unreadIndex = rows.findIndex((row) => row.kind === 'unread');
   useLayoutEffect(() => {
-    const own = last?.kind === 'message' && last.delivery === 'pending';
-    if ((stuck.current || own) && rows.length > 0) {
-      list.current?.scrollToIndex(rows.length - 1, { align: 'end' });
+    if (rows.length === 0) return;
+    if (!opened.current && anchor === 'bottom') {
+      opened.current = true;
+      if (unreadIndex >= 0) {
+        list.current?.scrollToIndex(unreadIndex, { align: 'start', offset: -48 });
+        return;
+      }
     }
-  }, [rows.length, last]);
+    const own = last?.kind === 'message' && last.delivery === 'pending';
+    if (stuck.current || own) list.current?.scrollToIndex(items.length - 1, { align: 'end' });
+  }, [rows.length, items.length, last, anchor, unreadIndex]);
+
+  const focused = useRef<string | undefined>(undefined);
+  const focusIndex = focusKey ? items.findIndex((row) => row.key === focusKey) : -1;
+  useLayoutEffect(() => {
+    if (focusIndex < 0 || focused.current === focusKey) return;
+    focused.current = focusKey;
+    opened.current = true;
+    stuck.current = false;
+    list.current?.scrollToIndex(focusIndex, { align: 'center' });
+  }, [focusIndex, focusKey]);
+
+  const jumpToLatest = () => {
+    list.current?.scrollToIndex(items.length - 1, { align: 'end', smooth: true });
+  };
 
   return (
-    <VList
-      ref={list}
-      data={rows}
-      shift={edges.shift}
-      className="flex-1 pb-2"
-      onScroll={(offset) => {
-        const handle = list.current;
-        if (!handle) return;
-        const atBottom = offset + handle.viewportSize >= handle.scrollSize - 32;
-        if (atBottom !== stuck.current) {
-          stuck.current = atBottom;
-          onBottomChange(atBottom);
-        }
-        if (offset < 400 && hasOlder && !loadingOlder) loadOlder();
-      }}
-    >
-      {(row) => {
-        if (row.kind === 'intro') return <div key={row.key}>{intro}</div>;
-        if (row.kind === 'day') {
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <VList
+        ref={list}
+        data={items}
+        shift={edges.shift}
+        className="flex-1 pb-2"
+        onScroll={(offset) => {
+          const handle = list.current;
+          if (!handle) return;
+          follow(offset + handle.viewportSize >= handle.scrollSize - bottomTolerance);
+          if (offset < 400 && hasOlder && !loadingOlder) loadOlder();
+        }}
+      >
+        {(row) => {
+          if (row.kind === 'intro') return <div key={row.key}>{intro}</div>;
+          if (row.kind === 'footer') return <div key={row.key}>{footer}</div>;
+          if (row.kind === 'activity') {
+            if (row.bare) return <div key={row.key}>{row.content}</div>;
+            return (
+              <div key={row.key} className={cn('px-4 py-1.5', inset && 'md:px-8')}>
+                {row.content}
+              </div>
+            );
+          }
+          if (row.kind === 'unread') {
+            return (
+              <div
+                key={row.key}
+                role="separator"
+                aria-label="New messages"
+                className={cn('flex items-center gap-2 px-4 pt-2', inset && 'md:px-8')}
+              >
+                <div className="h-px flex-1 bg-destructive/60" />
+                <span className="rounded-sm bg-destructive px-1 text-[0.625rem] leading-4 font-semibold text-white uppercase">
+                  New
+                </span>
+              </div>
+            );
+          }
+          if (row.kind === 'day') {
+            return (
+              <div
+                key={row.key}
+                className={cn('flex items-center gap-3 px-4 pt-4 pb-1', inset && 'md:px-8')}
+              >
+                <div className="h-px flex-1 bg-border" />
+                <span className="text-xs font-medium text-muted-foreground">
+                  {formatDay(row.date)}
+                </span>
+                <div className="h-px flex-1 bg-border" />
+              </div>
+            );
+          }
           return (
-            <div key={row.key} className="flex items-center gap-3 px-4 pt-4 pb-1">
-              <div className="h-px flex-1 bg-border" />
-              <span className="text-xs font-medium text-muted-foreground">
-                {formatDay(row.date)}
-              </span>
-              <div className="h-px flex-1 bg-border" />
+            <div key={row.key} className={cn(inset && 'md:px-4')}>
+              {renderMessage(row)}
             </div>
           );
-        }
-        return <div key={row.key}>{renderMessage(row)}</div>;
-      }}
-    </VList>
+        }}
+      </VList>
+      {anchor === 'bottom' && !atBottom && (
+        <Button
+          size="sm"
+          variant="secondary"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border shadow-md"
+          onClick={jumpToLatest}
+        >
+          <ArrowDownIcon />
+          {newCount > 0
+            ? `${newCount > 99 ? '99+' : newCount} new ${newCount === 1 ? 'message' : 'messages'}`
+            : 'Jump to latest'}
+        </Button>
+      )}
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { MessageSquareIcon } from 'lucide-react';
+import { Checkbox } from '@opencompany/ui/components/checkbox';
 import { cn } from '@opencompany/ui/lib/utils';
 import {
   LabelChip,
@@ -19,19 +20,40 @@ export function IssueRow({
   team,
   labels,
   workspace,
+  selected,
+  selecting,
+  onSelect,
 }: {
   issue: Issue;
   team: Team | undefined;
   labels: Map<string, Label>;
   workspace: Workspace;
+  selected: boolean;
+  selecting: boolean;
+  onSelect: (range: boolean) => void;
 }) {
   const update = useUpdateIssue();
   const done = issue.completedAt !== null || issue.canceledAt !== null;
   return (
     <div
-      data-issue-row
-      className="group/issue relative flex h-11 items-center gap-1 border-b px-3 hover:bg-muted/40 has-[a:focus-visible]:bg-muted has-[a:focus-visible]:shadow-[inset_2px_0_0_var(--color-primary)]"
+      data-issue-row={issue.id}
+      className={cn(
+        'group/issue relative flex h-11 items-center gap-1 border-b pr-3 pl-1 hover:bg-muted/40 has-[a:focus-visible]:bg-muted has-[a:focus-visible]:shadow-[inset_2px_0_0_var(--color-primary)]',
+        selected && 'bg-primary/5 hover:bg-primary/10',
+      )}
     >
+      <div className="relative z-10 flex w-6 shrink-0 items-center justify-center">
+        <Checkbox
+          aria-label={`Select ${issue.identifier}`}
+          checked={selected}
+          onCheckedChange={(_checked, details) =>
+            onSelect(details.event instanceof MouseEvent && details.event.shiftKey)
+          }
+          className={cn(
+            !selecting && 'opacity-0 group-hover/issue:opacity-100 focus-visible:opacity-100',
+          )}
+        />
+      </div>
       <div data-picker="priority" className="relative z-10 flex items-center">
         <PriorityPicker
           variant="icon"

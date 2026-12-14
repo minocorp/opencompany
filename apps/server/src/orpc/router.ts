@@ -1,9 +1,15 @@
 import type { RouterClient } from '@orpc/server';
 import { apiKeys } from '../modules/api-keys/router.ts';
 import { bots } from '../modules/bots/router.ts';
+import { categories } from '../modules/channels/categories.ts';
 import { channels } from '../modules/channels/router.ts';
+import { commands } from '../modules/commands/router.ts';
+import { inbox } from '../modules/inbox/router.ts';
+import { ephemerals } from '../modules/ephemerals/router.ts';
+import { webhooks } from '../modules/webhooks/router.ts';
 import { documents } from '../modules/documents/router.ts';
 import { events } from '../modules/events/router.ts';
+import { favorites } from '../modules/favorites/router.ts';
 import { files } from '../modules/files/router.ts';
 import { invitations } from '../modules/invitations/router.ts';
 import { issues } from '../modules/issues/router.ts';
@@ -26,7 +32,13 @@ export const router = {
   invitations,
   bots,
   channels,
+  categories,
+  favorites,
   messages,
+  ephemerals,
+  inbox,
+  commands,
+  webhooks,
   files,
   reactions,
   mentions,

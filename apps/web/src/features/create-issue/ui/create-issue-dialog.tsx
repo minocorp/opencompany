@@ -1,6 +1,11 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import {
+  useEffect,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import {
@@ -10,7 +15,7 @@ import {
   DialogTitle,
 } from '@opencompany/ui/components/dialog';
 import { Kbd } from '@opencompany/ui/components/kbd';
-import { Textarea } from '@opencompany/ui/components/textarea';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import {
   DueDatePicker,
   LabelPicker,
@@ -22,7 +27,7 @@ import {
 import { MemberPicker } from '@/entities/member';
 import type { Workspace } from '@/entities/workspace';
 import { errorMessage, orpc } from '@/shared/api';
-import { modifierKey } from '@/shared/lib';
+import { isTypingTarget, modifierKey } from '@/shared/lib';
 import { OptionPicker } from '@/shared/ui';
 import {
   closeCreateIssue,
@@ -60,14 +65,19 @@ function initialValues(draft: IssueDraft, teams: Team[]): Values | null {
   };
 }
 
-function isTypingTarget(target: EventTarget | null) {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
-  );
-}
+type DescriptionField = (props: {
+  initial: string;
+  onChange: (markdown: string) => void;
+  onSubmit: () => void;
+}) => ReactNode;
 
-export function CreateIssueHost({ workspace }: { workspace: Workspace }) {
+export function CreateIssueHost({
+  workspace,
+  renderDescription,
+}: {
+  workspace: Workspace;
+  renderDescription: DescriptionField;
+}) {
   const draft = useIssueDraft();
   const { data: teams = [] } = useQuery(teamsQuery(workspace.id));
 
@@ -90,7 +100,15 @@ export function CreateIssueHost({ workspace }: { workspace: Workspace }) {
         className="sm:max-w-2xl"
         initialFocus={() => document.querySelector<HTMLElement>('[data-issue-title]')}
       >
-        {values && <CreateIssueForm workspace={workspace} teams={teams} initial={values} />}
+        {values && (
+          <CreateIssueForm
+            workspace={workspace}
+            teams={teams}
+            initial={values}
+            onCreated={draft?.onCreated}
+            renderDescription={renderDescription}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -100,10 +118,14 @@ function CreateIssueForm({
   workspace,
   teams,
   initial,
+  onCreated,
+  renderDescription,
 }: {
   workspace: Workspace;
   teams: Team[];
   initial: Values;
+  onCreated: IssueDraft['onCreated'];
+  renderDescription: DescriptionField;
 }) {
   const navigate = useNavigate();
   const [values, setValues] = useState(initial);
@@ -113,6 +135,7 @@ function CreateIssueForm({
     orpc.issues.create.mutationOptions({
       onSuccess: (issue) => {
         closeCreateIssue();
+        onCreated?.(issue);
         toast.success(`${issue.identifier} created`, {
           description: issue.title,
           action: {
@@ -179,14 +202,13 @@ function CreateIssueForm({
         onChange={(event) => set({ title: event.target.value })}
         onKeyDown={submitShortcut}
       />
-      <Textarea
-        aria-label="Description"
-        placeholder="Add a description… (Markdown supported)"
-        className="min-h-28 resize-y border-none px-0 shadow-none focus-visible:ring-0 dark:bg-transparent"
-        value={values.description}
-        onChange={(event) => set({ description: event.target.value })}
-        onKeyDown={submitShortcut}
-      />
+      <div className="max-h-[50vh] min-h-28 overflow-y-auto">
+        {renderDescription({
+          initial: initial.description,
+          onChange: (description) => set({ description }),
+          onSubmit: submit,
+        })}
+      </div>
       <div className="flex flex-wrap items-center gap-1 [&>*]:w-auto">
         <StatusPicker
           statuses={team.statuses}
@@ -209,12 +231,17 @@ function CreateIssueForm({
         <DueDatePicker value={values.dueDate} onChange={(dueDate) => set({ dueDate })} />
       </div>
       <DialogFooter className="items-center">
-        <span className="mr-auto hidden text-xs text-muted-foreground sm:inline">
-          <Kbd>{modifierKey}</Kbd> <Kbd>Enter</Kbd> to create
-        </span>
-        <Button type="submit" disabled={!values.title.trim() || create.isPending}>
-          Create issue
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={<Button type="submit" disabled={!values.title.trim() || create.isPending} />}
+          >
+            Create issue
+          </TooltipTrigger>
+          <TooltipContent>
+            Create issue <Kbd>{modifierKey}</Kbd>
+            <Kbd>Enter</Kbd>
+          </TooltipContent>
+        </Tooltip>
       </DialogFooter>
     </form>
   );

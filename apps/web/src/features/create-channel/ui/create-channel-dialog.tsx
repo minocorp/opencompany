@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@opencompany/ui/components/button';
@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from '@opencompany/ui/components/dialog';
 import { Field, FieldLabel } from '@opencompany/ui/components/field';
-import type { Channel } from '@/entities/channel';
+import { categoriesQuery, CategoryPicker, type Channel } from '@/entities/channel';
 import { errorMessage, orpc } from '@/shared/api';
 import { useAppForm } from '@/shared/form';
 
@@ -21,23 +21,27 @@ const Schema = z.object({
     .regex(/^[a-z0-9][a-z0-9_-]{0,79}$/, 'Use lowercase letters, numbers, hyphens or underscores'),
   topic: z.string().max(250),
   kind: z.enum(['public', 'private']),
+  categoryId: z.uuid().nullable(),
 });
 
 export function CreateChannelDialog({
   workspaceId,
+  categoryId = null,
   open,
   onOpenChange,
   onCreated,
 }: {
   workspaceId: string;
+  categoryId?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (channel: Channel) => void;
 }) {
   const queryClient = useQueryClient();
   const create = useMutation(orpc.channels.create.mutationOptions());
+  const { data: categories = [] } = useQuery({ ...categoriesQuery(workspaceId), enabled: open });
   const form = useAppForm({
-    defaultValues: { name: '', topic: '', kind: 'public' } as z.infer<typeof Schema>,
+    defaultValues: { name: '', topic: '', kind: 'public', categoryId } as z.infer<typeof Schema>,
     validators: { onSubmit: Schema },
     onSubmit: async ({ value, formApi }) => {
       try {
@@ -102,6 +106,20 @@ export function CreateChannelDialog({
               </Field>
             )}
           </form.Field>
+          {categories.length > 0 && (
+            <form.Field name="categoryId">
+              {(field) => (
+                <Field>
+                  <FieldLabel>Category</FieldLabel>
+                  <CategoryPicker
+                    workspaceId={workspaceId}
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                  />
+                </Field>
+              )}
+            </form.Field>
+          )}
           <DialogFooter>
             <form.AppForm>
               <form.SubmitButton>Create</form.SubmitButton>

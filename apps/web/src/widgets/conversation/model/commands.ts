@@ -1,0 +1,88 @@
+import type { Outputs } from '@/shared/api';
+
+export type CommandOption = Outputs['commands']['list'][number]['options'][number];
+
+export type CommandValues = Record<string, string | number | boolean>;
+
+type CommandSource = { kind: 'builtin' } | { kind: 'bot'; botId: string; botName: string };
+
+export type SlashCommand = {
+  key: string;
+  name: string;
+  description: string;
+  options: CommandOption[];
+  source: CommandSource;
+  run: (values: CommandValues) => Promise<void>;
+};
+
+export type Resolvers = {
+  issueId: (identifier: string) => string | undefined;
+};
+
+const mentionPattern = /^<@([0-9a-f-]{36})>$/i;
+const channelPattern = /^<#([0-9a-f-]{36})>$/i;
+const truthy = new Set(['true', 'yes', 'on', '1']);
+const falsy = new Set(['false', 'no', 'off', '0']);
+
+const commandPattern = /^\/([a-z0-9][a-z0-9_-]*)(?:\s+([\s\S]*))?$/i;
+
+export function readCommand(text: string) {
+  const match = commandPattern.exec(text.trim());
+  return match ? { name: match[1]!.toLowerCase(), rest: (match[2] ?? '').trim() } : null;
+}
+
+export function signature(options: CommandOption[]) {
+  return options.map(({ name, required }) => (required ? `<${name}>` : `[${name}]`)).join(' ');
+}
+
+function convert(option: CommandOption, token: string, resolvers: Resolvers) {
+  switch (option.type) {
+    case 'string': {
+      if (option.choices.length === 0) return token;
+      const lower = token.toLowerCase();
+      return option.choices.find(
+        (choice) => choice.value.toLowerCase() === lower || choice.name.toLowerCase() === lower,
+      )?.value;
+    }
+    case 'number': {
+      const value = Number(token);
+      return token !== '' && Number.isFinite(value) ? value : undefined;
+    }
+    case 'boolean': {
+      const lower = token.toLowerCase();
+      return truthy.has(lower) ? true : falsy.has(lower) ? false : undefined;
+    }
+    case 'user':
+      return mentionPattern.exec(token)?.[1]?.toLowerCase();
+    case 'channel':
+      return channelPattern.exec(token)?.[1]?.toLowerCase();
+    case 'issue':
+      return resolvers.issueId(token.toUpperCase());
+  }
+}
+
+export function parseArguments(options: CommandOption[], rest: string, resolvers: Resolvers) {
+  const values: CommandValues = {};
+  let remaining = rest.trim();
+  for (const [index, option] of options.entries()) {
+    if (!remaining) break;
+    const last = index === options.length - 1;
+    const takesRest = option.type === 'string' && option.choices.length === 0 && last;
+    const token = takesRest ? remaining : remaining.split(/\s+/, 1)[0]!;
+    const value = convert(option, token, resolvers);
+    if (value === undefined) break;
+    values[option.name] = value;
+    remaining = remaining.slice(token.length).trim();
+  }
+  return values;
+}
+
+export const isComplete = (options: CommandOption[], values: CommandValues) =>
+  options.every(({ name, required }) => !required || (values[name] ?? '') !== '');
+
+export function matchCommands(commands: SlashCommand[], query: string) {
+  const lower = query.toLowerCase();
+  return commands
+    .filter(({ name }) => name.includes(lower))
+    .toSorted((a, b) => Number(!a.name.startsWith(lower)) - Number(!b.name.startsWith(lower)));
+}

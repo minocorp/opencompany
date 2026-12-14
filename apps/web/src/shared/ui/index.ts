@@ -1,3 +1,4 @@
+export { chipClassName } from './chip.ts';
 export { EmojiPopover } from './emoji-popover.tsx';
 export {
   ContextMenuActions,
@@ -6,3 +7,5 @@ export {
   type MenuAction,
 } from './menu-actions.tsx';
 export { OptionPicker } from './option-picker.tsx';
+export { PhotoField } from './photo-field.tsx';
+export { CopyField } from './copy-field.tsx';

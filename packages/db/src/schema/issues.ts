@@ -4,6 +4,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   primaryKey,
   smallint,
@@ -121,4 +122,33 @@ export const issueLabels = snakeCase.table(
       .references(() => labels.id, { onDelete: 'cascade' }),
   },
   (table) => [primaryKey({ columns: [table.issueId, table.labelId] }), index().on(table.labelId)],
+);
+
+type ActivityValue = string | number | string[] | null;
+
+export const issueActivityField = pgEnum('issue_activity_field', [
+  'created',
+  'title',
+  'status',
+  'priority',
+  'assignee',
+  'labels',
+  'due_date',
+  'parent',
+]);
+
+export const issueActivities = snakeCase.table(
+  'issue_activities',
+  {
+    id: id(),
+    issueId: uuid()
+      .notNull()
+      .references(() => issues.id, { onDelete: 'cascade' }),
+    actorId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    field: issueActivityField().notNull(),
+    from: jsonb().$type<ActivityValue>(),
+    to: jsonb().$type<ActivityValue>(),
+    createdAt: createdAt(),
+  },
+  (table) => [index().on(table.issueId, table.id)],
 );

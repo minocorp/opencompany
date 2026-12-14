@@ -10,6 +10,7 @@ import type { Workspace } from '@/entities/workspace';
 import { useChannelActions } from '@/features/manage-channel';
 import { DropdownMenuActions } from '@/shared/ui';
 import { PageHeader } from '@/widgets/page-header';
+import { FavoriteButton } from '@/features/favorite';
 
 export function ChannelHeader({
   channel,
@@ -30,6 +31,7 @@ export function ChannelHeader({
       icon={<ChannelIcon channel={channel} className="size-4 shrink-0 text-muted-foreground" />}
       description={channel.topic}
     >
+      <FavoriteButton workspaceId={workspace.id} target={{ channelId: channel.id }} />
       <DropdownMenu>
         <DropdownMenuTrigger
           render={<Button size="icon-sm" variant="ghost" aria-label="Channel options" />}

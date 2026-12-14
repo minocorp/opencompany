@@ -2,7 +2,7 @@ import { getSchema, type JSONContent } from '@tiptap/core';
 import { MarkdownManager } from '@tiptap/markdown';
 import { prosemirrorJSONToYXmlFragment, yXmlFragmentToProsemirrorJSON } from '@tiptap/y-tiptap';
 import * as Y from 'yjs';
-import { contentField, documentExtensions } from './extensions.ts';
+import { contentField, documentExtensions, withIssueKeys } from './extensions.ts';
 
 const extensions = documentExtensions();
 const schema = getSchema(extensions);
@@ -27,16 +27,28 @@ export function replaceContent(document: Y.Doc, content: JSONContent) {
 
 export function appendContent(document: Y.Doc, content: JSONContent) {
   const current = contentOf(document);
-  const existing = (current.content ?? []).filter(
-    (node) => !(node.type === 'paragraph' && !node.content?.length),
-  );
+  const existing = trimBlank(current.content ?? []);
   replaceContent(document, { type: 'doc', content: [...existing, ...(content.content ?? [])] });
 }
 
-export const toMarkdown = (content: JSONContent) => markdown.serialize(content).trim();
+const isBlank = (node: JSONContent) => node.type === 'paragraph' && !node.content?.length;
 
-export function fromMarkdown(source: string): JSONContent {
-  const parsed = markdown.parse(source);
+function trimBlank(nodes: JSONContent[]) {
+  let start = 0;
+  let end = nodes.length;
+  while (start < end && isBlank(nodes[start]!)) start += 1;
+  while (end > start && isBlank(nodes[end - 1]!)) end -= 1;
+  return nodes.slice(start, end);
+}
+
+export const toMarkdown = (content: JSONContent) =>
+  markdown.serialize({ ...content, content: trimBlank(content.content ?? []) }).trim();
+
+export function fromMarkdown(
+  source: string,
+  { issueKeys = [] }: { issueKeys?: string[] } = {},
+): JSONContent {
+  const parsed = withIssueKeys(issueKeys, () => markdown.parse(source));
   return parsed.content?.length ? parsed : emptyDocument;
 }
 
@@ -56,6 +68,7 @@ export function plainText(content: JSONContent): string {
   const walk = (node: JSONContent) => {
     if (node.type === 'text' && node.text) parts.push(node.text);
     else if (node.type === 'mention') parts.push(`@${String(node.attrs?.['label'] ?? '')}`);
+    else if (node.type === 'issueReference') parts.push(String(node.attrs?.['identifier'] ?? ''));
     else if (node.type === 'hardBreak') parts.push('\n');
     for (const child of node.content ?? []) walk(child);
     if (node.type && blockTypes.has(node.type)) parts.push('\n');

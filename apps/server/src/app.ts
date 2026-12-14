@@ -5,6 +5,7 @@ import { collaboration } from './http/collaboration.ts';
 import { avatars } from './http/avatars.ts';
 import { files } from './http/files.ts';
 import { health } from './http/health.ts';
+import { hooks } from './http/hooks.ts';
 import { mcp } from './http/mcp.ts';
 import { openApi, rpc } from './http/orpc.ts';
 import { sameOrigin } from './http/same-origin.ts';
@@ -21,6 +22,7 @@ export function createApp(
   const root = new Hono();
   const sockets = createNodeWebSocket({ app: root });
   const app = collaboration(root, sockets.upgradeWebSocket, services, origin)
+    .route('/hooks', hooks(services))
     .use(sameOrigin(origin))
     .route('/health', health(services, lifecycle))
     .route('/auth', auth(services))

@@ -1,11 +1,18 @@
 import { and, desc, eq, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { z } from 'zod';
-import { channelMembers, channels, mentions as table, messages } from '@opencompany/db/schema';
+import {
+  channelMembers,
+  channels,
+  mentions as table,
+  messages,
+  notifications,
+} from '@opencompany/db/schema';
 import { authenticated } from '../../orpc/base.ts';
 import { Message, messageColumns } from '../messages/model.ts';
 import { requireMember } from '../workspaces/access.ts';
 import { openKinds } from '../channels/access.ts';
+import { markNotificationsRead } from '../inbox/router.ts';
 
 const Mention = z.object({ message: Message, readAt: z.date().nullable() });
 
@@ -83,10 +90,18 @@ export const mentions = {
             ),
           );
         for (const [workspaceId, rows] of Map.groupBy(located, ({ workspaceId }) => workspaceId)) {
+          const messageIds = rows.map(({ messageId }) => messageId);
           emit(
             workspaceId,
-            { type: 'mention.read', data: { messageIds: rows.map(({ messageId }) => messageId) } },
+            { type: 'mention.read', data: { messageIds } },
             { recipientId: context.actor.id },
+          );
+          await markNotificationsRead(
+            tx,
+            emit,
+            workspaceId,
+            context.actor.id,
+            inArray(notifications.messageId, messageIds),
           );
         }
       });

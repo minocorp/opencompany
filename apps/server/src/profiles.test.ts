@@ -59,6 +59,16 @@ describe('profiles, channel settings and presence', () => {
       expect((await alice.rpc.users.updateProfile({ status: null })).status).toBeNull();
     });
 
+    it('keeps a valid time zone', async () => {
+      expect((await alice.rpc.users.updateProfile({ timeZone: 'Asia/Seoul' })).timeZone).toBe(
+        'Asia/Seoul',
+      );
+      expect(await memberOf(bob, alice.id)).toMatchObject({ timeZone: 'Asia/Seoul' });
+      await expect(alice.rpc.users.updateProfile({ timeZone: 'Mars/Base' })).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+      });
+    });
+
     it('hides a status once it expires', async () => {
       const expiresAt = new Date(Date.now() + 60_000);
       await bob.rpc.users.updateProfile({
@@ -120,6 +130,41 @@ describe('profiles, channel settings and presence', () => {
       await expect(
         alice.rpc.users.setAvatar({ file: image('image/svg+xml') }),
       ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    });
+  });
+
+  describe('workspace settings', () => {
+    it('lets managers rename the workspace, move its address and set a logo', async () => {
+      await expect(
+        alice.rpc.workspaces.update({ workspaceId, name: 'Taken over' }),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+
+      const renamed = await owner.rpc.workspaces.update({
+        workspaceId,
+        name: 'Profiles Inc',
+        slug: 'profiles-inc',
+      });
+      expect(renamed).toMatchObject({ name: 'Profiles Inc', slug: 'profiles-inc', role: 'owner' });
+      expect(await alice.rpc.workspaces.list()).toMatchObject([
+        { id: workspaceId, slug: 'profiles-inc', logoId: null },
+      ]);
+
+      await owner.rpc.workspaces.create({ name: 'Other', slug: 'other-place' });
+      await expect(
+        owner.rpc.workspaces.update({ workspaceId, slug: 'other-place' }),
+      ).rejects.toMatchObject({ code: 'CONFLICT' });
+      await expect(
+        owner.rpc.workspaces.update({ workspaceId, slug: 'settings' }),
+      ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+
+      const { logoId } = await owner.rpc.workspaces.setLogo({ workspaceId, file: image() });
+      const url = `/avatars/workspaces/${workspaceId}/${logoId}`;
+      expect((await t.fetch(url, { headers: { cookie: alice.cookie } })).status).toBe(200);
+      const outsider = await t.signUp('outsider@example.com');
+      expect((await t.fetch(url, { headers: { cookie: outsider.cookie } })).status).toBe(404);
+
+      expect((await owner.rpc.workspaces.removeLogo({ workspaceId })).logoId).toBeNull();
+      expect((await t.fetch(url, { headers: { cookie: alice.cookie } })).status).toBe(404);
     });
   });
 
@@ -229,7 +274,7 @@ describe('profiles, channel settings and presence', () => {
       await alice.rpc.channels.typing({ channelId: secret });
       expect(await nextSignal(bobStream, 'typing')).toEqual({
         type: 'typing',
-        data: { channelId: secret, threadId: null, userId: alice.id },
+        data: { channelId: secret, threadId: null, userId: alice.id, status: null },
       });
 
       const general = await room('general-typing');

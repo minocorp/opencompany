@@ -4,7 +4,12 @@ import { FilePlusIcon, FolderInputIcon, LinkIcon, Trash2Icon } from 'lucide-reac
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
-import { documentsQuery, documentTitle, type DocumentSummary } from '@/entities/document';
+import {
+  documentLink,
+  documentsQuery,
+  type DocumentSummary,
+  documentTitle,
+} from '@/entities/document';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { errorMessage, orpc } from '@/shared/api';
@@ -13,9 +18,6 @@ import { menuActions } from '@/shared/ui';
 import { useCreateDocument } from '../model/create.ts';
 import { useUpdateDocument } from '../model/update.ts';
 import { MoveDialog } from './move-dialog.tsx';
-
-const documentLink = (workspaceSlug: string, documentId: string) =>
-  `${location.origin}/${workspaceSlug}/doc/${documentId}`;
 
 export function useDocumentActions(
   document: DocumentSummary,

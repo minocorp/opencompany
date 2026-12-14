@@ -37,6 +37,8 @@ import { DocumentIconPicker } from './document-icon-picker.tsx';
 import { DocumentTitle } from './document-title.tsx';
 import { HistoryDialog } from './history-dialog.tsx';
 import { Presence } from './presence.tsx';
+import { useDocumentTitle } from '@/shared/lib';
+import { FavoriteButton } from '@/features/favorite';
 
 export function DocumentPage({
   workspace,
@@ -53,6 +55,7 @@ export function DocumentPage({
 }) {
   const documents = useQuery(documentsQuery(workspace.id));
   const document = documents.data?.find(({ id }) => id === documentId);
+  useDocumentTitle(document && documentTitle(document), workspace.name);
   const session = useDocumentSession(documentId, viewer);
 
   if (documents.isSuccess && !document)
@@ -97,7 +100,12 @@ export function DocumentPage({
                 }
               />
             </div>
-            <DocumentEditor session={session} workspace={workspace} documentId={document.id} />
+            <DocumentEditor
+              session={session}
+              workspace={workspace}
+              viewer={viewer}
+              documentId={document.id}
+            />
           </article>
         </div>
       </section>
@@ -190,6 +198,7 @@ function DocumentHeader({
       >
         <MessageSquareIcon />
       </Button>
+      <FavoriteButton workspaceId={workspace.id} target={{ documentId: document.id }} />
       <DropdownMenu>
         <DropdownMenuTrigger
           render={<Button size="icon-sm" variant="ghost" aria-label="Page options" />}

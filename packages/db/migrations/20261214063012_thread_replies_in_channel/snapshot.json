@@ -1,0 +1,37 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2996c015-8e8d-491e-8bcd-cbf98494d2b6",
+  "prevIds": ["6dd09fc0-ecb0-476e-9a06-b129208f1424"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "messages", "also_in_channel"],
+      "writes": [
+        "s|col|public.messages.also_in_channel",
+        "n|col|public.messages.also_in_channel",
+        "e|col|public.messages.also_in_channel"
+      ],
+      "reads": ["n|tbl|public.messages", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "messages",
+        "name": "also_in_channel",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

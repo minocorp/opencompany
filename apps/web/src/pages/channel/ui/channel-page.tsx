@@ -4,29 +4,41 @@ import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@opencompany/ui/components/empty';
 import { Spinner } from '@opencompany/ui/components/spinner';
-import { channelLabel, channelQuery } from '@/entities/channel';
+import { channelLabel, channelPlace, channelQuery } from '@/entities/channel';
 import { useMembers } from '@/entities/member';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { errorMessage, orpc } from '@/shared/api';
 import { Conversation } from '@/widgets/conversation';
 import { ChannelHeader } from './channel-header.tsx';
+import { useDocumentTitle } from '@/shared/lib';
 
 export function ChannelPage({
   workspace,
   viewer,
   channelId,
   threadId,
+  messageId,
 }: {
   workspace: Workspace;
   viewer: Viewer;
   channelId: string;
   threadId: string | undefined;
+  messageId: string | undefined;
 }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const members = useMembers(workspace.id);
   const channel = useQuery(channelQuery(channelId));
+  useDocumentTitle(
+    channel.data &&
+      channelPlace(
+        channel.data,
+        viewer.id,
+        (userId) => members.byId.get(userId)?.name ?? 'Unknown',
+      ),
+    workspace.name,
+  );
   const join = useMutation(
     orpc.channels.join.mutationOptions({
       onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.channels.key() }),
@@ -58,7 +70,10 @@ export function ChannelPage({
       <Navigate
         to="/$workspace/issue/$identifier"
         params={{ workspace: workspace.slug, identifier: current.name }}
-        search={threadId ? { thread: threadId } : {}}
+        search={{
+          ...(threadId && { thread: threadId }),
+          ...(messageId && { message: messageId }),
+        }}
         replace
       />
     );
@@ -111,6 +126,7 @@ export function ChannelPage({
         )
       }
       threadId={threadId}
+      focusMessageId={messageId}
       onOpenThread={(id) =>
         void navigate({
           to: '/$workspace/c/$channelId',

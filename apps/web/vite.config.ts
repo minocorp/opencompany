@@ -24,7 +24,7 @@ export default defineConfig({
   server: {
     proxy: {
       ...Object.fromEntries(
-        ['/rpc', '/api', '/auth', '/files', '/avatars', '/mcp', '/health'].map((path) => [
+        ['/rpc', '/api', '/auth', '/files', '/avatars', '/hooks', '/mcp', '/health'].map((path) => [
           path,
           server,
         ]),

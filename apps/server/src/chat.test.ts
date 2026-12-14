@@ -34,11 +34,12 @@ describe('chat', () => {
     it('lets anyone read a public channel but only members post', async () => {
       const general = await channel('General');
       expect(general).toMatchObject({ name: 'general', kind: 'public', joined: true });
-      await alice.rpc.messages.send({ channelId: general.id, body: 'hello' });
+      const hello = await alice.rpc.messages.send({ channelId: general.id, body: 'hello' });
 
       expect(await bob.rpc.channels.list({ workspaceId })).toContainEqual({
         ...general,
         joined: false,
+        lastMessageId: hello.id,
       });
       expect(await bob.rpc.messages.list({ channelId: general.id })).toMatchObject([
         { body: 'hello' },
@@ -161,7 +162,11 @@ describe('chat', () => {
         threadId: root.id,
       });
 
-      expect(await alice.rpc.messages.get({ messageId: root.id })).toMatchObject({ replyCount: 1 });
+      expect(await alice.rpc.messages.get({ messageId: root.id })).toMatchObject({
+        replyCount: 1,
+        lastReplyAt: expect.any(Date),
+        replierIds: [reply.authorId],
+      });
       expect(await alice.rpc.messages.replies({ messageId: root.id })).toEqual([reply]);
       expect(
         (await alice.rpc.messages.list({ channelId: threads.id })).map(({ id }) => id),
@@ -169,6 +174,32 @@ describe('chat', () => {
       await expect(
         alice.rpc.messages.send({ channelId: threads.id, body: 'nested', threadId: reply.id }),
       ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    });
+
+    it('shows thread replies in the channel when asked', async () => {
+      const room = await channel('also-in-channel');
+      await bob.rpc.channels.join({ channelId: room.id });
+      const root = await alice.rpc.messages.send({ channelId: room.id, body: '**Plan** for Q3' });
+      await bob.rpc.messages.send({ channelId: room.id, threadId: root.id, body: 'quiet reply' });
+      const loud = await bob.rpc.messages.send({
+        channelId: room.id,
+        threadId: root.id,
+        body: 'everyone should see this',
+        alsoInChannel: true,
+      });
+
+      expect(loud).toMatchObject({ alsoInChannel: true, threadPreview: '**Plan** for Q3' });
+      expect(
+        (await alice.rpc.messages.list({ channelId: room.id })).map(({ body }) => body),
+      ).toEqual(['everyone should see this', '**Plan** for Q3']);
+      expect(await alice.rpc.messages.replies({ messageId: root.id })).toHaveLength(2);
+      const [listed] = (await alice.rpc.channels.list({ workspaceId })).filter(
+        ({ id }) => id === room.id,
+      );
+      expect(listed).toMatchObject({ lastMessageId: loud.id, unreadCount: 1 });
+      await expect(
+        bob.rpc.messages.send({ channelId: room.id, body: 'no thread', alsoInChannel: true }),
+      ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
     });
 
     it('lets only the author edit and the author or admins delete', async () => {

@@ -7,25 +7,24 @@ import { z } from 'zod';
 import {
   appendContent,
   contentOf,
-  fromMarkdown,
   plainText,
   replaceContent,
   toMarkdown,
 } from '@opencompany/editor';
 import { channels, documents as table, documentVersions, messages } from '@opencompany/db/schema';
-import { documentFrom, loadState } from '../../collaboration/store.ts';
+import { documentFrom, loadState, syncDocumentMentions } from '../../collaboration/store.ts';
 import { authenticated } from '../../orpc/base.ts';
 import { requireMember } from '../workspaces/access.ts';
 import {
-  byPosition,
   DocumentSummary,
   positionFor,
   requireDocument,
   requireParent,
   subtreeOf,
   summaryColumns,
-  withMentionLabels,
+  parseMarkdown,
 } from './model.ts';
+import { byPosition } from '../../lib/ordering.ts';
 
 const Title = z.string().trim().max(200);
 const Icon = z.string().trim().min(1).max(16);
@@ -105,44 +104,53 @@ export const documents = {
       await requireMember(context.db, input.workspaceId, context.actor.id);
       if (input.parentId) await requireParent(context.db, input.workspaceId, input.parentId);
       const content = input.markdown
-        ? await withMentionLabels(context.db, fromMarkdown(input.markdown))
+        ? await parseMarkdown(context.db, input.workspaceId, input.markdown)
         : null;
       const initial = content ? new Y.Doc() : null;
       if (initial && content) replaceContent(initial, content);
 
-      return context.events.write(context.actor.id, async (tx, emit) => {
-        const id = randomUUIDv7();
-        const [channel] = await tx
-          .insert(channels)
-          .values({
-            workspaceId: input.workspaceId,
-            kind: 'document',
-            name: id,
-            createdBy: context.actor.id,
-          })
-          .returning({ id: channels.id });
-        const [document] = await tx
-          .insert(table)
-          .values({
-            id,
-            workspaceId: input.workspaceId,
-            parentId: input.parentId,
-            position: await positionFor(tx, input.workspaceId, input.parentId, undefined),
-            title: input.title,
-            icon: input.icon,
-            channelId: channel!.id,
-            creatorId: context.actor.id,
-            editorId: context.actor.id,
-            ...(initial &&
-              content && {
-                state: Buffer.from(Y.encodeStateAsUpdate(initial)),
-                text: plainText(content),
-              }),
-          })
-          .returning(summaryColumns);
-        emit(input.workspaceId, { type: 'document.created', data: { documentId: id } });
-        return document!;
-      });
+      const { document, mentionedIds } = await context.events.write(
+        context.actor.id,
+        async (tx, emit) => {
+          const id = randomUUIDv7();
+          const [channel] = await tx
+            .insert(channels)
+            .values({
+              workspaceId: input.workspaceId,
+              kind: 'document',
+              name: id,
+              createdBy: context.actor.id,
+            })
+            .returning({ id: channels.id });
+          const [document] = await tx
+            .insert(table)
+            .values({
+              id,
+              workspaceId: input.workspaceId,
+              parentId: input.parentId,
+              position: await positionFor(tx, input.workspaceId, input.parentId, undefined),
+              title: input.title,
+              icon: input.icon,
+              channelId: channel!.id,
+              creatorId: context.actor.id,
+              editorId: context.actor.id,
+              ...(initial &&
+                content && {
+                  state: Buffer.from(Y.encodeStateAsUpdate(initial)),
+                  text: plainText(content),
+                }),
+            })
+            .returning(summaryColumns);
+          emit(input.workspaceId, { type: 'document.created', data: { documentId: id } });
+          return {
+            document: document!,
+            mentionedIds: content ? await syncDocumentMentions(tx, id, content) : [],
+          };
+        },
+      );
+      if (mentionedIds.length > 0)
+        void context.inbox.documentMentions(document.id, mentionedIds, context.actor.id);
+      return document;
     }),
 
   update: authenticated
@@ -221,7 +229,7 @@ export const documents = {
         input.documentId,
         context.actor.id,
       );
-      const content = await withMentionLabels(context.db, fromMarkdown(input.markdown));
+      const content = await parseMarkdown(context.db, document.workspaceId, input.markdown);
       const replacing = input.mode === 'replace';
       await context.collaboration.edit(
         document.id,

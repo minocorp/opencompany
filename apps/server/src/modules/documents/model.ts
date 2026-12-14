@@ -1,10 +1,10 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { ORPCError } from '@orpc/server';
-import { generateKeyBetween } from 'fractional-indexing';
 import { z } from 'zod';
-import { labelMentions, mentionedIds, type JSONContent } from '@opencompany/editor';
-import { documents, members, users } from '@opencompany/db/schema';
+import { fromMarkdown, labelMentions, mentionedIds, type JSONContent } from '@opencompany/editor';
+import { documents, members, teams, users } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
+import { positionAmong } from '../../lib/ordering.ts';
 
 export const DocumentSummary = z.object({
   id: z.uuid(),
@@ -34,9 +34,6 @@ export const summaryColumns = {
   updatedAt: documents.updatedAt,
 };
 
-export const byPosition = (a: { position: string }, b: { position: string }) =>
-  a.position < b.position ? -1 : a.position > b.position ? 1 : 0;
-
 export async function requireDocument(db: Database, documentId: string, userId: string) {
   const [document] = await db
     .select({ ...summaryColumns, role: members.role })
@@ -60,7 +57,7 @@ async function siblingsOf(db: Database, workspaceId: string, parentId: string | 
         parentId ? eq(documents.parentId, parentId) : isNull(documents.parentId),
       ),
     );
-  return rows.toSorted(byPosition);
+  return rows;
 }
 
 export async function positionFor(
@@ -70,14 +67,7 @@ export async function positionFor(
   afterId: string | null | undefined,
   movingId?: string,
 ) {
-  const siblings = (await siblingsOf(db, workspaceId, parentId)).filter(
-    ({ id }) => id !== movingId,
-  );
-  if (afterId === undefined) return generateKeyBetween(siblings.at(-1)?.position ?? null, null);
-  if (afterId === null) return generateKeyBetween(null, siblings[0]?.position ?? null);
-  const index = siblings.findIndex(({ id }) => id === afterId);
-  if (index === -1) throw new ORPCError('BAD_REQUEST', { message: 'Place it next to a sibling' });
-  return generateKeyBetween(siblings[index]!.position, siblings[index + 1]?.position ?? null);
+  return positionAmong(await siblingsOf(db, workspaceId, parentId), afterId, movingId);
 }
 
 export async function requireParent(
@@ -112,7 +102,7 @@ export async function subtreeOf(db: Database, documentId: string) {
   return ids;
 }
 
-export async function withMentionLabels(db: Database, content: JSONContent) {
+async function withMentionLabels(db: Database, content: JSONContent) {
   const ids = mentionedIds(content);
   if (ids.length === 0) return content;
   const rows = await db
@@ -121,4 +111,13 @@ export async function withMentionLabels(db: Database, content: JSONContent) {
     .where(inArray(users.id, ids));
   const names = new Map(rows.map(({ id, name }) => [id, name]));
   return labelMentions(content, (id) => names.get(id));
+}
+
+export async function parseMarkdown(db: Database, workspaceId: string, markdown: string) {
+  const keys = await db
+    .select({ key: teams.key })
+    .from(teams)
+    .where(eq(teams.workspaceId, workspaceId));
+  const content = fromMarkdown(markdown, { issueKeys: keys.map(({ key }) => key) });
+  return withMentionLabels(db, content);
 }

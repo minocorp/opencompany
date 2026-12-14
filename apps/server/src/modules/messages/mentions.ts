@@ -17,7 +17,12 @@ export function parseMentions(body: string) {
   return [...ids];
 }
 
-async function audience(tx: Database, channel: Channel, authorId: string, candidates: string[]) {
+async function audience(
+  tx: Database,
+  channel: Channel,
+  authorId: string | null,
+  candidates: string[],
+) {
   if (candidates.length === 0) return [];
   const rows = isOpen(channel.kind)
     ? await tx
@@ -27,7 +32,7 @@ async function audience(tx: Database, channel: Channel, authorId: string, candid
           and(
             eq(members.workspaceId, channel.workspaceId),
             inArray(members.userId, candidates),
-            ne(members.userId, authorId),
+            authorId ? ne(members.userId, authorId) : undefined,
           ),
         )
     : await tx
@@ -37,7 +42,7 @@ async function audience(tx: Database, channel: Channel, authorId: string, candid
           and(
             eq(channelMembers.channelId, channel.id),
             inArray(channelMembers.userId, candidates),
-            ne(channelMembers.userId, authorId),
+            authorId ? ne(channelMembers.userId, authorId) : undefined,
           ),
         );
   return rows.map(({ userId }) => userId);
@@ -45,7 +50,7 @@ async function audience(tx: Database, channel: Channel, authorId: string, candid
 
 export async function syncMentions(
   tx: Database,
-  message: { id: string; authorId: string; body: string },
+  message: { id: string; authorId: string | null; body: string },
   channel: Channel,
 ) {
   const userIds = await audience(tx, channel, message.authorId, parseMentions(message.body));

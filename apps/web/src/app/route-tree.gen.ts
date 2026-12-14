@@ -17,13 +17,18 @@ import { Route as AuthedWorkspaceRouteRouteImport } from './routes/_authed/$work
 import { Route as AuthedNewRouteImport } from './routes/_authed/new'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AuthedWorkspaceIndexRouteImport } from './routes/_authed/$workspace/index'
+import { Route as AuthedWorkspaceInboxRouteImport } from './routes/_authed/$workspace/inbox'
 import { Route as AuthedWorkspaceIssuesRouteImport } from './routes/_authed/$workspace/issues'
-import { Route as AuthedWorkspaceMentionsRouteImport } from './routes/_authed/$workspace/mentions'
 import { Route as AuthedWorkspaceSearchRouteImport } from './routes/_authed/$workspace/search'
 import { Route as AuthedWorkspaceSettingsRouteImport } from './routes/_authed/$workspace/settings'
 import { Route as AuthedWorkspaceCChannelIdRouteImport } from './routes/_authed/$workspace/c.$channelId'
 import { Route as AuthedWorkspaceDocDocumentIdRouteImport } from './routes/_authed/$workspace/doc.$documentId'
 import { Route as AuthedWorkspaceIssueIdentifierRouteImport } from './routes/_authed/$workspace/issue.$identifier'
+import { Route as AuthedWorkspaceSettingsIndexRouteImport } from './routes/_authed/$workspace/settings.index'
+import { Route as AuthedWorkspaceSettingsApiKeysRouteImport } from './routes/_authed/$workspace/settings.api-keys'
+import { Route as AuthedWorkspaceSettingsBotsRouteImport } from './routes/_authed/$workspace/settings.bots'
+import { Route as AuthedWorkspaceSettingsGeneralRouteImport } from './routes/_authed/$workspace/settings.general'
+import { Route as AuthedWorkspaceSettingsMembersRouteImport } from './routes/_authed/$workspace/settings.members'
 import { Route as AuthedWorkspaceTeamTeamKeyRouteImport } from './routes/_authed/$workspace/team.$teamKey'
 
 const AuthedRouteRoute = AuthedRouteRouteImport.update({
@@ -65,14 +70,14 @@ const AuthedWorkspaceIndexRoute = AuthedWorkspaceIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthedWorkspaceRouteRoute,
 } as any)
+const AuthedWorkspaceInboxRoute = AuthedWorkspaceInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
+  getParentRoute: () => AuthedWorkspaceRouteRoute,
+} as any)
 const AuthedWorkspaceIssuesRoute = AuthedWorkspaceIssuesRouteImport.update({
   id: '/issues',
   path: '/issues',
-  getParentRoute: () => AuthedWorkspaceRouteRoute,
-} as any)
-const AuthedWorkspaceMentionsRoute = AuthedWorkspaceMentionsRouteImport.update({
-  id: '/mentions',
-  path: '/mentions',
   getParentRoute: () => AuthedWorkspaceRouteRoute,
 } as any)
 const AuthedWorkspaceSearchRoute = AuthedWorkspaceSearchRouteImport.update({
@@ -103,6 +108,36 @@ const AuthedWorkspaceIssueIdentifierRoute =
     path: '/issue/$identifier',
     getParentRoute: () => AuthedWorkspaceRouteRoute,
   } as any)
+const AuthedWorkspaceSettingsIndexRoute =
+  AuthedWorkspaceSettingsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthedWorkspaceSettingsRoute,
+  } as any)
+const AuthedWorkspaceSettingsApiKeysRoute =
+  AuthedWorkspaceSettingsApiKeysRouteImport.update({
+    id: '/api-keys',
+    path: '/api-keys',
+    getParentRoute: () => AuthedWorkspaceSettingsRoute,
+  } as any)
+const AuthedWorkspaceSettingsBotsRoute =
+  AuthedWorkspaceSettingsBotsRouteImport.update({
+    id: '/bots',
+    path: '/bots',
+    getParentRoute: () => AuthedWorkspaceSettingsRoute,
+  } as any)
+const AuthedWorkspaceSettingsGeneralRoute =
+  AuthedWorkspaceSettingsGeneralRouteImport.update({
+    id: '/general',
+    path: '/general',
+    getParentRoute: () => AuthedWorkspaceSettingsRoute,
+  } as any)
+const AuthedWorkspaceSettingsMembersRoute =
+  AuthedWorkspaceSettingsMembersRouteImport.update({
+    id: '/members',
+    path: '/members',
+    getParentRoute: () => AuthedWorkspaceSettingsRoute,
+  } as any)
 const AuthedWorkspaceTeamTeamKeyRoute =
   AuthedWorkspaceTeamTeamKeyRouteImport.update({
     id: '/team/$teamKey',
@@ -117,15 +152,20 @@ export interface FileRoutesByFullPath {
   '/$workspace': typeof AuthedWorkspaceRouteRouteWithChildren
   '/new': typeof AuthedNewRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/$workspace/inbox': typeof AuthedWorkspaceInboxRoute
   '/$workspace/issues': typeof AuthedWorkspaceIssuesRoute
-  '/$workspace/mentions': typeof AuthedWorkspaceMentionsRoute
   '/$workspace/search': typeof AuthedWorkspaceSearchRoute
-  '/$workspace/settings': typeof AuthedWorkspaceSettingsRoute
+  '/$workspace/settings': typeof AuthedWorkspaceSettingsRouteWithChildren
   '/$workspace/': typeof AuthedWorkspaceIndexRoute
   '/$workspace/c/$channelId': typeof AuthedWorkspaceCChannelIdRoute
   '/$workspace/doc/$documentId': typeof AuthedWorkspaceDocDocumentIdRoute
   '/$workspace/issue/$identifier': typeof AuthedWorkspaceIssueIdentifierRoute
+  '/$workspace/settings/api-keys': typeof AuthedWorkspaceSettingsApiKeysRoute
+  '/$workspace/settings/bots': typeof AuthedWorkspaceSettingsBotsRoute
+  '/$workspace/settings/general': typeof AuthedWorkspaceSettingsGeneralRoute
+  '/$workspace/settings/members': typeof AuthedWorkspaceSettingsMembersRoute
   '/$workspace/team/$teamKey': typeof AuthedWorkspaceTeamTeamKeyRoute
+  '/$workspace/settings/': typeof AuthedWorkspaceSettingsIndexRoute
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
@@ -133,15 +173,19 @@ export interface FileRoutesByTo {
   '/new': typeof AuthedNewRoute
   '/invite/$token': typeof InviteTokenRoute
   '/': typeof AuthedIndexRoute
+  '/$workspace/inbox': typeof AuthedWorkspaceInboxRoute
   '/$workspace/issues': typeof AuthedWorkspaceIssuesRoute
-  '/$workspace/mentions': typeof AuthedWorkspaceMentionsRoute
   '/$workspace/search': typeof AuthedWorkspaceSearchRoute
-  '/$workspace/settings': typeof AuthedWorkspaceSettingsRoute
   '/$workspace': typeof AuthedWorkspaceIndexRoute
   '/$workspace/c/$channelId': typeof AuthedWorkspaceCChannelIdRoute
   '/$workspace/doc/$documentId': typeof AuthedWorkspaceDocDocumentIdRoute
   '/$workspace/issue/$identifier': typeof AuthedWorkspaceIssueIdentifierRoute
+  '/$workspace/settings/api-keys': typeof AuthedWorkspaceSettingsApiKeysRoute
+  '/$workspace/settings/bots': typeof AuthedWorkspaceSettingsBotsRoute
+  '/$workspace/settings/general': typeof AuthedWorkspaceSettingsGeneralRoute
+  '/$workspace/settings/members': typeof AuthedWorkspaceSettingsMembersRoute
   '/$workspace/team/$teamKey': typeof AuthedWorkspaceTeamTeamKeyRoute
+  '/$workspace/settings': typeof AuthedWorkspaceSettingsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -152,15 +196,20 @@ export interface FileRoutesById {
   '/_authed/new': typeof AuthedNewRoute
   '/invite/$token': typeof InviteTokenRoute
   '/_authed/': typeof AuthedIndexRoute
+  '/_authed/$workspace/inbox': typeof AuthedWorkspaceInboxRoute
   '/_authed/$workspace/issues': typeof AuthedWorkspaceIssuesRoute
-  '/_authed/$workspace/mentions': typeof AuthedWorkspaceMentionsRoute
   '/_authed/$workspace/search': typeof AuthedWorkspaceSearchRoute
-  '/_authed/$workspace/settings': typeof AuthedWorkspaceSettingsRoute
+  '/_authed/$workspace/settings': typeof AuthedWorkspaceSettingsRouteWithChildren
   '/_authed/$workspace/': typeof AuthedWorkspaceIndexRoute
   '/_authed/$workspace/c/$channelId': typeof AuthedWorkspaceCChannelIdRoute
   '/_authed/$workspace/doc/$documentId': typeof AuthedWorkspaceDocDocumentIdRoute
   '/_authed/$workspace/issue/$identifier': typeof AuthedWorkspaceIssueIdentifierRoute
+  '/_authed/$workspace/settings/api-keys': typeof AuthedWorkspaceSettingsApiKeysRoute
+  '/_authed/$workspace/settings/bots': typeof AuthedWorkspaceSettingsBotsRoute
+  '/_authed/$workspace/settings/general': typeof AuthedWorkspaceSettingsGeneralRoute
+  '/_authed/$workspace/settings/members': typeof AuthedWorkspaceSettingsMembersRoute
   '/_authed/$workspace/team/$teamKey': typeof AuthedWorkspaceTeamTeamKeyRoute
+  '/_authed/$workspace/settings/': typeof AuthedWorkspaceSettingsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -171,15 +220,20 @@ export interface FileRouteTypes {
     | '/$workspace'
     | '/new'
     | '/invite/$token'
+    | '/$workspace/inbox'
     | '/$workspace/issues'
-    | '/$workspace/mentions'
     | '/$workspace/search'
     | '/$workspace/settings'
     | '/$workspace/'
     | '/$workspace/c/$channelId'
     | '/$workspace/doc/$documentId'
     | '/$workspace/issue/$identifier'
+    | '/$workspace/settings/api-keys'
+    | '/$workspace/settings/bots'
+    | '/$workspace/settings/general'
+    | '/$workspace/settings/members'
     | '/$workspace/team/$teamKey'
+    | '/$workspace/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/sign-in'
@@ -187,15 +241,19 @@ export interface FileRouteTypes {
     | '/new'
     | '/invite/$token'
     | '/'
+    | '/$workspace/inbox'
     | '/$workspace/issues'
-    | '/$workspace/mentions'
     | '/$workspace/search'
-    | '/$workspace/settings'
     | '/$workspace'
     | '/$workspace/c/$channelId'
     | '/$workspace/doc/$documentId'
     | '/$workspace/issue/$identifier'
+    | '/$workspace/settings/api-keys'
+    | '/$workspace/settings/bots'
+    | '/$workspace/settings/general'
+    | '/$workspace/settings/members'
     | '/$workspace/team/$teamKey'
+    | '/$workspace/settings'
   id:
     | '__root__'
     | '/_authed'
@@ -205,15 +263,20 @@ export interface FileRouteTypes {
     | '/_authed/new'
     | '/invite/$token'
     | '/_authed/'
+    | '/_authed/$workspace/inbox'
     | '/_authed/$workspace/issues'
-    | '/_authed/$workspace/mentions'
     | '/_authed/$workspace/search'
     | '/_authed/$workspace/settings'
     | '/_authed/$workspace/'
     | '/_authed/$workspace/c/$channelId'
     | '/_authed/$workspace/doc/$documentId'
     | '/_authed/$workspace/issue/$identifier'
+    | '/_authed/$workspace/settings/api-keys'
+    | '/_authed/$workspace/settings/bots'
+    | '/_authed/$workspace/settings/general'
+    | '/_authed/$workspace/settings/members'
     | '/_authed/$workspace/team/$teamKey'
+    | '/_authed/$workspace/settings/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -281,18 +344,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWorkspaceIndexRouteImport
       parentRoute: typeof AuthedWorkspaceRouteRoute
     }
+    '/_authed/$workspace/inbox': {
+      id: '/_authed/$workspace/inbox'
+      path: '/inbox'
+      fullPath: '/$workspace/inbox'
+      preLoaderRoute: typeof AuthedWorkspaceInboxRouteImport
+      parentRoute: typeof AuthedWorkspaceRouteRoute
+    }
     '/_authed/$workspace/issues': {
       id: '/_authed/$workspace/issues'
       path: '/issues'
       fullPath: '/$workspace/issues'
       preLoaderRoute: typeof AuthedWorkspaceIssuesRouteImport
-      parentRoute: typeof AuthedWorkspaceRouteRoute
-    }
-    '/_authed/$workspace/mentions': {
-      id: '/_authed/$workspace/mentions'
-      path: '/mentions'
-      fullPath: '/$workspace/mentions'
-      preLoaderRoute: typeof AuthedWorkspaceMentionsRouteImport
       parentRoute: typeof AuthedWorkspaceRouteRoute
     }
     '/_authed/$workspace/search': {
@@ -330,6 +393,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWorkspaceIssueIdentifierRouteImport
       parentRoute: typeof AuthedWorkspaceRouteRoute
     }
+    '/_authed/$workspace/settings/': {
+      id: '/_authed/$workspace/settings/'
+      path: '/'
+      fullPath: '/$workspace/settings/'
+      preLoaderRoute: typeof AuthedWorkspaceSettingsIndexRouteImport
+      parentRoute: typeof AuthedWorkspaceSettingsRoute
+    }
+    '/_authed/$workspace/settings/api-keys': {
+      id: '/_authed/$workspace/settings/api-keys'
+      path: '/api-keys'
+      fullPath: '/$workspace/settings/api-keys'
+      preLoaderRoute: typeof AuthedWorkspaceSettingsApiKeysRouteImport
+      parentRoute: typeof AuthedWorkspaceSettingsRoute
+    }
+    '/_authed/$workspace/settings/bots': {
+      id: '/_authed/$workspace/settings/bots'
+      path: '/bots'
+      fullPath: '/$workspace/settings/bots'
+      preLoaderRoute: typeof AuthedWorkspaceSettingsBotsRouteImport
+      parentRoute: typeof AuthedWorkspaceSettingsRoute
+    }
+    '/_authed/$workspace/settings/general': {
+      id: '/_authed/$workspace/settings/general'
+      path: '/general'
+      fullPath: '/$workspace/settings/general'
+      preLoaderRoute: typeof AuthedWorkspaceSettingsGeneralRouteImport
+      parentRoute: typeof AuthedWorkspaceSettingsRoute
+    }
+    '/_authed/$workspace/settings/members': {
+      id: '/_authed/$workspace/settings/members'
+      path: '/members'
+      fullPath: '/$workspace/settings/members'
+      preLoaderRoute: typeof AuthedWorkspaceSettingsMembersRouteImport
+      parentRoute: typeof AuthedWorkspaceSettingsRoute
+    }
     '/_authed/$workspace/team/$teamKey': {
       id: '/_authed/$workspace/team/$teamKey'
       path: '/team/$teamKey'
@@ -340,11 +438,33 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthedWorkspaceSettingsRouteChildren {
+  AuthedWorkspaceSettingsApiKeysRoute: typeof AuthedWorkspaceSettingsApiKeysRoute
+  AuthedWorkspaceSettingsBotsRoute: typeof AuthedWorkspaceSettingsBotsRoute
+  AuthedWorkspaceSettingsGeneralRoute: typeof AuthedWorkspaceSettingsGeneralRoute
+  AuthedWorkspaceSettingsMembersRoute: typeof AuthedWorkspaceSettingsMembersRoute
+  AuthedWorkspaceSettingsIndexRoute: typeof AuthedWorkspaceSettingsIndexRoute
+}
+
+const AuthedWorkspaceSettingsRouteChildren: AuthedWorkspaceSettingsRouteChildren =
+  {
+    AuthedWorkspaceSettingsApiKeysRoute: AuthedWorkspaceSettingsApiKeysRoute,
+    AuthedWorkspaceSettingsBotsRoute: AuthedWorkspaceSettingsBotsRoute,
+    AuthedWorkspaceSettingsGeneralRoute: AuthedWorkspaceSettingsGeneralRoute,
+    AuthedWorkspaceSettingsMembersRoute: AuthedWorkspaceSettingsMembersRoute,
+    AuthedWorkspaceSettingsIndexRoute: AuthedWorkspaceSettingsIndexRoute,
+  }
+
+const AuthedWorkspaceSettingsRouteWithChildren =
+  AuthedWorkspaceSettingsRoute._addFileChildren(
+    AuthedWorkspaceSettingsRouteChildren,
+  )
+
 interface AuthedWorkspaceRouteRouteChildren {
+  AuthedWorkspaceInboxRoute: typeof AuthedWorkspaceInboxRoute
   AuthedWorkspaceIssuesRoute: typeof AuthedWorkspaceIssuesRoute
-  AuthedWorkspaceMentionsRoute: typeof AuthedWorkspaceMentionsRoute
   AuthedWorkspaceSearchRoute: typeof AuthedWorkspaceSearchRoute
-  AuthedWorkspaceSettingsRoute: typeof AuthedWorkspaceSettingsRoute
+  AuthedWorkspaceSettingsRoute: typeof AuthedWorkspaceSettingsRouteWithChildren
   AuthedWorkspaceIndexRoute: typeof AuthedWorkspaceIndexRoute
   AuthedWorkspaceCChannelIdRoute: typeof AuthedWorkspaceCChannelIdRoute
   AuthedWorkspaceDocDocumentIdRoute: typeof AuthedWorkspaceDocDocumentIdRoute
@@ -353,10 +473,10 @@ interface AuthedWorkspaceRouteRouteChildren {
 }
 
 const AuthedWorkspaceRouteRouteChildren: AuthedWorkspaceRouteRouteChildren = {
+  AuthedWorkspaceInboxRoute: AuthedWorkspaceInboxRoute,
   AuthedWorkspaceIssuesRoute: AuthedWorkspaceIssuesRoute,
-  AuthedWorkspaceMentionsRoute: AuthedWorkspaceMentionsRoute,
   AuthedWorkspaceSearchRoute: AuthedWorkspaceSearchRoute,
-  AuthedWorkspaceSettingsRoute: AuthedWorkspaceSettingsRoute,
+  AuthedWorkspaceSettingsRoute: AuthedWorkspaceSettingsRouteWithChildren,
   AuthedWorkspaceIndexRoute: AuthedWorkspaceIndexRoute,
   AuthedWorkspaceCChannelIdRoute: AuthedWorkspaceCChannelIdRoute,
   AuthedWorkspaceDocDocumentIdRoute: AuthedWorkspaceDocDocumentIdRoute,

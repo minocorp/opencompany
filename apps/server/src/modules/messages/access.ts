@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { ORPCError } from '@orpc/server';
 import { messages as table } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
@@ -23,4 +23,19 @@ export async function requireMessage(db: Database, messageId: string, userId: st
     .where(eq(table.id, messageId));
   if (!message) throw new ORPCError('NOT_FOUND');
   return { message, channel: await requireChannel(db, message.channelId, userId) };
+}
+
+export async function requireThreadRoot(db: Database, threadId: string, channelId: string) {
+  const [root] = await db
+    .select({ id: table.id })
+    .from(table)
+    .where(
+      and(
+        eq(table.id, threadId),
+        eq(table.channelId, channelId),
+        isNull(table.threadId),
+        isNull(table.deletedAt),
+      ),
+    );
+  if (!root) throw new ORPCError('NOT_FOUND', { message: 'Thread not found' });
 }

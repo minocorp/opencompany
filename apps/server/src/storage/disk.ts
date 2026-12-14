@@ -4,7 +4,7 @@ import { mkdir, rename, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { contentDisposition, immutable, type Storage } from './file.ts';
+import { byteRange, contentDisposition, immutable, type Storage } from './file.ts';
 
 export function diskStorage(directory: string): Storage {
   const root = resolve(directory);
@@ -24,16 +24,32 @@ export function diskStorage(directory: string): Storage {
       }
     },
 
-    async serve(file) {
+    async serve(file, rangeHeader) {
+      const headers = {
+        'Content-Type': file.contentType,
+        'Content-Disposition': contentDisposition(file),
+        'Cache-Control': immutable,
+        'Accept-Ranges': 'bytes',
+      };
+      const range = byteRange(rangeHeader, file.size);
+      if (range === 'unsatisfiable')
+        return new Response(null, {
+          status: 416,
+          headers: { ...headers, 'Content-Range': `bytes */${file.size}` },
+        });
       const stream = Readable.toWeb(
-        createReadStream(pathOf(file.id)),
+        createReadStream(pathOf(file.id), range ?? {}),
       ) as ReadableStream<Uint8Array>;
+      if (!range)
+        return new Response(stream, {
+          headers: { ...headers, 'Content-Length': String(file.size) },
+        });
       return new Response(stream, {
+        status: 206,
         headers: {
-          'Content-Type': file.contentType,
-          'Content-Length': String(file.size),
-          'Content-Disposition': contentDisposition(file),
-          'Cache-Control': immutable,
+          ...headers,
+          'Content-Length': String(range.end - range.start + 1),
+          'Content-Range': `bytes ${range.start}-${range.end}/${file.size}`,
         },
       });
     },

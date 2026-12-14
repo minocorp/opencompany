@@ -1,9 +1,11 @@
 export {
+  issueActivityQuery,
   issueQuery,
   issuesQuery,
   labelsQuery,
   teamsQuery,
   type Issue,
+  type IssueActivity,
   type IssueStatus,
   type Label,
   type StatusCategory,
@@ -12,7 +14,7 @@ export {
 export { issueLink } from './lib/identifier.ts';
 export { priorities, priorityLabel } from './lib/priority.ts';
 export { handleIssueEvent } from './model/events.ts';
-export { IssueReference } from './ui/issue-reference.tsx';
+export { IssueChip } from './ui/issue-chip.tsx';
 export { LabelChip } from './ui/label-chip.tsx';
 export { PriorityIcon } from './ui/priority-icon.tsx';
 export { StatusIcon } from './ui/status-icon.tsx';

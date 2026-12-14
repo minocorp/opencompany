@@ -1,25 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useMatchRoute, useNavigate, useParams } from '@tanstack/react-router';
-import {
-  AtSignIcon,
-  CircleUserRoundIcon,
-  CompassIcon,
-  PlusIcon,
-  SearchIcon,
-  SettingsIcon,
-  SquarePenIcon,
-  UsersRoundIcon,
-} from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Kbd } from '@opencompany/ui/components/kbd';
+import { CircleUserRoundIcon, InboxIcon, PlusIcon, SearchIcon, SquarePenIcon } from 'lucide-react';
+import { useState, type ComponentProps } from 'react';
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupAction,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuBadge,
@@ -30,49 +17,67 @@ import {
 import { channelLabel, channelsQuery, type Channel } from '@/entities/channel';
 import { teamsQuery } from '@/entities/issue';
 import { useMembers, useOnline } from '@/entities/member';
-import { mentionsQuery } from '@/entities/mention';
+import { favoritesQuery } from '@/entities/favorite';
+import { inboxUnreadQuery } from '@/entities/inbox';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
-import { modifierKey } from '@/shared/lib';
 import { CreateChannelDialog } from '@/features/create-channel';
 import { openCreateIssue } from '@/features/create-issue';
+import { useTitleBadge } from '@/shared/lib';
+import { cn } from '@opencompany/ui/lib/utils';
+import { byRecentActivity, needsAttention } from '../model/arrangement.ts';
+import { useCollapsedSections } from '../model/collapsed-sections.ts';
 import { BrowseChannelsDialog } from './browse-channels-dialog.tsx';
 import { ChannelItem } from './channel-item.tsx';
+import { ChannelSections } from './channel-sections.tsx';
 import { CreateTeamDialog } from './create-team-dialog.tsx';
+import { FavoritesSection } from './favorites-section.tsx';
 import { NewDirectDialog } from './new-direct-dialog.tsx';
 import { PageTree } from './page-tree.tsx';
+import { SectionAction, SidebarSection } from './sidebar-section.tsx';
 import { UserMenu } from './user-menu.tsx';
-import { WorkspaceSwitcher } from './workspace-switcher.tsx';
+import { WorkspaceMenu } from './workspace-menu.tsx';
+
+const headerButton =
+  'flex size-7 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground [&>svg]:size-4';
 
 export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; viewer: Viewer }) {
   const navigate = useNavigate();
   const matchRoute = useMatchRoute();
   const { setOpenMobile } = useSidebar();
   const closeMobile = () => setOpenMobile(false);
-  const { channelId, teamKey, documentId } = useParams({ strict: false });
+  const { channelId, teamKey, documentId, identifier } = useParams({ strict: false });
   const { data: teams = [] } = useQuery(teamsQuery(workspace.id));
   const { data: channels = [] } = useQuery(channelsQuery(workspace.id));
-  const { data: unreadMentions = [] } = useQuery(mentionsQuery(workspace.id, 'unread'));
+  const { data: favorites = [] } = useQuery(favoritesQuery(workspace.id));
+  const { data: { count: unread } = { count: 0 } } = useQuery(inboxUnreadQuery(workspace.id));
   const members = useMembers(workspace.id);
   const online = useOnline(workspace.id);
-  const [dialog, setDialog] = useState<'create' | 'browse' | 'direct' | 'team' | null>(null);
+  const { collapsed, toggle } = useCollapsedSections();
+  const [dialog, setDialog] = useState<'browse' | 'direct' | 'team' | null>(null);
+  const [creating, setCreating] = useState<{ categoryId: string | null } | null>(null);
   const close = (open: boolean) => !open && setDialog(null);
 
-  const joined = channels.filter((channel) => channel.joined && !channel.archivedAt);
-  const rooms = joined.filter((channel) => channel.kind !== 'direct');
-  const directs = joined.filter((channel) => channel.kind === 'direct');
+  const favoriteChannels = new Set(favorites.flatMap(({ channelId }) => channelId ?? []));
+  const listed = channels.filter(
+    (channel) => channel.joined && !channel.archivedAt && !favoriteChannels.has(channel.id),
+  );
+  const rooms = listed.filter((channel) => channel.kind !== 'direct');
+  const directs = listed
+    .filter(
+      (channel) =>
+        channel.kind === 'direct' &&
+        (!channel.hidden || channel.id === channelId || needsAttention(channel)),
+    )
+    .toSorted(byRecentActivity);
   const nameOf = (userId: string) => members.byId.get(userId)?.name ?? 'Unknown';
   const params = { workspace: workspace.slug };
-
-  useEffect(() => {
-    const openSearch = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey)) return;
-      event.preventDefault();
-      void navigate({ to: '/$workspace/search', params: { workspace: workspace.slug } });
-    };
-    window.addEventListener('keydown', openSearch);
-    return () => window.removeEventListener('keydown', openSearch);
-  }, [navigate, workspace.slug]);
+  const directUnread = channels.filter(
+    (channel) =>
+      channel.kind === 'direct' && channel.joined && !channel.muted && channel.unreadCount > 0,
+  ).length;
+  useTitleBadge(unread + directUnread);
+  const section = (id: string) => ({ collapsed: collapsed.has(id), onToggle: () => toggle(id) });
 
   const peerOf = (channel: Channel) => {
     if (channel.kind !== 'direct') return undefined;
@@ -80,7 +85,7 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
     return others.length === 1 ? members.byId.get(others[0]!) : undefined;
   };
 
-  const item = (channel: Channel) => {
+  const renderChannel = (channel: Channel, itemProps?: ComponentProps<'li'>) => {
     const peer = peerOf(channel);
     return (
       <ChannelItem
@@ -93,134 +98,154 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
         workspace={workspace}
         viewerId={viewer.id}
         onNavigate={closeMobile}
+        {...(itemProps && { itemProps })}
       />
     );
   };
 
+  const directPeek = directs.filter(
+    (channel) => channel.id === channelId || needsAttention(channel),
+  );
+
   return (
     <Sidebar variant="inset">
-      <SidebarHeader>
-        <WorkspaceSwitcher workspace={workspace} />
+      <SidebarHeader className="flex-row items-center gap-1">
+        <WorkspaceMenu workspace={workspace} />
+        <Link
+          to="/$workspace/search"
+          params={params}
+          aria-label="Search"
+          title="Search"
+          className={headerButton}
+          onClick={closeMobile}
+        >
+          <SearchIcon />
+        </Link>
+        <button
+          type="button"
+          aria-label="New issue"
+          title="New issue C"
+          className={headerButton}
+          onClick={() => {
+            closeMobile();
+            openCreateIssue();
+          }}
+        >
+          <SquarePenIcon />
+        </button>
       </SidebarHeader>
-      <SidebarContent>
-        <SidebarGroup>
+      <SidebarContent className="gap-0">
+        <SidebarGroup className="py-1">
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
-                onClick={() => {
-                  closeMobile();
-                  openCreateIssue();
-                }}
-              >
-                <SquarePenIcon /> New issue
-                <Kbd className="ml-auto [@media(hover:none)]:hidden">C</Kbd>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                isActive={Boolean(matchRoute({ to: '/$workspace/search', params }))}
-                render={<Link to="/$workspace/search" params={params} />}
+                isActive={Boolean(matchRoute({ to: '/$workspace/inbox', params }))}
+                render={<Link to="/$workspace/inbox" params={params} />}
                 onClick={closeMobile}
+                className={cn(unread > 0 && 'font-semibold text-sidebar-foreground')}
               >
-                <SearchIcon /> Search
-                <Kbd className="ml-auto [@media(hover:none)]:hidden">{modifierKey}K</Kbd>
+                <InboxIcon /> Inbox
               </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                isActive={Boolean(matchRoute({ to: '/$workspace/mentions', params }))}
-                render={<Link to="/$workspace/mentions" params={params} />}
-                onClick={closeMobile}
-              >
-                <AtSignIcon /> Mentions
-              </SidebarMenuButton>
-              {unreadMentions.length > 0 && (
-                <SidebarMenuBadge>{unreadMentions.length}</SidebarMenuBadge>
+              {unread > 0 && (
+                <SidebarMenuBadge>
+                  <span
+                    role="img"
+                    aria-label="Unread"
+                    className="size-2 rounded-full bg-sidebar-primary"
+                  />
+                </SidebarMenuBadge>
               )}
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton onClick={() => setDialog('browse')}>
-                <CompassIcon /> Browse channels
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
               <SidebarMenuButton
-                isActive={Boolean(matchRoute({ to: '/$workspace/settings', params }))}
-                render={<Link to="/$workspace/settings" params={params} />}
+                isActive={Boolean(matchRoute({ to: '/$workspace/issues', params }))}
+                render={<Link to="/$workspace/issues" params={params} />}
                 onClick={closeMobile}
               >
-                <SettingsIcon /> Settings
+                <CircleUserRoundIcon /> My issues
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>Issues</SidebarGroupLabel>
-          <SidebarGroupAction title="Create team" onClick={() => setDialog('team')}>
-            <PlusIcon />
-          </SidebarGroupAction>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  isActive={Boolean(matchRoute({ to: '/$workspace/issues', params }))}
-                  render={<Link to="/$workspace/issues" params={params} />}
-                  onClick={closeMobile}
+        <FavoritesSection
+          workspace={workspace}
+          channels={channels}
+          active={{ channelId, documentId, identifier }}
+          onNavigate={closeMobile}
+          renderChannel={renderChannel}
+          {...section('favorites')}
+        />
+        <SidebarSection
+          label="Teams"
+          {...section('teams')}
+          action={
+            <SectionAction label="Create team" onClick={() => setDialog('team')}>
+              <PlusIcon />
+            </SectionAction>
+          }
+        >
+          {teams.map((team) => (
+            <SidebarMenuItem key={team.id}>
+              <SidebarMenuButton
+                isActive={team.key === teamKey?.toUpperCase()}
+                render={
+                  <Link
+                    to="/$workspace/team/$teamKey"
+                    params={{ workspace: workspace.slug, teamKey: team.key }}
+                  />
+                }
+                onClick={closeMobile}
+              >
+                <span
+                  aria-hidden
+                  className="flex size-4 shrink-0 items-center justify-center rounded bg-sidebar-accent text-[0.625rem] font-semibold text-sidebar-foreground/80"
                 >
-                  <CircleUserRoundIcon /> My issues
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              {teams.map((team) => (
-                <SidebarMenuItem key={team.id}>
-                  <SidebarMenuButton
-                    isActive={team.key === teamKey?.toUpperCase()}
-                    render={
-                      <Link
-                        to="/$workspace/team/$teamKey"
-                        params={{ workspace: workspace.slug, teamKey: team.key }}
-                      />
-                    }
-                    onClick={closeMobile}
-                  >
-                    <UsersRoundIcon /> <span className="truncate">{team.name}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                  {team.name.slice(0, 1).toUpperCase()}
+                </span>
+                <span className="truncate">{team.name}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarSection>
         <PageTree
           workspace={workspace}
           viewer={viewer}
           activeId={documentId}
           onNavigate={closeMobile}
+          {...section('pages')}
         />
-        <SidebarGroup>
-          <SidebarGroupLabel>Channels</SidebarGroupLabel>
-          <SidebarGroupAction title="Create channel" onClick={() => setDialog('create')}>
-            <PlusIcon />
-          </SidebarGroupAction>
-          <SidebarGroupContent>
-            <SidebarMenu>{rooms.map(item)}</SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>Direct messages</SidebarGroupLabel>
-          <SidebarGroupAction title="New conversation" onClick={() => setDialog('direct')}>
-            <PlusIcon />
-          </SidebarGroupAction>
-          <SidebarGroupContent>
-            <SidebarMenu>{directs.map(item)}</SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        <ChannelSections
+          workspace={workspace}
+          rooms={rooms}
+          activeId={channelId}
+          isCollapsed={(id) => collapsed.has(id)}
+          onToggle={toggle}
+          onCreateChannel={(categoryId) => setCreating({ categoryId })}
+          onBrowse={() => setDialog('browse')}
+          render={renderChannel}
+        />
+        <SidebarSection
+          label="Direct messages"
+          {...section('directs')}
+          peek={directPeek.length > 0 ? directPeek.map((channel) => renderChannel(channel)) : null}
+          action={
+            <SectionAction label="New message" onClick={() => setDialog('direct')}>
+              <PlusIcon />
+            </SectionAction>
+          }
+        >
+          {directs.map((channel) => renderChannel(channel))}
+        </SidebarSection>
       </SidebarContent>
       <SidebarFooter>
         <UserMenu viewer={viewer} workspaceId={workspace.id} />
       </SidebarFooter>
       <CreateChannelDialog
+        key={creating?.categoryId ?? 'none'}
         workspaceId={workspace.id}
-        open={dialog === 'create'}
-        onOpenChange={close}
+        categoryId={creating?.categoryId ?? null}
+        open={creating !== null}
+        onOpenChange={(open) => !open && setCreating(null)}
         onCreated={(channel) => {
           closeMobile();
           void navigate({

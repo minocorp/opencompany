@@ -1,6 +1,15 @@
-import { index, pgEnum, primaryKey, snakeCase, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  index,
+  jsonb,
+  pgEnum,
+  primaryKey,
+  snakeCase,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { createdAt, id, updatedAt } from './columns.ts';
-import { users } from './identity.ts';
+import { users, type StoredImage } from './identity.ts';
 
 export const memberRole = pgEnum('member_role', ['owner', 'admin', 'member']);
 
@@ -10,6 +19,7 @@ export const workspaces = snakeCase.table('workspaces', {
   id: id(),
   name: text().notNull(),
   slug: text().notNull().unique(),
+  logo: jsonb().$type<StoredImage>(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

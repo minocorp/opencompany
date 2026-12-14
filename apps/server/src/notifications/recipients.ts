@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import {
   channelMembers,
   channels,
@@ -9,6 +9,7 @@ import {
   mentions,
   messages,
   users,
+  webhooks,
   workspaces,
 } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
@@ -23,9 +24,23 @@ type Sent = Awaited<ReturnType<typeof findSent>>;
 
 const previewLength = 180;
 
+export type Audience = {
+  message: NonNullable<Sent>;
+  subject: Subject | null;
+  userIds: string[];
+  mentionedIds: string[];
+};
+
 export async function recipientsOf(db: Database, messageId: string): Promise<Delivery | null> {
+  const audience = await audienceOf(db, messageId);
+  if (!audience) return null;
+  const { message, subject, userIds } = audience;
+  return { userIds, notification: await describe(db, message, subject) };
+}
+
+export async function audienceOf(db: Database, messageId: string): Promise<Audience | null> {
   const message = await findSent(db, messageId);
-  if (!message?.authorId || message.deletedAt) return null;
+  if (!message || message.deletedAt || (!message.authorId && !message.webhookId)) return null;
 
   const subject = await subjectOf(db, message);
   const followers = new Set([
@@ -34,12 +49,12 @@ export async function recipientsOf(db: Database, messageId: string): Promise<Del
     ...(subject ? [...subject.ownerIds, ...(await commenters(db, message.channelId))] : []),
   ]);
   for (const userId of await mutedIn(db, message.channelId)) followers.delete(userId);
-  const candidates = new Set([...(await mentioned(db, message.id)), ...followers]);
-  candidates.delete(message.authorId);
+  const mentionedIds = await mentioned(db, message.id);
+  const candidates = new Set([...mentionedIds, ...followers]);
+  if (message.authorId) candidates.delete(message.authorId);
   const userIds = await visibleTo(db, message, [...candidates]);
   if (userIds.length === 0) return null;
-
-  return { userIds, notification: await describe(db, message, subject) };
+  return { message, subject, userIds, mentionedIds };
 }
 
 type Subject = { title: string; url: string; tag: string; ownerIds: string[] };
@@ -92,8 +107,9 @@ async function findSent(db: Database, messageId: string) {
       threadId: messages.threadId,
       channelId: messages.channelId,
       authorId: messages.authorId,
+      webhookId: messages.webhookId,
       deletedAt: messages.deletedAt,
-      authorName: users.name,
+      authorName: sql<string | null>`coalesce(${users.name}, ${webhooks.name})`,
       kind: channels.kind,
       channelName: channels.name,
       workspaceId: channels.workspaceId,
@@ -103,6 +119,7 @@ async function findSent(db: Database, messageId: string) {
     .innerJoin(channels, eq(channels.id, messages.channelId))
     .innerJoin(workspaces, eq(workspaces.id, channels.workspaceId))
     .leftJoin(users, eq(users.id, messages.authorId))
+    .leftJoin(webhooks, eq(webhooks.id, messages.webhookId))
     .where(eq(messages.id, messageId));
   return message;
 }

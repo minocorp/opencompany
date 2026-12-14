@@ -1,0 +1,1632 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6dd09fc0-ecb0-476e-9a06-b129208f1424",
+  "prevIds": ["c0dd08d5-d826-4600-a2f1-afd0263ad005"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "bot_commands"],
+      "writes": [
+        "s|tbl|public.bot_commands",
+        "n|tbl|public.bot_commands",
+        "e|tbl|public.bot_commands",
+        "n|rel|public.bot_commands",
+        "n|type|public.bot_commands",
+        "n|rel|public.bot_commands_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "bot_deliveries"],
+      "writes": [
+        "s|tbl|public.bot_deliveries",
+        "n|tbl|public.bot_deliveries",
+        "e|tbl|public.bot_deliveries",
+        "n|rel|public.bot_deliveries",
+        "n|type|public.bot_deliveries",
+        "n|rel|public.bot_deliveries_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "command_invocations"],
+      "writes": [
+        "s|tbl|public.command_invocations",
+        "n|tbl|public.command_invocations",
+        "e|tbl|public.command_invocations",
+        "n|rel|public.command_invocations",
+        "n|type|public.command_invocations",
+        "n|rel|public.command_invocations_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "ephemeral_messages"],
+      "writes": [
+        "s|tbl|public.ephemeral_messages",
+        "n|tbl|public.ephemeral_messages",
+        "e|tbl|public.ephemeral_messages",
+        "n|rel|public.ephemeral_messages",
+        "n|type|public.ephemeral_messages",
+        "n|rel|public.ephemeral_messages_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "webhooks"],
+      "writes": [
+        "s|tbl|public.webhooks",
+        "n|tbl|public.webhooks",
+        "e|tbl|public.webhooks",
+        "n|rel|public.webhooks",
+        "n|type|public.webhooks",
+        "n|rel|public.webhooks_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "bots", "event_url"],
+      "writes": [
+        "s|col|public.bots.event_url",
+        "n|col|public.bots.event_url",
+        "e|col|public.bots.event_url"
+      ],
+      "reads": ["n|tbl|public.bots", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "bots", "event_secret"],
+      "writes": [
+        "s|col|public.bots.event_secret",
+        "n|col|public.bots.event_secret",
+        "e|col|public.bots.event_secret"
+      ],
+      "reads": ["n|tbl|public.bots", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "messages", "webhook_id"],
+      "writes": [
+        "s|col|public.messages.webhook_id",
+        "n|col|public.messages.webhook_id",
+        "e|col|public.messages.webhook_id"
+      ],
+      "reads": ["n|tbl|public.messages", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "messages", "webhook_sender"],
+      "writes": [
+        "s|col|public.messages.webhook_sender",
+        "n|col|public.messages.webhook_sender",
+        "e|col|public.messages.webhook_sender"
+      ],
+      "reads": ["n|tbl|public.messages", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "messages", "invocation_id"],
+      "writes": [
+        "s|col|public.messages.invocation_id",
+        "n|col|public.messages.invocation_id",
+        "e|col|public.messages.invocation_id"
+      ],
+      "reads": ["n|tbl|public.messages", "n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "bot_commands", "bot_commands_bot_id_name_index"],
+      "writes": [
+        "s|idx|public.bot_commands_bot_id_name_index",
+        "n|idx|public.bot_commands_bot_id_name_index",
+        "e|idx|public.bot_commands_bot_id_name_index",
+        "n|rel|public.bot_commands_bot_id_name_index"
+      ],
+      "reads": [
+        "n|tbl|public.bot_commands",
+        "n|sch|public",
+        "n|col|public.bot_commands.bot_id",
+        "n|col|public.bot_commands.name"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bot_deliveries",
+        "bot_deliveries_next_attempt_at_index"
+      ],
+      "writes": [
+        "s|idx|public.bot_deliveries_next_attempt_at_index",
+        "n|idx|public.bot_deliveries_next_attempt_at_index",
+        "e|idx|public.bot_deliveries_next_attempt_at_index",
+        "n|rel|public.bot_deliveries_next_attempt_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.bot_deliveries",
+        "n|sch|public",
+        "n|col|public.bot_deliveries.next_attempt_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "command_invocations",
+        "command_invocations_bot_id_id_index"
+      ],
+      "writes": [
+        "s|idx|public.command_invocations_bot_id_id_index",
+        "n|idx|public.command_invocations_bot_id_id_index",
+        "e|idx|public.command_invocations_bot_id_id_index",
+        "n|rel|public.command_invocations_bot_id_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.command_invocations",
+        "n|sch|public",
+        "n|col|public.command_invocations.bot_id",
+        "n|col|public.command_invocations.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ephemeral_messages",
+        "ephemeral_messages_recipient_id_channel_id_index"
+      ],
+      "writes": [
+        "s|idx|public.ephemeral_messages_recipient_id_channel_id_index",
+        "n|idx|public.ephemeral_messages_recipient_id_channel_id_index",
+        "e|idx|public.ephemeral_messages_recipient_id_channel_id_index",
+        "n|rel|public.ephemeral_messages_recipient_id_channel_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.ephemeral_messages",
+        "n|sch|public",
+        "n|col|public.ephemeral_messages.recipient_id",
+        "n|col|public.ephemeral_messages.channel_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "webhooks", "webhooks_channel_id_index"],
+      "writes": [
+        "s|idx|public.webhooks_channel_id_index",
+        "n|idx|public.webhooks_channel_id_index",
+        "e|idx|public.webhooks_channel_id_index",
+        "n|rel|public.webhooks_channel_id_index"
+      ],
+      "reads": ["n|tbl|public.webhooks", "n|sch|public", "n|col|public.webhooks.channel_id"]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bot_commands"],
+      "writes": [
+        "s|fk|public.bot_commands.bot_commands_bot_id_bots_user_id_fkey",
+        "n|fk|public.bot_commands.bot_commands_bot_id_bots_user_id_fkey",
+        "e|fk|public.bot_commands.bot_commands_bot_id_bots_user_id_fkey",
+        "n|con|public.bot_commands.bot_commands_bot_id_bots_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bot_commands",
+        "n|sch|public",
+        "n|tbl|public.bots",
+        "n|sch|public",
+        "n|col|public.bot_commands.bot_id",
+        "n|col|public.bots.user_id",
+        "e|uniqueness|public.bots.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bot_deliveries"],
+      "writes": [
+        "s|fk|public.bot_deliveries.bot_deliveries_bot_id_bots_user_id_fkey",
+        "n|fk|public.bot_deliveries.bot_deliveries_bot_id_bots_user_id_fkey",
+        "e|fk|public.bot_deliveries.bot_deliveries_bot_id_bots_user_id_fkey",
+        "n|con|public.bot_deliveries.bot_deliveries_bot_id_bots_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bot_deliveries",
+        "n|sch|public",
+        "n|tbl|public.bots",
+        "n|sch|public",
+        "n|col|public.bot_deliveries.bot_id",
+        "n|col|public.bots.user_id",
+        "e|uniqueness|public.bots.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "command_invocations"],
+      "writes": [
+        "s|fk|public.command_invocations.command_invocations_bot_id_users_id_fkey",
+        "n|fk|public.command_invocations.command_invocations_bot_id_users_id_fkey",
+        "e|fk|public.command_invocations.command_invocations_bot_id_users_id_fkey",
+        "n|con|public.command_invocations.command_invocations_bot_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.command_invocations",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.command_invocations.bot_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "command_invocations"],
+      "writes": [
+        "s|fk|public.command_invocations.command_invocations_user_id_users_id_fkey",
+        "n|fk|public.command_invocations.command_invocations_user_id_users_id_fkey",
+        "e|fk|public.command_invocations.command_invocations_user_id_users_id_fkey",
+        "n|con|public.command_invocations.command_invocations_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.command_invocations",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.command_invocations.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "command_invocations"],
+      "writes": [
+        "s|fk|public.command_invocations.command_invocations_channel_id_channels_id_fkey",
+        "n|fk|public.command_invocations.command_invocations_channel_id_channels_id_fkey",
+        "e|fk|public.command_invocations.command_invocations_channel_id_channels_id_fkey",
+        "n|con|public.command_invocations.command_invocations_channel_id_channels_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.command_invocations",
+        "n|sch|public",
+        "n|tbl|public.channels",
+        "n|sch|public",
+        "n|col|public.command_invocations.channel_id",
+        "n|col|public.channels.id",
+        "e|uniqueness|public.channels.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "command_invocations"],
+      "writes": [
+        "s|fk|public.command_invocations.command_invocations_thread_id_messages_id_fkey",
+        "n|fk|public.command_invocations.command_invocations_thread_id_messages_id_fkey",
+        "e|fk|public.command_invocations.command_invocations_thread_id_messages_id_fkey",
+        "n|con|public.command_invocations.command_invocations_thread_id_messages_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.command_invocations",
+        "n|sch|public",
+        "n|tbl|public.messages",
+        "n|sch|public",
+        "n|col|public.command_invocations.thread_id",
+        "n|col|public.messages.id",
+        "e|uniqueness|public.messages.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "ephemeral_messages"],
+      "writes": [
+        "s|fk|public.ephemeral_messages.ephemeral_messages_channel_id_channels_id_fkey",
+        "n|fk|public.ephemeral_messages.ephemeral_messages_channel_id_channels_id_fkey",
+        "e|fk|public.ephemeral_messages.ephemeral_messages_channel_id_channels_id_fkey",
+        "n|con|public.ephemeral_messages.ephemeral_messages_channel_id_channels_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ephemeral_messages",
+        "n|sch|public",
+        "n|tbl|public.channels",
+        "n|sch|public",
+        "n|col|public.ephemeral_messages.channel_id",
+        "n|col|public.channels.id",
+        "e|uniqueness|public.channels.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "ephemeral_messages"],
+      "writes": [
+        "s|fk|public.ephemeral_messages.ephemeral_messages_thread_id_messages_id_fkey",
+        "n|fk|public.ephemeral_messages.ephemeral_messages_thread_id_messages_id_fkey",
+        "e|fk|public.ephemeral_messages.ephemeral_messages_thread_id_messages_id_fkey",
+        "n|con|public.ephemeral_messages.ephemeral_messages_thread_id_messages_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ephemeral_messages",
+        "n|sch|public",
+        "n|tbl|public.messages",
+        "n|sch|public",
+        "n|col|public.ephemeral_messages.thread_id",
+        "n|col|public.messages.id",
+        "e|uniqueness|public.messages.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "ephemeral_messages"],
+      "writes": [
+        "s|fk|public.ephemeral_messages.ephemeral_messages_recipient_id_users_id_fkey",
+        "n|fk|public.ephemeral_messages.ephemeral_messages_recipient_id_users_id_fkey",
+        "e|fk|public.ephemeral_messages.ephemeral_messages_recipient_id_users_id_fkey",
+        "n|con|public.ephemeral_messages.ephemeral_messages_recipient_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ephemeral_messages",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.ephemeral_messages.recipient_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "ephemeral_messages"],
+      "writes": [
+        "s|fk|public.ephemeral_messages.ephemeral_messages_author_id_users_id_fkey",
+        "n|fk|public.ephemeral_messages.ephemeral_messages_author_id_users_id_fkey",
+        "e|fk|public.ephemeral_messages.ephemeral_messages_author_id_users_id_fkey",
+        "n|con|public.ephemeral_messages.ephemeral_messages_author_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ephemeral_messages",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.ephemeral_messages.author_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "ephemeral_messages"],
+      "writes": [
+        "s|fk|public.ephemeral_messages.ephemeral_messages_invocation_id_command_invocations_id_fkey",
+        "n|fk|public.ephemeral_messages.ephemeral_messages_invocation_id_command_invocations_id_fkey",
+        "e|fk|public.ephemeral_messages.ephemeral_messages_invocation_id_command_invocations_id_fkey",
+        "n|con|public.ephemeral_messages.ephemeral_messages_invocation_id_command_invocations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ephemeral_messages",
+        "n|sch|public",
+        "n|tbl|public.command_invocations",
+        "n|sch|public",
+        "n|col|public.ephemeral_messages.invocation_id",
+        "n|col|public.command_invocations.id",
+        "e|uniqueness|public.command_invocations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "messages"],
+      "writes": [
+        "s|fk|public.messages.messages_webhook_id_webhooks_id_fkey",
+        "n|fk|public.messages.messages_webhook_id_webhooks_id_fkey",
+        "e|fk|public.messages.messages_webhook_id_webhooks_id_fkey",
+        "n|con|public.messages.messages_webhook_id_webhooks_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.messages",
+        "n|sch|public",
+        "n|tbl|public.webhooks",
+        "n|sch|public",
+        "n|col|public.messages.webhook_id",
+        "n|col|public.webhooks.id",
+        "e|uniqueness|public.webhooks.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "messages"],
+      "writes": [
+        "s|fk|public.messages.messages_invocation_id_command_invocations_id_fkey",
+        "n|fk|public.messages.messages_invocation_id_command_invocations_id_fkey",
+        "e|fk|public.messages.messages_invocation_id_command_invocations_id_fkey",
+        "n|con|public.messages.messages_invocation_id_command_invocations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.messages",
+        "n|sch|public",
+        "n|tbl|public.command_invocations",
+        "n|sch|public",
+        "n|col|public.messages.invocation_id",
+        "n|col|public.command_invocations.id",
+        "e|uniqueness|public.command_invocations.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "webhooks"],
+      "writes": [
+        "s|fk|public.webhooks.webhooks_channel_id_channels_id_fkey",
+        "n|fk|public.webhooks.webhooks_channel_id_channels_id_fkey",
+        "e|fk|public.webhooks.webhooks_channel_id_channels_id_fkey",
+        "n|con|public.webhooks.webhooks_channel_id_channels_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.webhooks",
+        "n|sch|public",
+        "n|tbl|public.channels",
+        "n|sch|public",
+        "n|col|public.webhooks.channel_id",
+        "n|col|public.channels.id",
+        "e|uniqueness|public.channels.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "webhooks"],
+      "writes": [
+        "s|fk|public.webhooks.webhooks_created_by_users_id_fkey",
+        "n|fk|public.webhooks.webhooks_created_by_users_id_fkey",
+        "e|fk|public.webhooks.webhooks_created_by_users_id_fkey",
+        "n|con|public.webhooks.webhooks_created_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.webhooks",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.webhooks.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bot_commands",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bot_deliveries",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "command_invocations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ephemeral_messages",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "webhooks",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_commands",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_commands",
+        "name": "bot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_commands",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_commands",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_commands",
+        "name": "options",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_commands",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "bot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "payload",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "attempts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "next_attempt_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "event_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "event_secret",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "command_invocations",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "command_invocations",
+        "name": "bot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "command_invocations",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "command_invocations",
+        "name": "channel_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "command_invocations",
+        "name": "thread_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "command_invocations",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "command_invocations",
+        "name": "arguments",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "command_invocations",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ephemeral_messages",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ephemeral_messages",
+        "name": "channel_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ephemeral_messages",
+        "name": "thread_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ephemeral_messages",
+        "name": "recipient_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ephemeral_messages",
+        "name": "author_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ephemeral_messages",
+        "name": "invocation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ephemeral_messages",
+        "name": "body",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ephemeral_messages",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "messages",
+        "name": "webhook_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "messages",
+        "name": "webhook_sender",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "messages",
+        "name": "invocation_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "webhooks",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "webhooks",
+        "name": "channel_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "webhooks",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "webhooks",
+        "name": "avatar",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "webhooks",
+        "name": "token_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "webhooks",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "webhooks",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "webhooks",
+        "name": "deleted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_commands",
+        "name": "bot_commands_bot_id_name_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "bot_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "bot_deliveries_next_attempt_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "next_attempt_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "command_invocations",
+        "name": "command_invocations_bot_id_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "bot_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ephemeral_messages",
+        "name": "ephemeral_messages_recipient_id_channel_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "recipient_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "channel_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "webhooks",
+        "name": "webhooks_channel_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "channel_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_commands",
+        "name": "bot_commands_bot_id_bots_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["bot_id"],
+        "schemaTo": "public",
+        "tableTo": "bots",
+        "columnsTo": ["user_id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "bot_deliveries_bot_id_bots_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["bot_id"],
+        "schemaTo": "public",
+        "tableTo": "bots",
+        "columnsTo": ["user_id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "command_invocations",
+        "name": "command_invocations_bot_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["bot_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "command_invocations",
+        "name": "command_invocations_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "command_invocations",
+        "name": "command_invocations_channel_id_channels_id_fkey",
+        "nameExplicit": false,
+        "columns": ["channel_id"],
+        "schemaTo": "public",
+        "tableTo": "channels",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "command_invocations",
+        "name": "command_invocations_thread_id_messages_id_fkey",
+        "nameExplicit": false,
+        "columns": ["thread_id"],
+        "schemaTo": "public",
+        "tableTo": "messages",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ephemeral_messages",
+        "name": "ephemeral_messages_channel_id_channels_id_fkey",
+        "nameExplicit": false,
+        "columns": ["channel_id"],
+        "schemaTo": "public",
+        "tableTo": "channels",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ephemeral_messages",
+        "name": "ephemeral_messages_thread_id_messages_id_fkey",
+        "nameExplicit": false,
+        "columns": ["thread_id"],
+        "schemaTo": "public",
+        "tableTo": "messages",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ephemeral_messages",
+        "name": "ephemeral_messages_recipient_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["recipient_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ephemeral_messages",
+        "name": "ephemeral_messages_author_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["author_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ephemeral_messages",
+        "name": "ephemeral_messages_invocation_id_command_invocations_id_fkey",
+        "nameExplicit": false,
+        "columns": ["invocation_id"],
+        "schemaTo": "public",
+        "tableTo": "command_invocations",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "messages",
+        "name": "messages_webhook_id_webhooks_id_fkey",
+        "nameExplicit": false,
+        "columns": ["webhook_id"],
+        "schemaTo": "public",
+        "tableTo": "webhooks",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "messages",
+        "name": "messages_invocation_id_command_invocations_id_fkey",
+        "nameExplicit": false,
+        "columns": ["invocation_id"],
+        "schemaTo": "public",
+        "tableTo": "command_invocations",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "webhooks",
+        "name": "webhooks_channel_id_channels_id_fkey",
+        "nameExplicit": false,
+        "columns": ["channel_id"],
+        "schemaTo": "public",
+        "tableTo": "channels",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "webhooks",
+        "name": "webhooks_created_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["created_by"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_commands",
+        "name": "bot_commands_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "bot_deliveries_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "command_invocations",
+        "name": "command_invocations_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ephemeral_messages",
+        "name": "ephemeral_messages_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "webhooks",
+        "name": "webhooks_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

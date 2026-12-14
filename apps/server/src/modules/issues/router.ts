@@ -16,6 +16,7 @@ import type { Database } from '@opencompany/db';
 import { authenticated } from '../../orpc/base.ts';
 import { requireMember } from '../workspaces/access.ts';
 import { findIssue, requireIssue, requireTeam, selectIssues } from './access.ts';
+import { Activity, listActivities, recordChanges, recordCreation } from './activity.ts';
 import { Issue, Priority } from './model.ts';
 
 const Title = z.string().trim().min(1).max(255);
@@ -175,6 +176,7 @@ export const issues = {
           })
           .returning({ id: table.id });
         await setLabels(tx, created!.id, input.labelIds);
+        await recordCreation(tx, created!.id, context.actor.id);
 
         emit(team.workspaceId, {
           type: 'issue.created',
@@ -182,7 +184,11 @@ export const issues = {
         });
         return (await findIssue(tx, created!.id))!;
       });
-      if (issue.assigneeId) void context.push.notifyAssignment(issue.id, context.actor.id);
+      if (issue.assigneeId) {
+        void context.push.notifyAssignment(issue.id, context.actor.id);
+        void context.botEvents.assignment(issue.id, context.actor.id);
+        void context.inbox.assignment(issue.id, context.actor.id);
+      }
       return issue;
     }),
 
@@ -311,6 +317,7 @@ export const issues = {
       if (labelIds) changed.push('labelIds');
 
       const issue = await context.events.write(context.actor.id, async (tx, emit) => {
+        const before = (await findIssue(tx, issueId))!;
         const values: Partial<typeof table.$inferInsert> = {};
         if (fields.title !== undefined) values.title = fields.title;
         if (fields.description !== undefined) values.description = fields.description;
@@ -337,16 +344,38 @@ export const issues = {
             .update(table)
             .set({ ...values, updatedAt: new Date() })
             .where(eq(table.id, issueId));
+        const after = (await findIssue(tx, issueId))!;
+        await recordChanges(tx, context.actor.id, before, after);
         if (changed.length > 0)
           emit(current.workspaceId, {
             type: 'issue.updated',
             data: { issueId, identifier: current.identifier, fields: changed },
           });
-        return (await findIssue(tx, issueId))!;
+        return after;
       });
-      if (fields.assigneeId && fields.assigneeId !== current.assigneeId)
+      if (fields.assigneeId && fields.assigneeId !== current.assigneeId) {
         void context.push.notifyAssignment(issueId, context.actor.id);
+        void context.botEvents.assignment(issueId, context.actor.id);
+        void context.inbox.assignment(issueId, context.actor.id);
+      }
       return issue;
+    }),
+
+  activity: authenticated
+    .meta(
+      openapi({
+        method: 'GET',
+        path: '/issues/{issueId}/activity',
+        summary: 'List changes to an issue',
+        description:
+          'Oldest first. Values are ids: status, assignee and labels by id, parent by identifier.',
+      }),
+    )
+    .input(IssueId)
+    .output(z.array(Activity))
+    .handler(async ({ input, context }) => {
+      await requireIssue(context.db, input.issueId, context.actor.id);
+      return listActivities(context.db, input.issueId);
     }),
 
   delete: authenticated

@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@opencompany/ui/components/dialog';
-import { CopyField } from './copy-field.tsx';
+import { CopyField } from '@/shared/ui';
 
 export function SecretDialog({
   secret,

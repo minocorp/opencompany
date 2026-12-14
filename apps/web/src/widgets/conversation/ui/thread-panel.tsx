@@ -1,9 +1,13 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { XIcon } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@opencompany/ui/components/button';
+import { Checkbox } from '@opencompany/ui/components/checkbox';
 import { Spinner } from '@opencompany/ui/components/spinner';
+import { cn } from '@opencompany/ui/lib/utils';
+import type { Channel } from '@/entities/channel';
 import { messageQuery, repliesQuery } from '@/entities/message';
+import { draftKey } from '../model/drafts.ts';
 import { useOutgoing, useSendMessage } from '../model/send.ts';
 import { useTypingNotice } from '../model/typing.ts';
 import { useUploads } from '../model/uploads.ts';
@@ -11,13 +15,23 @@ import { buildRows } from '../lib/rows.ts';
 import { Composer } from './composer.tsx';
 import { MessageRow, type RowContext } from './message-row.tsx';
 import { TypingIndicator } from './typing-indicator.tsx';
+import { usePrivateRows } from './use-private-rows.tsx';
+import { useSlashAssist } from './use-slash-assist.tsx';
 
 export function ThreadPanel({
+  channel,
+  commandable,
   threadId,
+  place,
+  focusMessageId,
   context,
   onClose,
 }: {
+  channel: Channel;
+  commandable: boolean;
   threadId: string;
+  place: string;
+  focusMessageId?: string | undefined;
   context: RowContext;
   onClose: () => void;
 }) {
@@ -28,8 +42,43 @@ export function ThreadPanel({
   const notifyTyping = useTypingNotice(root.data?.channelId ?? '', threadId);
   const outgoing = useOutgoing(root.data?.channelId ?? '', threadId, context.viewerId);
   const scroller = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const close = useRef(onClose);
+  useLayoutEffect(() => {
+    close.current = onClose;
+  });
 
-  const loaded = replies.data?.pages.flat() ?? [];
+  useEffect(() => {
+    const element = panel.current;
+    if (!element) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) close.current();
+    };
+    element.addEventListener('keydown', escape);
+    return () => element.removeEventListener('keydown', escape);
+  }, []);
+
+  const [broadcastIn, setBroadcastIn] = useState<string | null>(null);
+  const alsoInChannel = broadcastIn === threadId;
+  const broadcastable = channel.kind !== 'issue' && channel.kind !== 'document';
+  const loaded = useMemo(() => replies.data?.pages.flat() ?? [], [replies.data]);
+  const workspace = { id: context.workspaceId, slug: context.workspaceSlug };
+  const slash = useSlashAssist({
+    workspaceId: context.workspaceId,
+    channel,
+    threadId,
+    members: context.members,
+    send: (body) => send(channel.id, threadId, body, []),
+  });
+  const privateRows = usePrivateRows({
+    workspace,
+    viewerId: context.viewerId,
+    channelId: channel.id,
+    threadId,
+    members: context.members,
+    messages: loaded,
+    enabled: commandable,
+  });
   const known = new Set(loaded.map((message) => message.id));
   const rows = buildRows(
     [
@@ -39,6 +88,8 @@ export function ThreadPanel({
         .map(({ message, state }) => ({ message, delivery: state })),
     ],
     false,
+    undefined,
+    privateRows,
   );
 
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = replies;
@@ -46,15 +97,32 @@ export function ThreadPanel({
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
+  const focusShown = Boolean(focusMessageId && loaded.some(({ id }) => id === focusMessageId));
+  const focused = useRef(false);
   useLayoutEffect(() => {
     const element = scroller.current;
-    if (element) element.scrollTop = element.scrollHeight;
-  }, [rows.length]);
+    if (!element) return;
+    if (focusShown && !focused.current) {
+      focused.current = true;
+      element
+        .querySelector(`[data-message-id="${focusMessageId}"]`)
+        ?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    if (!focused.current) element.scrollTop = element.scrollHeight;
+  }, [rows.length, focusShown, focusMessageId]);
 
   return (
-    <aside className="flex h-full w-full flex-col border-l bg-background md:w-[420px]">
+    <aside
+      ref={panel}
+      aria-label="Thread"
+      className="flex h-full w-full flex-col border-l bg-background md:w-[420px]"
+    >
       <header className="flex h-12 shrink-0 items-center border-b px-4">
-        <h2 className="font-semibold">Thread</h2>
+        <h2 className="flex min-w-0 items-baseline gap-2">
+          <span className="font-semibold">Thread</span>
+          <span className="truncate text-sm text-muted-foreground">{place}</span>
+        </h2>
         <Button
           size="icon-sm"
           variant="ghost"
@@ -95,6 +163,8 @@ export function ThreadPanel({
                   delivery={row.delivery}
                   context={{ ...context, openThread: undefined }}
                 />
+              ) : row.kind === 'activity' ? (
+                <div key={row.key}>{row.content}</div>
               ) : null,
             )}
           </>
@@ -102,20 +172,56 @@ export function ThreadPanel({
       </div>
       {root.data && context.canPost && !root.data.deletedAt && (
         <div className="px-3 pb-1">
-          <Composer
-            key={threadId}
-            placeholder="Reply…"
-            members={[...context.members.values()]}
-            uploads={uploads}
-            focusOnMount
-            onTyping={notifyTyping}
-            onSubmit={(body, attachments) => send(root.data.channelId, threadId, body, attachments)}
-          />
-          <TypingIndicator
-            channelId={root.data.channelId}
-            threadId={threadId}
-            nameOf={(userId) => context.members.get(userId)?.name ?? 'Someone'}
-          />
+          {slash.commandForm}
+          <div className={cn(slash.commandForm && 'hidden')}>
+            <Composer
+              key={threadId}
+              placeholder="Reply…"
+              workspace={workspace}
+              viewerId={context.viewerId}
+              uploads={uploads}
+              focusOnMount
+              draft={draftKey(root.data.channelId, threadId)}
+              onCancel={onClose}
+              onTyping={notifyTyping}
+              onEditLast={() => {
+                const last = loaded.findLast(
+                  (message) => message.authorId === context.viewerId && !message.deletedAt,
+                );
+                if (!last) return false;
+                context.setEditingId(last.id);
+                return true;
+              }}
+              {...(commandable && { assist: slash.assist, ref: slash.controls })}
+              onSubmit={(body, attachments, text) => {
+                if (commandable && attachments.length === 0) {
+                  const outcome = slash.intercept(text);
+                  if (outcome === 'keep') return false;
+                  if (outcome === 'handled') return;
+                }
+                send(root.data.channelId, threadId, body, attachments, alsoInChannel);
+                setBroadcastIn(null);
+              }}
+            />
+          </div>
+          <div className="flex items-center gap-3">
+            {broadcastable && (
+              <label className="flex shrink-0 cursor-pointer items-center gap-1.5 px-1 text-xs text-muted-foreground">
+                <Checkbox
+                  checked={alsoInChannel}
+                  onCheckedChange={(checked) => setBroadcastIn(checked ? threadId : null)}
+                />
+                Also send to {place}
+              </label>
+            )}
+            <div className="min-w-0 flex-1">
+              <TypingIndicator
+                channelId={root.data.channelId}
+                threadId={threadId}
+                nameOf={(userId) => context.members.get(userId)?.name ?? 'Someone'}
+              />
+            </div>
+          </div>
         </div>
       )}
     </aside>

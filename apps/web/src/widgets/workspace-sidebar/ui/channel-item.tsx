@@ -1,11 +1,13 @@
 import { Link } from '@tanstack/react-router';
-import { BellOffIcon } from 'lucide-react';
+import { BellOffIcon, SettingsIcon, StarIcon, StarOffIcon } from 'lucide-react';
+import type { ComponentProps } from 'react';
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuTrigger,
 } from '@opencompany/ui/components/context-menu';
 import {
+  SidebarMenuAction,
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -14,8 +16,9 @@ import { cn } from '@opencompany/ui/lib/utils';
 import { ChannelIcon, type Channel } from '@/entities/channel';
 import { avatarUrl, StatusEmoji, UserAvatar, type Member } from '@/entities/member';
 import type { Workspace } from '@/entities/workspace';
+import { useFavorite } from '@/features/favorite';
 import { useChannelActions } from '@/features/manage-channel';
-import { ContextMenuActions } from '@/shared/ui';
+import { ContextMenuActions, menuActions } from '@/shared/ui';
 
 export function ChannelItem({
   channel,
@@ -26,6 +29,7 @@ export function ChannelItem({
   workspace,
   viewerId,
   onNavigate,
+  itemProps,
 }: {
   channel: Channel;
   label: string;
@@ -35,12 +39,24 @@ export function ChannelItem({
   workspace: Workspace;
   viewerId: string;
   onNavigate: () => void;
+  itemProps?: ComponentProps<'li'>;
 }) {
-  const { actions, dialogs } = useChannelActions(channel, workspace, viewerId);
+  const { actions, dialogs, openSettings } = useChannelActions(channel, workspace, viewerId);
+  const yieldsToSettings =
+    openSettings && 'group-focus-within/menu-item:opacity-0 group-hover/menu-item:opacity-0';
+  const favorite = useFavorite(workspace.id, { channelId: channel.id });
+  const allActions = menuActions(
+    {
+      label: favorite.favorite ? 'Remove from favorites' : 'Add to favorites',
+      icon: favorite.favorite ? StarOffIcon : StarIcon,
+      onSelect: favorite.toggle,
+    },
+    ...actions,
+  );
 
   return (
     <ContextMenu>
-      <ContextMenuTrigger render={<SidebarMenuItem />}>
+      <ContextMenuTrigger render={<SidebarMenuItem {...itemProps} />}>
         <SidebarMenuButton
           isActive={active}
           render={
@@ -71,13 +87,30 @@ export function ChannelItem({
           <span className="truncate">{label}</span>
           {peer && <StatusEmoji status={peer.status} />}
           {channel.muted && (
-            <BellOffIcon className="ml-auto size-3.5 opacity-70" aria-label="Muted" />
+            <BellOffIcon
+              className={cn('ml-auto size-3.5 opacity-70', yieldsToSettings)}
+              aria-label="Muted"
+            />
           )}
         </SidebarMenuButton>
-        {channel.mentionCount > 0 && <SidebarMenuBadge>{channel.mentionCount}</SidebarMenuBadge>}
+        {channel.mentionCount > 0 && (
+          <SidebarMenuBadge className={cn(yieldsToSettings)}>
+            {channel.mentionCount > 99 ? '99+' : channel.mentionCount}
+          </SidebarMenuBadge>
+        )}
+        {openSettings && (
+          <SidebarMenuAction
+            showOnHover
+            aria-label={`${label} settings`}
+            title="Channel settings"
+            onClick={openSettings}
+          >
+            <SettingsIcon />
+          </SidebarMenuAction>
+        )}
       </ContextMenuTrigger>
       <ContextMenuContent className="min-w-44">
-        <ContextMenuActions actions={actions} />
+        <ContextMenuActions actions={allActions} />
       </ContextMenuContent>
       {dialogs}
     </ContextMenu>

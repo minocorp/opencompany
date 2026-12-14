@@ -1,0 +1,37 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e9a5f8a1-107f-47c1-9708-b3e0389de838",
+  "prevIds": ["282dcede-c6c4-495f-82e2-74bf2fbef3a5"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "workspaces", "logo"],
+      "writes": [
+        "s|col|public.workspaces.logo",
+        "n|col|public.workspaces.logo",
+        "e|col|public.workspaces.logo"
+      ],
+      "reads": ["n|tbl|public.workspaces", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "workspaces",
+        "name": "logo",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -127,6 +127,22 @@ describe('chat essentials', () => {
       expect(new Uint8Array(await response.arrayBuffer())).toHaveLength(7);
     });
 
+    it('serves parts of a file so videos can seek', async () => {
+      const file = await upload(alice, png());
+      const part = (range: string) =>
+        t.fetch(`/files/${file.id}`, { headers: { cookie: alice.cookie, range } });
+
+      const middle = await part('bytes=2-4');
+      expect(middle.status).toBe(206);
+      expect(middle.headers.get('content-range')).toBe('bytes 2-4/7');
+      expect(new Uint8Array(await middle.arrayBuffer())).toHaveLength(3);
+
+      const tail = await part('bytes=-2');
+      expect(tail.headers.get('content-range')).toBe('bytes 5-6/7');
+
+      expect((await part('bytes=9-')).status).toBe(416);
+    });
+
     it('downloads anything that could run in the page instead of showing it', async () => {
       const file = await upload(
         alice,

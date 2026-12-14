@@ -11,6 +11,8 @@ import { createLive } from './live/live.ts';
 import { createPush, pushSubject } from './notifications/push.ts';
 import { createJanitor } from './storage/janitor.ts';
 import { createStorage } from './storage/storage.ts';
+import { createBotEvents } from './notifications/bot-events.ts';
+import { createInbox } from './notifications/inbox.ts';
 
 const config = loadConfig();
 const logger = createLogger(config.logLevel, !config.production);
@@ -23,20 +25,32 @@ const live = createLive(database.db, database.channel, logger);
 await live.start();
 const storage = createStorage(config.storage);
 const janitor = createJanitor(database.db, storage, logger);
-const collaboration = createCollaboration(database.db, database.channel, logger);
+const events = createEventLog(database.db, broker);
+const inbox = createInbox(database.db, events, logger);
+const collaboration = createCollaboration(
+  database.db,
+  database.channel,
+  logger,
+  inbox.documentMentions,
+);
 await collaboration.start();
 janitor.start();
+const botEvents = createBotEvents(database.db, logger);
+botEvents.start();
 
 const lifecycle = createLifecycle();
 const services = {
   db: database.db,
   collaboration,
-  events: createEventLog(database.db, broker),
+  events,
   logger,
   live,
   secureCookies: config.publicUrl.protocol === 'https:',
   storage,
   push: createPush(database.db, logger, { subject: pushSubject(config.publicUrl) }),
+  botEvents,
+  inbox,
+  publicUrl: config.publicUrl.origin,
   maxUploadBytes: config.maxUploadBytes,
 };
 const { app, injectWebSocket } = createApp(
@@ -54,6 +68,7 @@ injectWebSocket(server);
 lifecycle.onShutdown(() => broker.stop());
 lifecycle.onShutdown(() => live.stop());
 lifecycle.onShutdown(() => janitor.stop());
+lifecycle.onShutdown(() => botEvents.stop());
 lifecycle.onShutdown(() => collaboration.stop());
 lifecycle.onShutdown(() => new Promise<void>((resolve) => server.close(() => resolve())));
 lifecycle.onShutdown(database.close);

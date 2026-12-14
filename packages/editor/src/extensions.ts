@@ -1,4 +1,10 @@
-import type { AnyExtension, JSONContent, MarkdownToken } from '@tiptap/core';
+import {
+  Node,
+  type AnyExtension,
+  type JSONContent,
+  type MarkdownToken,
+  type NodeViewRenderer,
+} from '@tiptap/core';
 import Image from '@tiptap/extension-image';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import Mention, { type MentionOptions } from '@tiptap/extension-mention';
@@ -27,18 +33,95 @@ const PersonMention = Mention.extend({
   renderMarkdown: (node: JSONContent) => `<@${String(node.attrs?.['id'] ?? '')}>`,
 });
 
-export function documentExtensions(
-  options: { mention?: Partial<MentionOptions> } = {},
-): AnyExtension[] {
+let issuePatterns: { anywhere: RegExp; leading: RegExp } | null = null;
+
+export function withIssueKeys<Result>(keys: string[], parse: () => Result): Result {
+  const alternatives = keys
+    .map((key) => key.replaceAll(/[^A-Z0-9]/g, ''))
+    .filter(Boolean)
+    .join('|');
+  issuePatterns = alternatives
+    ? {
+        anywhere: new RegExp(`(?<![\\w-])(?:${alternatives})-\\d+(?![\\w-])`),
+        leading: new RegExp(`^(?:${alternatives})-\\d+(?![\\w-])`),
+      }
+    : null;
+  try {
+    return parse();
+  } finally {
+    issuePatterns = null;
+  }
+}
+
+function issueReference() {
+  return Node.create({
+    name: 'issueReference',
+    group: 'inline',
+    inline: true,
+    atom: true,
+    selectable: true,
+    addAttributes: () => ({
+      identifier: {
+        default: null,
+        parseHTML: (element) => element.getAttribute('data-issue'),
+        renderHTML: (attributes) => ({ 'data-issue': attributes['identifier'] as string }),
+      },
+    }),
+    parseHTML: () => [{ tag: 'span[data-issue]' }],
+    renderHTML: ({ node, HTMLAttributes }) => [
+      'span',
+      HTMLAttributes,
+      String(node.attrs['identifier'] ?? ''),
+    ],
+    renderText: ({ node }) => String(node.attrs['identifier'] ?? ''),
+    markdownTokenizer: {
+      name: 'issueReference',
+      level: 'inline',
+      start: (source: string) => (issuePatterns ? source.search(issuePatterns.anywhere) : -1),
+      tokenize: (source: string) => {
+        const match = issuePatterns?.leading.exec(source);
+        if (!match) return undefined;
+        return { type: 'issueReference', raw: match[0], identifier: match[0] };
+      },
+    },
+    parseMarkdown: (token: MarkdownToken) => ({
+      type: 'issueReference',
+      attrs: { identifier: typeof token['identifier'] === 'string' ? token['identifier'] : null },
+    }),
+    renderMarkdown: (node: JSONContent) => String(node.attrs?.['identifier'] ?? ''),
+  });
+}
+
+export type ExtensionOptions = {
+  mention?: Partial<MentionOptions>;
+  nodeViews?: { mention?: NodeViewRenderer; issueReference?: NodeViewRenderer };
+  collaborative?: boolean;
+  codeBlock?: AnyExtension;
+};
+
+export function documentExtensions(options: ExtensionOptions = {}): AnyExtension[] {
+  const views = options.nodeViews ?? {};
+  const reference = issueReference();
+  const mention = views.mention
+    ? PersonMention.extend({ addNodeView: () => views.mention! })
+    : PersonMention;
   return [
-    StarterKit.configure({ undoRedo: false, link: { openOnClick: false, autolink: true } }),
+    StarterKit.configure({
+      ...(options.collaborative && { undoRedo: false }),
+      ...(options.codeBlock && { codeBlock: false }),
+      link: { openOnClick: false, autolink: true },
+    }),
+    ...(options.codeBlock ? [options.codeBlock] : []),
     TaskList,
     TaskItem.configure({ nested: true }),
     TableKit.configure({ table: { resizable: false } }),
     Image,
-    PersonMention.configure({
+    mention.configure({
       renderText: ({ node }) => `@${String(node.attrs['label'] ?? 'someone')}`,
       ...options.mention,
     }),
+    views.issueReference
+      ? reference.extend({ addNodeView: () => views.issueReference! })
+      : reference,
   ];
 }

@@ -3,6 +3,7 @@ import {
   bigint,
   bytea,
   index,
+  primaryKey,
   snakeCase,
   text,
   timestamp,
@@ -72,4 +73,17 @@ export const documentVersions = snakeCase.table(
     createdAt: createdAt(),
   },
   (table) => [index().on(table.documentId, table.createdAt)],
+);
+
+export const documentMentions = snakeCase.table(
+  'document_mentions',
+  {
+    documentId: uuid()
+      .notNull()
+      .references(() => documents.id, { onDelete: 'cascade' }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+  },
+  (table) => [primaryKey({ columns: [table.documentId, table.userId] })],
 );

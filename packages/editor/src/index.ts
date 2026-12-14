@@ -9,4 +9,4 @@ export {
   replaceContent,
   toMarkdown,
 } from './content.ts';
-export { contentField, documentExtensions } from './extensions.ts';
+export { contentField, documentExtensions, type ExtensionOptions } from './extensions.ts';

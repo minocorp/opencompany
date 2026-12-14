@@ -1,7 +1,4 @@
-import { useRef } from 'react';
-import { toast } from 'sonner';
 import { z } from 'zod';
-import { Button } from '@opencompany/ui/components/button';
 import {
   Dialog,
   DialogContent,
@@ -13,7 +10,7 @@ import {
 import { avatarUrl, UserAvatar } from '@/entities/member';
 import type { Viewer } from '@/entities/session';
 import { useAppForm } from '@/shared/form';
-import { squareAvatar } from '../lib/avatar-image.ts';
+import { PhotoField } from '@/shared/ui';
 import { useProfile } from '../model/profile.ts';
 
 const Schema = z.object({ name: z.string().trim().min(1, 'Enter your name').max(80) });
@@ -28,7 +25,6 @@ export function ProfileDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const profile = useProfile();
-  const picker = useRef<HTMLInputElement>(null);
   const form = useAppForm({
     defaultValues: { name: viewer.name },
     validators: { onSubmit: Schema },
@@ -37,17 +33,6 @@ export function ProfileDialog({
       onOpenChange(false);
     },
   });
-
-  async function upload(file: File | undefined) {
-    if (!file) return;
-    try {
-      profile.setAvatar.mutate({ file: await squareAvatar(file) });
-    } catch {
-      toast.error('Could not read that image');
-    }
-  }
-
-  const changingAvatar = profile.setAvatar.isPending || profile.removeAvatar.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -61,48 +46,22 @@ export function ProfileDialog({
         >
           <DialogHeader>
             <DialogTitle>Edit profile</DialogTitle>
-            <DialogDescription>How people and agents see you in every workspace.</DialogDescription>
+            <DialogDescription>How people and bots see you in every workspace.</DialogDescription>
           </DialogHeader>
-          <div className="flex items-center gap-4">
-            <UserAvatar
-              name={viewer.name}
-              kind={viewer.kind}
-              src={avatarUrl(viewer.id, viewer.avatarId)}
-              className="size-16 text-base"
-            />
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={changingAvatar}
-                onClick={() => picker.current?.click()}
-              >
-                Upload photo
-              </Button>
-              {viewer.avatarId && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={changingAvatar}
-                  onClick={() => profile.removeAvatar.mutate()}
-                >
-                  Remove
-                </Button>
-              )}
-            </div>
-            <input
-              ref={picker}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              className="hidden"
-              onChange={(event) => {
-                void upload(event.target.files?.[0]);
-                event.target.value = '';
-              }}
-            />
-          </div>
+          <PhotoField
+            preview={
+              <UserAvatar
+                name={viewer.name}
+                kind={viewer.kind}
+                src={avatarUrl(viewer.id, viewer.avatarId)}
+                className="size-16 text-base"
+              />
+            }
+            hasPhoto={Boolean(viewer.avatarId)}
+            busy={profile.setAvatar.isPending || profile.removeAvatar.isPending}
+            onUpload={(file) => profile.setAvatar.mutate({ file })}
+            onRemove={() => profile.removeAvatar.mutate()}
+          />
           <form.AppField name="name">
             {(field) => <field.TextField label="Name" autoComplete="name" />}
           </form.AppField>
