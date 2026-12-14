@@ -404,6 +404,17 @@ export function createBotPlatform(options: {
     return row ? Manifest.parse(row.manifest).subscriptions : [];
   }
 
+  async function startCursor(botId: string) {
+    if ((await subscriptionsOf(botId)).length === 0) return;
+    await db
+      .insert(botCursors)
+      .values({
+        botId,
+        seq: sql`(select coalesce(max(${eventLog.seq}), 0) from ${eventLog} where ${eventLog.workspaceId} = (select ${bots.workspaceId} from ${bots} where ${bots.userId} = ${botId}))`,
+      })
+      .onConflictDoNothing({ target: botCursors.botId });
+  }
+
   async function acquireCursor(botId: string, holder: string) {
     const [lease] = await db
       .insert(botCursors)
@@ -967,6 +978,7 @@ export function createBotPlatform(options: {
         socket.close(closeCodes.tooManyConnections, 'Too many connections');
         return null;
       }
+      await startCursor(bot.id);
       const presence = await live.connect(bot.workspaceId, bot.id);
       const connection: Connection = {
         id: randomUUID(),
