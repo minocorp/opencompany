@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Role } from '../modules/workspaces/access.ts';
 
 export const EventPayload = z.discriminatedUnion('type', [
   z.object({
@@ -14,6 +15,11 @@ export const EventPayload = z.discriminatedUnion('type', [
     type: z.literal('member.joined'),
     data: z.object({ userId: z.uuid(), role: z.enum(['admin', 'member']), invitationId: z.uuid() }),
   }),
+  z.object({
+    type: z.literal('member.role_changed'),
+    data: z.object({ userId: z.uuid(), from: Role, to: Role }),
+  }),
+  z.object({ type: z.literal('member.removed'), data: z.object({ userId: z.uuid() }) }),
 ]);
 
 export type EventPayload = z.infer<typeof EventPayload>;
