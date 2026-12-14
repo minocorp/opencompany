@@ -57,6 +57,20 @@ export const sessions = snakeCase.table(
   (table) => [index().on(table.userId)],
 );
 
+export const passwordResets = snakeCase.table(
+  'password_resets',
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: text().notNull().unique(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index().on(table.userId)],
+);
+
 export const apiKeys = snakeCase.table(
   'api_keys',
   {

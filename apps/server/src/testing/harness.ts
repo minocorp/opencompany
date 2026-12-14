@@ -33,11 +33,15 @@ export const json = (body: unknown) => ({
   body: JSON.stringify(body),
 });
 
+type Sent = { to: string; subject: string; text: string; html: string };
+
 type Pushed = { endpoint: string; payload: { title: string; body: string; url: string } };
 
 export async function createHarness() {
   const storage = diskStorage(await mkdtemp(join(tmpdir(), 'opencompany-files-')));
   const pushed: Pushed[] = [];
+  const mails: Sent[] = [];
+  const mailer = { send: async (mail: Sent) => void mails.push(mail) };
   const received: { url: string; headers: Headers; body: string }[] = [];
   const receive = async (url: string, init: RequestInit) => {
     received.push({ url, headers: new Headers(init.headers), body: init.body as string });
@@ -63,7 +67,10 @@ export async function createHarness() {
     },
   };
 
-  async function startInstance(webRoot?: string) {
+  async function startInstance({
+    webRoot,
+    signUpMode = 'open',
+  }: { webRoot?: string; signUpMode?: 'open' | 'invite' } = {}) {
     const logger = pino({ level: process.env.TEST_LOG_LEVEL ?? 'silent' });
     const broker = createBroker(db, channel, logger);
     await broker.start();
@@ -99,6 +106,8 @@ export async function createHarness() {
       inbox,
       publicUrl: origin,
       maxUploadBytes: 1024 * 1024,
+      mailer,
+      signUpMode,
     };
     const { app } = createApp(services, lifecycle, origin, webRoot);
 
@@ -150,7 +159,7 @@ export async function createHarness() {
 
   const janitor = createJanitor(db, storage, pino({ level: 'silent' }));
 
-  return { db, pushed, received, janitor, startInstance, ...(await startInstance()) };
+  return { db, pushed, received, mails, janitor, startInstance, ...(await startInstance()) };
 }
 
 export async function nextEvent<Item extends object>(stream: AsyncIterator<Item>) {

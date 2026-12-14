@@ -1,8 +1,8 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { auth, AuthError } from '@/shared/api';
+import { auth, AuthError, authOptionsQuery } from '@/shared/api';
 import { useAppForm } from '@/shared/form';
 import { safeRedirect } from '@/shared/lib';
 import { AuthLayout } from './auth-layout.tsx';
@@ -15,6 +15,7 @@ const Schema = z.object({
 export function SignInPage({ redirect }: { redirect: string | undefined }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { data: options } = useQuery(authOptionsQuery());
   const form = useAppForm({
     defaultValues: { email: '', password: '' },
     validators: { onSubmit: Schema },
@@ -38,12 +39,16 @@ export function SignInPage({ redirect }: { redirect: string | undefined }) {
       title="Sign in"
       description="Welcome back to opencompany."
       footer={
-        <span>
-          New here?{' '}
-          <Link to="/sign-up" search={{ redirect }} className="text-foreground underline">
-            Create an account
-          </Link>
-        </span>
+        options?.signUp === 'invite' && !redirect?.startsWith('/invite/') ? (
+          <span>New here? Ask a teammate for an invitation link.</span>
+        ) : (
+          <span>
+            New here?{' '}
+            <Link to="/sign-up" search={{ redirect }} className="text-foreground underline">
+              Create an account
+            </Link>
+          </span>
+        )
       }
     >
       <form
@@ -61,6 +66,14 @@ export function SignInPage({ redirect }: { redirect: string | undefined }) {
             <field.TextField label="Password" type="password" autoComplete="current-password" />
           )}
         </form.AppField>
+        {options?.passwordReset && (
+          <Link
+            to="/forgot-password"
+            className="-mt-2 justify-self-end text-sm text-muted-foreground hover:text-foreground"
+          >
+            Forgot your password?
+          </Link>
+        )}
         <form.AppForm>
           <form.SubmitButton className="w-full">Sign in</form.SubmitButton>
         </form.AppForm>
