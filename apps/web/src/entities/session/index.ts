@@ -1,1 +1,1 @@
-export { viewerQuery, type Viewer } from './api/session.ts';
+export { useViewer, viewerQuery, type Viewer } from './api/session.ts';

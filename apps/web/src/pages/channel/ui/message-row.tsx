@@ -10,7 +10,7 @@ import {
   ContextMenuTrigger,
 } from '@opencompany/ui/components/context-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
-import { UserAvatar, type Member } from '@/entities/member';
+import { MemberAvatar, StatusEmoji, UserAvatar, type Member } from '@/entities/member';
 import {
   MessageAttachments,
   MessageBody,
@@ -19,10 +19,9 @@ import {
   type Message,
 } from '@/entities/message';
 import { errorMessage, orpc } from '@/shared/api';
-import { ContextMenuActions } from '@/shared/ui';
+import { ContextMenuActions, EmojiPopover } from '@/shared/ui';
 import type { Delivery } from '../lib/rows.ts';
 import { Composer } from './composer.tsx';
-import { EmojiPopover } from './emoji-popover.tsx';
 import { ReactionBar } from './reaction-bar.tsx';
 import { useMessageActions, type MessageAction } from './use-message-actions.tsx';
 
@@ -117,13 +116,18 @@ export function MessageRow({
           compact={compact && !editing}
           state={delivery}
           avatar={
-            <UserAvatar
-              name={author?.name ?? '?'}
-              kind={author?.kind ?? 'human'}
-              className="size-8"
-            />
+            author ? (
+              <MemberAvatar member={author} className="size-8" />
+            ) : (
+              <UserAvatar name="?" kind="human" className="size-8" />
+            )
           }
-          author={author?.name ?? 'Unknown'}
+          author={
+            <span className="inline-flex items-center gap-1">
+              {author?.name ?? 'Unknown'}
+              {author && <StatusEmoji status={author.status} />}
+            </span>
+          }
           actions={toolbar}
           body={
             editing ? (

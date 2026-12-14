@@ -1,5 +1,5 @@
 import { cn } from '@opencompany/ui/lib/utils';
-import { UserAvatar, type Member } from '@/entities/member';
+import { MemberAvatar, type Member } from '@/entities/member';
 
 export function MentionMenu({
   items,
@@ -34,7 +34,7 @@ export function MentionMenu({
             onSelect(member);
           }}
         >
-          <UserAvatar name={member.name} kind={member.kind} className="size-5" />
+          <MemberAvatar member={member} className="size-5" />
           <span className="truncate">{member.name}</span>
         </div>
       ))}

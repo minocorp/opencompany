@@ -23,6 +23,7 @@ export function Composer({
   className,
   onSubmit,
   onCancel,
+  onTyping,
 }: {
   placeholder: string;
   members: Member[];
@@ -32,8 +33,13 @@ export function Composer({
   className?: string;
   onSubmit: (body: string, attachments: Attachment[]) => void;
   onCancel?: () => void;
+  onTyping?: () => void;
 }) {
   const [bridge] = useState(() => new ComposerBridge());
+  const typing = useRef(onTyping);
+  useLayoutEffect(() => {
+    typing.current = onTyping;
+  });
   const [menu, setMenu] = useState<MentionMenuState | null>(null);
   const [dragging, setDragging] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
@@ -44,6 +50,9 @@ export function Composer({
     extensions: composerExtensions(placeholder, bridge),
     content: initialBody ? bodyToDoc(initialBody, nameOf) : '',
     autofocus: focusOnMount ? 'end' : false,
+    onUpdate: ({ editor: current }) => {
+      if (!current.isEmpty) typing.current?.();
+    },
     editorProps: {
       attributes: {
         class: 'max-h-60 min-h-9 overflow-y-auto px-3 py-2 text-sm break-words whitespace-pre-wrap',

@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent } from 'react';
-import { handleChannelEvent } from '@/entities/channel';
-import { handleMemberEvent } from '@/entities/member';
+import { handleChannelEvent, noteTyping } from '@/entities/channel';
+import { handleMemberEvent, setOnline } from '@/entities/member';
 import { handleMentionEvent } from '@/entities/mention';
 import { handleMessageEvent } from '@/entities/message';
-import type { EventHandler, WorkspaceEvent } from '@/shared/api';
+import type { EventHandler, WorkspaceEvent, WorkspaceSignal } from '@/shared/api';
 import { follow } from './follow.ts';
 
 const handlers: EventHandler[] = [
@@ -28,10 +28,15 @@ export function useWorkspaceEvents(workspaceId: string, viewerId: string, onLost
         lose();
       }
     };
+    const onSignal = (signal: WorkspaceSignal) => {
+      if (signal.type === 'presence') setOnline(workspaceId, signal.data.online);
+      else noteTyping(signal.data.channelId, signal.data.threadId, signal.data.userId);
+    };
     void follow({
       workspaceId,
       signal: controller.signal,
       onEvent,
+      onSignal,
       onResync: () => void queryClient.invalidateQueries(),
       onLost: () => lose(),
     });

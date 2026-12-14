@@ -22,7 +22,14 @@ import {
   ItemDescription,
   ItemTitle,
 } from '@opencompany/ui/components/item';
-import { membersQuery, UserAvatar, useMembers, type Member } from '@/entities/member';
+import {
+  MemberAvatar,
+  membersQuery,
+  StatusEmoji,
+  useMembers,
+  useOnline,
+  type Member,
+} from '@/entities/member';
 import type { Viewer } from '@/entities/session';
 import { workspacesQuery, type Workspace } from '@/entities/workspace';
 import { errorMessage, orpc } from '@/shared/api';
@@ -35,6 +42,7 @@ export function MembersSection({ workspace, viewer }: { workspace: Workspace; vi
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const members = useMembers(workspace.id);
+  const online = useOnline(workspace.id);
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: membersQuery(workspace.id).queryKey });
   const onError = (error: unknown) => toast.error(errorMessage(error));
@@ -105,10 +113,11 @@ export function MembersSection({ workspace, viewer }: { workspace: Workspace; vi
     <Section title="Members" description="People and bots in this workspace.">
       {members.list.map((member) => (
         <Item key={member.userId} size="sm">
-          <UserAvatar name={member.name} kind={member.kind} className="size-8" />
+          <MemberAvatar member={member} online={online.has(member.userId)} className="size-8" />
           <ItemContent>
             <ItemTitle>
               {member.name}
+              <StatusEmoji status={member.status} />
               {member.kind === 'bot' && <Badge variant="secondary">Bot</Badge>}
             </ItemTitle>
             {member.email && <ItemDescription>{member.email}</ItemDescription>}

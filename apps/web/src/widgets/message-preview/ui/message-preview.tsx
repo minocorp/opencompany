@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@opencompany/ui/lib/utils';
-import { UserAvatar, type Member } from '@/entities/member';
+import { MemberAvatar, StatusEmoji, UserAvatar, type Member } from '@/entities/member';
 import { MessageAttachments, MessageBody, MessageView, type Message } from '@/entities/message';
 
 export function MessagePreview({
@@ -30,13 +30,18 @@ export function MessagePreview({
       <MessageView
         message={message}
         avatar={
-          <UserAvatar
-            name={author?.name ?? '?'}
-            kind={author?.kind ?? 'human'}
-            className="size-8"
-          />
+          author ? (
+            <MemberAvatar member={author} className="size-8" />
+          ) : (
+            <UserAvatar name="?" kind="human" className="size-8" />
+          )
         }
-        author={author?.name ?? 'Unknown'}
+        author={
+          <span className="inline-flex items-center gap-1">
+            {author?.name ?? 'Unknown'}
+            {author && <StatusEmoji status={author.status} />}
+          </span>
+        }
         body={
           <>
             {message.body && (

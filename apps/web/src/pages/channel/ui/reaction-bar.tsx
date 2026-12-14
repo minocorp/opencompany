@@ -2,8 +2,8 @@ import { SmilePlusIcon } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { cn } from '@opencompany/ui/lib/utils';
 import type { Message } from '@/entities/message';
+import { EmojiPopover } from '@/shared/ui';
 import { reactedBy } from '../model/reactions.ts';
-import { EmojiPopover } from './emoji-popover.tsx';
 
 export function ReactionBar({
   message,
