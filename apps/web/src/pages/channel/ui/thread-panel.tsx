@@ -5,10 +5,12 @@ import { Button } from '@opencompany/ui/components/button';
 import { Spinner } from '@opencompany/ui/components/spinner';
 import { messageQuery, repliesQuery } from '@/entities/message';
 import { useOutgoing, useSendMessage } from '../model/send.ts';
+import { useTypingNotice } from '../model/typing.ts';
 import { useUploads } from '../model/uploads.ts';
 import { buildRows } from '../lib/rows.ts';
 import { Composer } from './composer.tsx';
 import { MessageRow, type RowContext } from './message-row.tsx';
+import { TypingIndicator } from './typing-indicator.tsx';
 
 export function ThreadPanel({
   threadId,
@@ -23,6 +25,7 @@ export function ThreadPanel({
   const replies = useInfiniteQuery(repliesQuery(threadId));
   const { send } = useSendMessage();
   const uploads = useUploads(context.workspaceId);
+  const notifyTyping = useTypingNotice(root.data?.channelId ?? '', threadId);
   const outgoing = useOutgoing(root.data?.channelId ?? '', threadId, context.viewerId);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -98,14 +101,20 @@ export function ThreadPanel({
         )}
       </div>
       {root.data && context.canPost && !root.data.deletedAt && (
-        <div className="p-3 pt-0">
+        <div className="px-3 pb-1">
           <Composer
             key={threadId}
             placeholder="Reply…"
             members={[...context.members.values()]}
             uploads={uploads}
             focusOnMount
+            onTyping={notifyTyping}
             onSubmit={(body, attachments) => send(root.data.channelId, threadId, body, attachments)}
+          />
+          <TypingIndicator
+            channelId={root.data.channelId}
+            threadId={threadId}
+            nameOf={(userId) => context.members.get(userId)?.name ?? 'Someone'}
           />
         </div>
       )}

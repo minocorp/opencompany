@@ -23,7 +23,10 @@ export default defineConfig({
   },
   server: {
     proxy: Object.fromEntries(
-      ['/rpc', '/api', '/auth', '/files', '/mcp', '/health'].map((path) => [path, server]),
+      ['/rpc', '/api', '/auth', '/files', '/avatars', '/mcp', '/health'].map((path) => [
+        path,
+        server,
+      ]),
     ),
   },
 });

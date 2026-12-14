@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness, origin } from './testing/harness.ts';
+import { createHarness, nextEvent, origin } from './testing/harness.ts';
 
 describe('events', () => {
   let t: Awaited<ReturnType<typeof createHarness>>;
@@ -39,7 +39,7 @@ describe('events', () => {
     );
 
     const bot = await owner.rpc.bots.create({ workspaceId, name: 'Live' });
-    expect((await stream.next()).value).toMatchObject({
+    expect((await nextEvent(stream)).value).toMatchObject({
       type: 'bot.created',
       data: { botId: bot.id },
     });
@@ -52,8 +52,8 @@ describe('events', () => {
       { workspaceId, after: 1 },
       { signal: controller.signal },
     );
-    expect((await stream.next()).value).toMatchObject({ seq: 2, type: 'bot.created' });
-    expect((await stream.next()).value).toMatchObject({ seq: 3, type: 'bot.deleted' });
+    expect((await nextEvent(stream)).value).toMatchObject({ seq: 2, type: 'bot.created' });
+    expect((await nextEvent(stream)).value).toMatchObject({ seq: 3, type: 'bot.deleted' });
     controller.abort();
   });
 
@@ -65,7 +65,7 @@ describe('events', () => {
       .events.subscribe({ workspaceId, after: await head() }, { signal: controller.signal });
 
     const bot = await owner.rpc.bots.create({ workspaceId, name: 'Remote' });
-    expect((await stream.next()).value).toMatchObject({
+    expect((await nextEvent(stream)).value).toMatchObject({
       type: 'bot.created',
       data: { botId: bot.id },
     });
@@ -79,7 +79,7 @@ describe('events', () => {
       code: 'NOT_FOUND',
     });
     await expect(
-      outsider.rpc.events.subscribe({ workspaceId }).then((stream) => stream.next()),
+      outsider.rpc.events.subscribe({ workspaceId }).then((stream) => nextEvent(stream)),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
@@ -91,7 +91,7 @@ describe('events', () => {
       .events.subscribe({ workspaceId, after: await head() });
 
     await owner.rpc.bots.delete({ botId: bot.id });
-    await expect(stream.next()).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(nextEvent(stream)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   it('closes open streams on shutdown', async () => {
@@ -99,7 +99,7 @@ describe('events', () => {
     const stream = await instance
       .client({ cookie: owner.cookie, origin })
       .events.subscribe({ workspaceId });
-    const next = stream.next();
+    const next = nextEvent(stream);
     await instance.lifecycle.shutdown();
     expect(await next).toEqual({ done: true, value: undefined });
   });

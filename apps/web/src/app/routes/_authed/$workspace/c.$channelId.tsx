@@ -1,11 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
+import { useViewer } from '@/entities/session';
 import { ChannelPage } from '@/pages/channel';
 
 export const Route = createFileRoute('/_authed/$workspace/c/$channelId')({
   validateSearch: z.object({ thread: z.uuid().optional() }),
   component: function ChannelRoute() {
-    const { workspace, viewer } = Route.useRouteContext();
+    const { workspace } = Route.useRouteContext();
+    const viewer = useViewer();
     const { channelId } = Route.useParams();
     const { thread } = Route.useSearch();
     return (

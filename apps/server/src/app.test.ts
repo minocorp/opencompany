@@ -156,6 +156,8 @@ describe('app', () => {
         kind: 'bot',
         name: 'Scribe',
         email: null,
+        avatarId: null,
+        status: null,
       });
       expect(await asBot(token).workspaces.list()).toEqual([
         expect.objectContaining({ role: 'member' }),

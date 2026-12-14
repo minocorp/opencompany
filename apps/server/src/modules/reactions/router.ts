@@ -9,8 +9,8 @@ import { findMessage, requireMessage } from '../messages/access.ts';
 import { Message } from '../messages/model.ts';
 import { authenticated } from '../../orpc/base.ts';
 import type { Emit } from '../../events/log.ts';
+import { Emoji } from '../../lib/emoji.ts';
 
-const Emoji = z.string().regex(/^\p{RGI_Emoji}$/v, 'Use a single emoji');
 const Input = z.object({ messageId: z.uuid(), emoji: Emoji });
 const distinctLimit = 50;
 

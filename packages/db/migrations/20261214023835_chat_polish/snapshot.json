@@ -1,0 +1,376 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5eaedbb7-b466-429e-a4fe-38ee174072ab",
+  "prevIds": ["0f2b6010-f715-4229-9e52-2d94c592b4ba"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "presences"],
+      "writes": [
+        "s|tbl|public.presences",
+        "n|tbl|public.presences",
+        "e|tbl|public.presences",
+        "n|rel|public.presences",
+        "n|type|public.presences",
+        "n|rel|public.presences_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "channel_members", "muted"],
+      "writes": [
+        "s|col|public.channel_members.muted",
+        "n|col|public.channel_members.muted",
+        "e|col|public.channel_members.muted"
+      ],
+      "reads": ["n|tbl|public.channel_members", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "users", "avatar"],
+      "writes": [
+        "s|col|public.users.avatar",
+        "n|col|public.users.avatar",
+        "e|col|public.users.avatar"
+      ],
+      "reads": ["n|tbl|public.users", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "users", "status_emoji"],
+      "writes": [
+        "s|col|public.users.status_emoji",
+        "n|col|public.users.status_emoji",
+        "e|col|public.users.status_emoji"
+      ],
+      "reads": ["n|tbl|public.users", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "users", "status_text"],
+      "writes": [
+        "s|col|public.users.status_text",
+        "n|col|public.users.status_text",
+        "e|col|public.users.status_text"
+      ],
+      "reads": ["n|tbl|public.users", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "users", "status_expires_at"],
+      "writes": [
+        "s|col|public.users.status_expires_at",
+        "n|col|public.users.status_expires_at",
+        "e|col|public.users.status_expires_at"
+      ],
+      "reads": ["n|tbl|public.users", "n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "presences", "presences_workspace_id_index"],
+      "writes": [
+        "s|idx|public.presences_workspace_id_index",
+        "n|idx|public.presences_workspace_id_index",
+        "e|idx|public.presences_workspace_id_index",
+        "n|rel|public.presences_workspace_id_index"
+      ],
+      "reads": ["n|tbl|public.presences", "n|sch|public", "n|col|public.presences.workspace_id"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "presences", "presences_expires_at_index"],
+      "writes": [
+        "s|idx|public.presences_expires_at_index",
+        "n|idx|public.presences_expires_at_index",
+        "e|idx|public.presences_expires_at_index",
+        "n|rel|public.presences_expires_at_index"
+      ],
+      "reads": ["n|tbl|public.presences", "n|sch|public", "n|col|public.presences.expires_at"]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "presences"],
+      "writes": [
+        "s|fk|public.presences.presences_workspace_id_workspaces_id_fkey",
+        "n|fk|public.presences.presences_workspace_id_workspaces_id_fkey",
+        "e|fk|public.presences.presences_workspace_id_workspaces_id_fkey",
+        "n|con|public.presences.presences_workspace_id_workspaces_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.presences",
+        "n|sch|public",
+        "n|tbl|public.workspaces",
+        "n|sch|public",
+        "n|col|public.presences.workspace_id",
+        "n|col|public.workspaces.id",
+        "e|uniqueness|public.workspaces.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "presences"],
+      "writes": [
+        "s|fk|public.presences.presences_user_id_users_id_fkey",
+        "n|fk|public.presences.presences_user_id_users_id_fkey",
+        "e|fk|public.presences.presences_user_id_users_id_fkey",
+        "n|con|public.presences.presences_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.presences",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.presences.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "presences",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_members",
+        "name": "muted",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "avatar",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "status_emoji",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "status_text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "status_expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "presences",
+        "name": "instance_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "presences",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "presences",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "presences",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "presences",
+        "name": "presences_workspace_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "presences",
+        "name": "presences_expires_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "expires_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "presences",
+        "name": "presences_workspace_id_workspaces_id_fkey",
+        "nameExplicit": false,
+        "columns": ["workspace_id"],
+        "schemaTo": "public",
+        "tableTo": "workspaces",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "presences",
+        "name": "presences_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "presences",
+        "name": "presences_pkey",
+        "columns": ["instance_id", "workspace_id", "user_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

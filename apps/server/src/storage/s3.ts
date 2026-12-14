@@ -1,4 +1,9 @@
-import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { contentDisposition, type Storage } from './file.ts';
 
@@ -37,6 +42,10 @@ export function s3Storage({ bucket, endpoint, forcePathStyle }: Options): Storag
         status: 302,
         headers: { Location: url, 'Cache-Control': `private, max-age=${linkLifetime - 60}` },
       });
+    },
+
+    async delete(id) {
+      await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: id }));
     },
   };
 }

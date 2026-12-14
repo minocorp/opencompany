@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness } from './testing/harness.ts';
+import { createHarness, nextEvent } from './testing/harness.ts';
 
 describe('members', () => {
   let t: Awaited<ReturnType<typeof createHarness>>;
@@ -118,7 +118,7 @@ describe('members', () => {
     const stream = await member.rpc.events.subscribe({ workspaceId, after: head });
 
     await owner.rpc.members.remove({ workspaceId, userId: member.id });
-    await expect(stream.next()).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(nextEvent(stream)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(member.rpc.members.list({ workspaceId })).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });

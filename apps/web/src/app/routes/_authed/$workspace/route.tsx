@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, notFound, Outlet, useNavigate } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { SidebarInset, SidebarProvider } from '@opencompany/ui/components/sidebar';
+import { useViewer } from '@/entities/session';
 import { lastWorkspace, workspacesQuery } from '@/entities/workspace';
 import { WorkspaceSidebar } from '@/widgets/workspace-sidebar';
 import { useWorkspaceEvents } from '../../../realtime/index.ts';
@@ -22,7 +23,8 @@ export const Route = createFileRoute('/_authed/$workspace')({
 });
 
 function WorkspaceLayout() {
-  const { workspace, viewer } = Route.useRouteContext();
+  const { workspace } = Route.useRouteContext();
+  const viewer = useViewer();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 

@@ -19,7 +19,7 @@ import {
   useSidebar,
 } from '@opencompany/ui/components/sidebar';
 import { channelLabel, channelsQuery, type Channel } from '@/entities/channel';
-import { useMembers } from '@/entities/member';
+import { useMembers, useOnline } from '@/entities/member';
 import { mentionsQuery } from '@/entities/mention';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
@@ -40,6 +40,7 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
   const { data: channels = [] } = useQuery(channelsQuery(workspace.id));
   const { data: unreadMentions = [] } = useQuery(mentionsQuery(workspace.id, 'unread'));
   const members = useMembers(workspace.id);
+  const online = useOnline(workspace.id);
   const [dialog, setDialog] = useState<'create' | 'browse' | 'direct' | null>(null);
   const close = (open: boolean) => !open && setDialog(null);
 
@@ -59,17 +60,28 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
     return () => window.removeEventListener('keydown', openSearch);
   }, [navigate, workspace.slug]);
 
-  const item = (channel: Channel) => (
-    <ChannelItem
-      key={channel.id}
-      channel={channel}
-      label={channelLabel(channel, viewer.id, nameOf)}
-      active={channel.id === channelId}
-      workspace={workspace}
-      viewerId={viewer.id}
-      onNavigate={closeMobile}
-    />
-  );
+  const peerOf = (channel: Channel) => {
+    if (channel.kind !== 'direct') return undefined;
+    const others = channel.participantIds.filter((id) => id !== viewer.id);
+    return others.length === 1 ? members.byId.get(others[0]!) : undefined;
+  };
+
+  const item = (channel: Channel) => {
+    const peer = peerOf(channel);
+    return (
+      <ChannelItem
+        key={channel.id}
+        channel={channel}
+        label={channelLabel(channel, viewer.id, nameOf)}
+        peer={peer}
+        online={peer ? online.has(peer.userId) : false}
+        active={channel.id === channelId}
+        workspace={workspace}
+        viewerId={viewer.id}
+        onNavigate={closeMobile}
+      />
+    );
+  };
 
   return (
     <Sidebar variant="inset">
@@ -137,7 +149,7 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <UserMenu viewer={viewer} />
+        <UserMenu viewer={viewer} workspaceId={workspace.id} />
       </SidebarFooter>
       <CreateChannelDialog
         workspaceId={workspace.id}

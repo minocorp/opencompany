@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
@@ -27,6 +27,7 @@ const Channel = z.object({
   archivedAt: z.date().nullable(),
   createdAt: z.date(),
   joined: z.boolean(),
+  muted: z.boolean(),
   participantIds: z.array(z.uuid()),
   lastReadMessageId: z.uuid().nullable(),
   unreadCount: z.number().int(),
@@ -39,7 +40,11 @@ const Name = z
   .toLowerCase()
   .regex(/^[a-z0-9][a-z0-9_-]{0,79}$/);
 
+const Topic = z.string().trim().max(250);
+
 const ChannelId = z.object({ channelId: z.uuid() });
+
+const typingAudienceLimit = 100;
 
 const columns = {
   id: table.id,
@@ -66,7 +71,7 @@ export const channels = {
         workspaceId: z.uuid(),
         name: Name,
         kind: z.enum(['public', 'private']).default('public'),
-        topic: z.string().trim().max(250).default(''),
+        topic: Topic.default(''),
       }),
     )
     .output(Channel)
@@ -339,6 +344,109 @@ export const channels = {
       });
     }),
 
+  update: authenticated
+    .meta(
+      openapi({
+        method: 'PATCH',
+        path: '/channels/{channelId}',
+        summary: 'Rename a channel or change its topic',
+        description:
+          'Any member can change the topic. Only the creator or workspace admins can rename.',
+      }),
+    )
+    .input(ChannelId.extend({ name: Name.optional(), topic: Topic.optional() }))
+    .output(Channel)
+    .handler(async ({ input, context }) => {
+      const channel = await requireChannel(context.db, input.channelId, context.actor.id);
+      if (channel.kind === 'direct')
+        throw new ORPCError('BAD_REQUEST', { message: 'Direct conversations have no settings' });
+      requireJoined(channel);
+      if (input.name !== undefined && channel.createdBy !== context.actor.id && !isManager(channel))
+        throw new ORPCError('FORBIDDEN', {
+          message: 'Only the creator or workspace admins can rename',
+        });
+
+      return context.events.write(context.actor.id, async (tx, emit) => {
+        if (input.name !== undefined) {
+          const [taken] = await tx
+            .select({ id: table.id })
+            .from(table)
+            .where(
+              and(
+                eq(table.workspaceId, channel.workspaceId),
+                eq(table.name, input.name),
+                ne(table.id, channel.id),
+              ),
+            );
+          if (taken) throw new ORPCError('CONFLICT', { message: 'Channel name is taken' });
+        }
+        const changes = { name: input.name, topic: input.topic };
+        if (changes.name !== undefined || changes.topic !== undefined) {
+          await tx.update(table).set(changes).where(eq(table.id, channel.id));
+          emit(
+            channel.workspaceId,
+            { type: 'channel.updated', data: { channelId: channel.id } },
+            { channelId: channel.id },
+          );
+        }
+        return findChannel(tx, channel.id, context.actor.id);
+      });
+    }),
+
+  setMuted: authenticated
+    .meta(
+      openapi({
+        method: 'PUT',
+        path: '/channels/{channelId}/muted',
+        summary: 'Mute or unmute a channel for yourself',
+        description: 'Muted channels send no push notifications, except when you are mentioned.',
+      }),
+    )
+    .input(ChannelId.extend({ muted: z.boolean() }))
+    .output(Channel)
+    .handler(async ({ input, context }) => {
+      const channel = await requireChannel(context.db, input.channelId, context.actor.id);
+      if (!channel.joined) throw new ORPCError('FORBIDDEN', { message: 'Join the channel first' });
+      await context.db
+        .update(channelMembers)
+        .set({ muted: input.muted })
+        .where(
+          and(
+            eq(channelMembers.channelId, channel.id),
+            eq(channelMembers.userId, context.actor.id),
+          ),
+        );
+      return findChannel(context.db, channel.id, context.actor.id);
+    }),
+
+  typing: authenticated
+    .meta(
+      openapi({
+        method: 'POST',
+        path: '/channels/{channelId}/typing',
+        summary: 'Say you are typing',
+        description: `Send it every few seconds while typing. Channels with more than ${typingAudienceLimit} members show no typing.`,
+      }),
+    )
+    .input(ChannelId.extend({ threadId: z.uuid().optional() }))
+    .handler(async ({ input, context }) => {
+      const channel = await requireChannel(context.db, input.channelId, context.actor.id);
+      requireJoined(channel);
+      const audience = await context.db
+        .select({ userId: channelMembers.userId })
+        .from(channelMembers)
+        .where(eq(channelMembers.channelId, channel.id))
+        .limit(typingAudienceLimit + 1);
+      if (audience.length > typingAudienceLimit) return;
+      await context.live.typing({
+        workspaceId: channel.workspaceId,
+        channelId: channel.id,
+        threadId: input.threadId ?? null,
+        userId: context.actor.id,
+        audience: audience.map(({ userId }) => userId),
+      });
+    }),
+
   archive: authenticated
     .meta(
       openapi({
@@ -376,6 +484,7 @@ function selectChannels(db: Database, viewerId: string) {
     .select({
       ...columns,
       joined: sql<boolean>`${channelMembers.userId} is not null`,
+      muted: sql<boolean>`coalesce(${channelMembers.muted}, false)`,
       participantIds: sql<string[]>`coalesce(string_to_array(${table.directKey}, ','), '{}')`,
       ...readStateColumns(viewerId),
     })

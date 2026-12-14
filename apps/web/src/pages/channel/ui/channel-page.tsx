@@ -16,10 +16,12 @@ import { errorMessage, orpc } from '@/shared/api';
 import { buildRows } from '../lib/rows.ts';
 import { useMarkRead } from '../model/mark-read.ts';
 import { useOutgoing, useSendMessage } from '../model/send.ts';
+import { useTypingNotice } from '../model/typing.ts';
 import { useUploads } from '../model/uploads.ts';
 import { ChannelHeader } from './channel-header.tsx';
 import { Composer } from './composer.tsx';
 import { MessageRow, type RowContext } from './message-row.tsx';
+import { TypingIndicator } from './typing-indicator.tsx';
 import { ThreadPanel } from './thread-panel.tsx';
 import { Timeline } from './timeline.tsx';
 
@@ -42,6 +44,7 @@ export function ChannelPage({
   const outgoing = useOutgoing(channelId, null, viewer.id);
   const sender = useSendMessage();
   const uploads = useUploads(workspace.id);
+  const notifyTyping = useTypingNotice(channelId, null);
   const react = useToggleReaction(viewer.id);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [atBottom, setAtBottom] = useState(true);
@@ -160,7 +163,7 @@ export function ChannelPage({
             )}
           />
         )}
-        <div className="p-3 pt-0">
+        <div className="px-3 pb-1">
           {canPost ? (
             <Composer
               key={channelId}
@@ -168,6 +171,7 @@ export function ChannelPage({
               members={members.list}
               uploads={uploads}
               focusOnMount
+              onTyping={notifyTyping}
               onSubmit={(body, attachments) => sender.send(channelId, null, body, attachments)}
             />
           ) : current.archivedAt ? (
@@ -186,6 +190,7 @@ export function ChannelPage({
               </Button>
             </div>
           )}
+          <TypingIndicator channelId={channelId} threadId={null} nameOf={nameOf} />
         </div>
       </section>
       {threadId && (

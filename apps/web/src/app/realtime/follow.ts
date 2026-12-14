@@ -1,4 +1,4 @@
-import { client, errorCode, type WorkspaceEvent } from '@/shared/api';
+import { client, errorCode, type WorkspaceEvent, type WorkspaceSignal } from '@/shared/api';
 
 const lost = new Set(['UNAUTHORIZED', 'FORBIDDEN', 'NOT_FOUND']);
 
@@ -6,11 +6,19 @@ type Options = {
   workspaceId: string;
   signal: AbortSignal;
   onEvent: (event: WorkspaceEvent) => void;
+  onSignal: (signal: WorkspaceSignal) => void;
   onResync: () => void;
   onLost: () => void;
 };
 
-export async function follow({ workspaceId, signal, onEvent, onResync, onLost }: Options) {
+export async function follow({
+  workspaceId,
+  signal,
+  onEvent,
+  onSignal,
+  onResync,
+  onLost,
+}: Options) {
   let cursor: number | undefined;
   let attempt = 0;
   while (!signal.aborted) {
@@ -18,9 +26,13 @@ export async function follow({ workspaceId, signal, onEvent, onResync, onLost }:
       const stream = await client.events.subscribe({ workspaceId, after: cursor }, { signal });
       if (cursor === undefined) onResync();
       attempt = 0;
-      for await (const event of stream) {
-        cursor = event.seq;
-        onEvent(event);
+      for await (const item of stream) {
+        if (!('seq' in item)) {
+          onSignal(item);
+          continue;
+        }
+        cursor = item.seq;
+        onEvent(item);
       }
     } catch (error) {
       if (signal.aborted) return;

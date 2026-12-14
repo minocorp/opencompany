@@ -1,3 +1,4 @@
+export { EmojiPopover } from './emoji-popover.tsx';
 export {
   ContextMenuActions,
   DropdownMenuActions,
