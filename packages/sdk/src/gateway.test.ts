@@ -1,15 +1,8 @@
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { botDeliveries, runs } from '@opencompany/db/schema';
-import {
-  createClient,
-  serve,
-  streamMessage,
-  type Event,
-  type EventContext,
-  type Tools,
-  type Ui,
-} from './index.ts';
+import { serve, type Event, type EventContext, type Tools } from './bot.ts';
+import { createClient, streamMessage, type Ui } from './index.ts';
 import { createHarness } from '@opencompany/server/testing';
 
 type Received = { event: Event; context: EventContext };

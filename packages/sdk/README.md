@@ -1,13 +1,32 @@
 # @opencompany/sdk
 
-Build bots for opencompany. A bot is a workspace member: it reads and writes through the same API as people, limited to the scopes its manifest asks for and an admin approves.
+Use opencompany from code. People and bots use the same API: a token from a person's API key acts as that person, and a token from a bot's key acts as the bot, limited to the scopes its manifest asks for and an admin approves.
+
+| Import                     | For                 | What it has                                                              |
+| -------------------------- | ------------------- | ------------------------------------------------------------------------ |
+| `@opencompany/sdk`         | Anyone with a token | `createClient`, `openDocument`, `streamMessage`                          |
+| `@opencompany/sdk/bot`     | Bots                | `serve`, `handleWebhook`, and the types of events, tools and invitations |
+| `@opencompany/sdk/testing` | Bot tests           | `fakeEvent`, `fakeCall`, `fakeClient`                                    |
 
 Every method on `createClient(...)` maps one to one to an API procedure (`client.messages.send` is `POST /channels/{channelId}/messages`). The SDK keeps no hidden state: what you send is what the server sees.
 
-## Connect
+## Call the API
 
 ```ts
-import { createClient, serve } from '@opencompany/sdk';
+import { createClient } from '@opencompany/sdk';
+
+const client = createClient({
+  url: 'https://company.example.com',
+  token: process.env.OPENCOMPANY_TOKEN!,
+});
+await client.messages.send({ channelId, body: 'Build 1432 passed' });
+```
+
+## Run a bot
+
+```ts
+import { createClient } from '@opencompany/sdk';
+import { serve } from '@opencompany/sdk/bot';
 
 const connection = { url: 'https://company.example.com', token: process.env.BOT_TOKEN! };
 const client = createClient(connection);
@@ -148,4 +167,4 @@ await client.messages.send({
 
 ## Testing
 
-`@opencompany/sdk/testing` has `fakeEvent`, `fakeCall` and `fakeClient`, for testing handlers without a server.
+`@opencompany/sdk/testing` has `fakeEvent`, `fakeCall` and `fakeClient`, for testing bot handlers without a server.
