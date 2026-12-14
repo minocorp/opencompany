@@ -19,6 +19,7 @@ jobs:
           node-version: '26'
           cache: true
       - run: vp check
+      - run: pnpm --filter @opencompany/ui exec playwright install --with-deps chromium
       - run: vp test --passWithNoTests
       - run: vp run -r build
       - run: pnpm knip
