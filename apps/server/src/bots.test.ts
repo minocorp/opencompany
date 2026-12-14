@@ -1,7 +1,7 @@
+import { createHmac } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import { auditLogs, botDeliveries } from '@opencompany/db/schema';
-import { verifyWebhook } from '@opencompany/sdk';
 import type { Signal } from './live/live.ts';
 import { createHarness } from './testing/harness.ts';
 
@@ -235,11 +235,18 @@ describe('bots and webhooks', () => {
         (entry) => entry.url === url && entry.body.includes('"message.created"'),
       );
       expect(request).toBeDefined();
-      const verified = await verifyWebhook(
-        new Request(url, { method: 'POST', headers: request!.headers, body: request!.body }),
-        helper.webhookSecret!,
+      const { t: timestamp, v1: signature } = Object.fromEntries(
+        new Headers(request!.headers)
+          .get('opencompany-signature')!
+          .split(',')
+          .map((part) => part.split('=')),
       );
-      expect(JSON.parse(verified!)).toMatchObject({
+      expect(signature).toBe(
+        createHmac('sha256', helper.webhookSecret!)
+          .update(`${timestamp}.${request!.body}`)
+          .digest('hex'),
+      );
+      expect(JSON.parse(request!.body)).toMatchObject({
         op: 'event',
         type: 'message.created',
         actor: { id: alice.id, kind: 'human' },

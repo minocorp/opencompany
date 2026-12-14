@@ -9,7 +9,8 @@
   "exports": {
     "./router": {
       "types": "./src/orpc/router.ts"
-    }
+    },
+    "./testing": "./src/testing/harness.ts"
   },
   "scripts": {
     "dev": "node --watch --env-file-if-exists=.env src/main.ts",
@@ -49,7 +50,6 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
     "@modelcontextprotocol/client": "2.5.0",
-    "@opencompany/sdk": "workspace:*",
     "@types/node": "catalog:",
     "@types/nodemailer": "8.0.2",
     "@types/web-push": "3.6.4",

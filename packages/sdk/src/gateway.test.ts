@@ -9,8 +9,8 @@ import {
   type EventContext,
   type Tools,
   type Ui,
-} from '@opencompany/sdk';
-import { createHarness } from './testing/harness.ts';
+} from './index.ts';
+import { createHarness } from '@opencompany/server/testing';
 
 type Received = { event: Event; context: EventContext };
 

@@ -8,9 +8,9 @@ import {
   type CallInvitation,
   type Event,
   type Tools,
-} from '@opencompany/sdk';
+} from './index.ts';
 import { contentOf } from '@opencompany/editor';
-import { createHarness } from './testing/harness.ts';
+import { createHarness } from '@opencompany/server/testing';
 
 async function until<Value>(
   check: () => Promise<Value | undefined> | Value | undefined,
