@@ -55,7 +55,8 @@ function BotKeys({ bot }: { bot: Bot }) {
       <DialogHeader>
         <DialogTitle>{bot.name} keys</DialogTitle>
         <DialogDescription>
-          The bot uses a key to call the REST API or connect over MCP at {location.origin}/mcp.
+          The bot uses a key to call the API, stay connected with @opencompany/sdk, or connect over
+          MCP at {location.origin}/mcp.
         </DialogDescription>
       </DialogHeader>
       {token && (
