@@ -1,0 +1,119 @@
+{{- if .Values.livekit.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: livekit
+  labels:
+    {{- include "opencompany.labels" . | nindent 4 }}
+data:
+  livekit.yaml: |
+    port: 7880
+    rtc:
+      tcp_port: {{ .Values.livekit.tcpPort }}
+      udp_port: {{ .Values.livekit.udpPort }}
+      use_external_ip: true
+    webhook:
+      api_key: opencompany
+      urls:
+        - http://opencompany:3000/livekit/webhook
+    room:
+      empty_timeout: 30
+      departure_timeout: 30
+    logging:
+      level: info
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: livekit
+  labels:
+    {{- include "opencompany.labels" . | nindent 4 }}
+    app.kubernetes.io/component: livekit
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "opencompany.selector" . | nindent 6 }}
+      app.kubernetes.io/component: livekit
+  template:
+    metadata:
+      labels:
+        {{- include "opencompany.selector" . | nindent 8 }}
+        app.kubernetes.io/component: livekit
+      annotations:
+        checksum/config: {{ .Values.livekit | toJson | sha256sum }}
+    spec:
+      containers:
+        - name: livekit
+          image: {{ .Values.livekit.image }}
+          args: [--config, /etc/livekit/livekit.yaml]
+          env:
+            - name: LIVEKIT_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.existingSecret }}
+                  key: LIVEKIT_API_SECRET
+            - name: LIVEKIT_KEYS
+              value: "opencompany: $(LIVEKIT_API_SECRET)"
+          ports:
+            - name: http
+              containerPort: 7880
+            - name: rtc-tcp
+              containerPort: {{ .Values.livekit.tcpPort }}
+            - name: rtc-udp
+              containerPort: {{ .Values.livekit.udpPort }}
+              protocol: UDP
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+          resources:
+            {{- toYaml .Values.livekit.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/livekit
+      volumes:
+        - name: config
+          configMap:
+            name: livekit
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: livekit
+  labels:
+    {{- include "opencompany.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "opencompany.selector" . | nindent 4 }}
+    app.kubernetes.io/component: livekit
+  ports:
+    - name: http
+      port: 7880
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: livekit-media
+  labels:
+    {{- include "opencompany.labels" . | nindent 4 }}
+spec:
+  type: NodePort
+  externalTrafficPolicy: Local
+  selector:
+    {{- include "opencompany.selector" . | nindent 4 }}
+    app.kubernetes.io/component: livekit
+  ports:
+    - name: rtc-tcp
+      port: {{ .Values.livekit.tcpPort }}
+      targetPort: rtc-tcp
+      nodePort: {{ .Values.livekit.tcpPort }}
+    - name: rtc-udp
+      port: {{ .Values.livekit.udpPort }}
+      targetPort: rtc-udp
+      nodePort: {{ .Values.livekit.udpPort }}
+      protocol: UDP
+{{- end }}

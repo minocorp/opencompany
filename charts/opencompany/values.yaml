@@ -1,0 +1,70 @@
+image:
+  repository: ghcr.io/minocorp/opencompany
+  tag: ''
+
+publicUrl: ''
+signUp: open
+maxUploadMb: 50
+logLevel: info
+
+existingSecret: opencompany
+envFrom: []
+env: {}
+
+storage:
+  s3:
+    enabled: false
+    bucket: ''
+    endpoint: ''
+    region: auto
+    forcePathStyle: true
+  disk:
+    size: 10Gi
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 1Gi
+
+ingress:
+  enabled: true
+  className: ''
+  host: ''
+  annotations: {}
+  tls: []
+
+postgres:
+  enabled: true
+  image: postgres:19.0
+  storage: 20Gi
+  storageClassName: ''
+  synchronousCommit: 'on'
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+  backup:
+    enabled: false
+    schedule: '17 3 * * *'
+    bucket: ''
+    endpoint: ''
+    region: auto
+    awsCliImage: amazon/aws-cli:2.43.7
+
+livekit:
+  enabled: false
+  image: livekit/livekit-server:v1.14.0
+  udpPort: 30782
+  tcpPort: 30781
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 1Gi
+
+extraObjects: []
