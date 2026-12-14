@@ -17,14 +17,15 @@ pnpm dev
 
 Open `http://localhost:5173`. Vite serves the web app with hot reload and forwards API calls to the server on `http://localhost:3000`, which serves:
 
-| Path      | For                              |
-| --------- | -------------------------------- |
-| `/rpc`    | the web client                   |
-| `/api`    | REST, docs at `/api`             |
-| `/mcp`    | agents                           |
-| `/auth`   | sign-up, sign-in, sign-out       |
-| `/files`  | attachments, checked per viewer  |
-| `/health` | liveness, `/health/ready` for DB |
+| Path       | For                              |
+| ---------- | -------------------------------- |
+| `/rpc`     | the web client                   |
+| `/api`     | REST, docs at `/api`             |
+| `/mcp`     | agents                           |
+| `/auth`    | sign-up, sign-in, sign-out       |
+| `/files`   | attachments, checked per viewer  |
+| `/avatars` | profile pictures                 |
+| `/health`  | liveness, `/health/ready` for DB |
 
 In the Docker image the server also serves the built web app, so everything runs on one port.
 
@@ -50,6 +51,8 @@ With more than one server instance, use S3 so every instance sees the same files
 
 Search uses the `pg_trgm` extension, which ships with PostgreSQL; migrations enable it.
 Browser push notifications need HTTPS (or `localhost`); the server creates its push keys on first use.
+Presence and typing travel over PostgreSQL `LISTEN/NOTIFY`, so several server instances share them without extra services.
+Every hour the server deletes attachments that were never sent within a day, and those of deleted messages.
 
 ```sh
 vp check         # format + lint + type check
