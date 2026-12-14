@@ -109,6 +109,12 @@ describe('app', () => {
       });
     });
 
+    it('rejects slugs the web app uses as routes', async () => {
+      await expect(
+        mino.rpc.workspaces.create({ name: 'Sign in', slug: 'sign-in' }),
+      ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    });
+
     it('hides workspaces from non-members', async () => {
       const [workspace] = await mino.rpc.workspaces.list();
       const stranger = await t.signUp('stranger@example.com');
