@@ -21,6 +21,7 @@ spec:
             {{- include "opencompany.selector" . | nindent 12 }}
             app.kubernetes.io/component: backup
         spec:
+          enableServiceLinks: false
           restartPolicy: OnFailure
           initContainers:
             - name: dump

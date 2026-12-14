@@ -27,6 +27,7 @@ spec:
         {{- include "opencompany.selector" . | nindent 8 }}
         app.kubernetes.io/component: server
     spec:
+      enableServiceLinks: false
       terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: true

@@ -45,6 +45,7 @@ spec:
       annotations:
         checksum/config: {{ .Values.livekit | toJson | sha256sum }}
     spec:
+      enableServiceLinks: false
       containers:
         - name: livekit
           image: {{ .Values.livekit.image }}
