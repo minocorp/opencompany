@@ -13,7 +13,17 @@ const Schema = z.object({
   password: z.string().min(10, 'Use at least 10 characters').max(256),
 });
 
+function invitationOf(redirect: string | undefined) {
+  return /^\/invite\/([^/?#]+)/.exec(redirect ?? '')?.[1];
+}
+
+const failures: Record<string, string> = {
+  email_taken: 'That email already has an account',
+  invitation_required: 'You need an invitation link to join this server',
+};
+
 export function SignUpPage({ redirect }: { redirect: string | undefined }) {
+  const invitation = invitationOf(redirect);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const form = useAppForm({
@@ -21,14 +31,12 @@ export function SignUpPage({ redirect }: { redirect: string | undefined }) {
     validators: { onSubmit: Schema },
     onSubmit: async ({ value }) => {
       try {
-        await auth.signUp(value);
+        await auth.signUp({ ...value, ...(invitation && { invitation }) });
         queryClient.clear();
         await navigate({ href: safeRedirect(redirect) });
       } catch (error) {
         toast.error(
-          error instanceof AuthError && error.code === 'email_taken'
-            ? 'That email already has an account'
-            : 'Could not create the account',
+          (error instanceof AuthError && failures[error.code]) || 'Could not create the account',
         );
       }
     },

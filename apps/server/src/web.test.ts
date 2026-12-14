@@ -16,7 +16,7 @@ describe('web app', () => {
     await writeFile(join(root, 'assets', 'main-abc123.js'), 'console.log(1)');
     await writeFile(join(root, 'sw.js'), 'self.skipWaiting()');
     const harness = await createHarness();
-    ({ fetch } = await harness.startInstance(root));
+    ({ fetch } = await harness.startInstance({ webRoot: root }));
   });
 
   it('serves the app shell for client routes without caching it', async () => {

@@ -52,6 +52,9 @@ The server reads these environment variables:
 | `LIVEKIT_URL`         | unset                   | LiveKit server the server talks to; calls are hidden when unset  |
 | `LIVEKIT_API_KEY`     | unset                   | LiveKit API key                                                  |
 | `LIVEKIT_API_SECRET`  | unset                   | LiveKit API secret, 32 characters or more                        |
+| `SMTP_URL`            | unset                   | mail server such as `smtps://user:password@smtp.example.com:465` |
+| `MAIL_FROM`           | `no-reply@<host>`       | sender of the mail the server sends                              |
+| `SIGN_UP`             | `open`                  | `invite` lets only the first person and invited people sign up   |
 
 S3 credentials and region come from the standard AWS variables (`AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) or an attached IAM role.
 With more than one server instance, use S3 so every instance sees the same files.
@@ -79,6 +82,25 @@ The design system lives in `packages/ui` (shadcn on Base UI, Tailwind 4).
 Browse it with `pnpm --filter @opencompany/ui storybook`.
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md).
+
+## Deploying on Kubernetes
+
+The Helm chart in `charts/opencompany` runs the server, PostgreSQL with a daily backup to S3, and LiveKit for calls:
+
+```sh
+kubectl create secret generic opencompany \
+  --from-literal=POSTGRES_PASSWORD=... \
+  --from-literal=LIVEKIT_API_SECRET=... \
+  --from-literal=SMTP_URL=smtps://...
+helm install opencompany charts/opencompany \
+  --set publicUrl=https://company.example.com \
+  --set ingress.host=company.example.com \
+  --set livekit.enabled=true
+```
+
+Everything else in the secret becomes the server's environment, such as `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` for `storage.s3`, and `BACKUP_ACCESS_KEY_ID` and `BACKUP_SECRET_ACCESS_KEY` for `postgres.backup`.
+Calls need the node to accept LiveKit's media ports from the internet: UDP `30782` and TCP `30781` by default.
+Set `postgres.synchronousCommit` to `off` on slow disks: a crash then loses at most the last second of writes, never consistency.
 
 ## License
 

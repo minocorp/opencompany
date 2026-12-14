@@ -14,6 +14,9 @@ const Env = z.object({
   LIVEKIT_URL: z.url().optional(),
   LIVEKIT_API_KEY: z.string().min(1).optional(),
   LIVEKIT_API_SECRET: z.string().min(32).optional(),
+  SMTP_URL: z.url().optional(),
+  MAIL_FROM: z.string().min(3).optional(),
+  SIGN_UP: z.enum(['open', 'invite']).default('open'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
@@ -37,6 +40,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
         }
       : { kind: 'disk' as const, directory: parsed.STORAGE_DIR },
     maxUploadBytes: parsed.MAX_UPLOAD_MB * 1024 * 1024,
+    signUpMode: parsed.SIGN_UP,
+    mail: parsed.SMTP_URL
+      ? {
+          url: parsed.SMTP_URL,
+          from: parsed.MAIL_FROM ?? `opencompany <no-reply@${new URL(parsed.PUBLIC_URL).hostname}>`,
+        }
+      : null,
     media:
       parsed.LIVEKIT_URL && parsed.LIVEKIT_API_KEY && parsed.LIVEKIT_API_SECRET
         ? {

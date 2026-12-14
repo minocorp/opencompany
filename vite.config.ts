@@ -50,7 +50,7 @@ export default defineConfig({
   },
   fmt: {
     singleQuote: true,
-    ignorePatterns: ['**/*.gen.ts'],
+    ignorePatterns: ['**/*.gen.ts', 'charts/*/templates/**'],
   },
   test: {
     projects: [

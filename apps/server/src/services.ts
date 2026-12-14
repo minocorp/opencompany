@@ -2,6 +2,7 @@ import type { Database } from '@opencompany/db';
 import type { Collaboration } from './collaboration/collaboration.ts';
 import type { EventLog } from './events/log.ts';
 import type { Logger } from './lib/logger.ts';
+import type { Mailer } from './mail/mailer.ts';
 import type { CallKeeper } from './modules/calls/keeper.ts';
 import type { Media } from './modules/calls/media.ts';
 import type { Live } from './live/live.ts';
@@ -25,4 +26,6 @@ export type Services = {
   inbox: Inbox;
   publicUrl: string;
   maxUploadBytes: number;
+  mailer: Mailer | null;
+  signUpMode: 'open' | 'invite';
 };

@@ -1,0 +1,77 @@
+{{- if and .Values.postgres.enabled .Values.postgres.backup.enabled }}
+{{- $backup := .Values.postgres.backup }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+  labels:
+    {{- include "opencompany.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backup
+spec:
+  schedule: {{ $backup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            {{- include "opencompany.selector" . | nindent 12 }}
+            app.kubernetes.io/component: backup
+        spec:
+          restartPolicy: OnFailure
+          initContainers:
+            - name: dump
+              image: {{ .Values.postgres.image }}
+              command:
+                - sh
+                - -euc
+                - pg_dump --format=custom --compress=9 --file=/backup/opencompany.dump
+              env:
+                - name: PGHOST
+                  value: postgres
+                - name: PGUSER
+                  value: opencompany
+                - name: PGDATABASE
+                  value: opencompany
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.existingSecret }}
+                      key: POSTGRES_PASSWORD
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          containers:
+            - name: upload
+              image: {{ $backup.awsCliImage }}
+              command:
+                - sh
+                - -euc
+                - aws s3 cp /backup/opencompany.dump "s3://$BACKUP_BUCKET/postgres/$(date -u +%Y-%m-%dT%H%M%SZ).dump" --endpoint-url "$BACKUP_ENDPOINT"
+              env:
+                - name: BACKUP_BUCKET
+                  value: {{ required "postgres.backup.bucket is required" $backup.bucket | quote }}
+                - name: BACKUP_ENDPOINT
+                  value: {{ required "postgres.backup.endpoint is required" $backup.endpoint | quote }}
+                - name: AWS_REGION
+                  value: {{ $backup.region | quote }}
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.existingSecret }}
+                      key: BACKUP_ACCESS_KEY_ID
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.existingSecret }}
+                      key: BACKUP_SECRET_ACCESS_KEY
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: backup
+              emptyDir: {}
+{{- end }}
