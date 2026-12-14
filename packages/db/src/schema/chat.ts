@@ -73,3 +73,21 @@ export const messages = snakeCase.table(
   },
   (table) => [index().on(table.channelId, table.id), index().on(table.threadId, table.id)],
 );
+
+export const mentions = snakeCase.table(
+  'mentions',
+  {
+    messageId: uuid()
+      .notNull()
+      .references(() => messages.id, { onDelete: 'cascade' }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    readAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.messageId, table.userId] }),
+    index().on(table.userId, table.messageId),
+  ],
+);

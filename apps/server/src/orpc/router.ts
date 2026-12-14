@@ -4,6 +4,7 @@ import { channels } from '../modules/channels/router.ts';
 import { events } from '../modules/events/router.ts';
 import { invitations } from '../modules/invitations/router.ts';
 import { members } from '../modules/members/router.ts';
+import { mentions } from '../modules/mentions/router.ts';
 import { messages } from '../modules/messages/router.ts';
 import { users } from '../modules/users/router.ts';
 import { workspaces } from '../modules/workspaces/router.ts';
@@ -17,6 +18,7 @@ export const router = {
   bots,
   channels,
   messages,
+  mentions,
   events,
 };
 

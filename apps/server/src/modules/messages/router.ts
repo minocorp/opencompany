@@ -2,10 +2,11 @@ import { and, asc, desc, eq, gt, isNull, lt } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
-import { messages as table } from '@opencompany/db/schema';
+import { mentions, messages as table } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import { authed } from '../../orpc/base.ts';
 import { isManager, requireActive, requireChannel, requireJoined } from '../channels/access.ts';
+import { syncMentions } from './mentions.ts';
 import { Message, messageColumns } from './model.ts';
 
 const Body = z.string().trim().min(1).max(40_000);
@@ -38,6 +39,11 @@ export const messages = {
             body: input.body,
           })
           .returning({ id: table.id });
+        await syncMentions(
+          tx,
+          { id: created!.id, authorId: context.actor.id, body: input.body },
+          channel,
+        );
         emit(
           channel.workspaceId,
           { type: 'message.created', data: { messageId: created!.id } },
@@ -127,6 +133,11 @@ export const messages = {
           .update(table)
           .set({ body: input.body, editedAt: new Date() })
           .where(eq(table.id, message.id));
+        await syncMentions(
+          tx,
+          { id: message.id, authorId: context.actor.id, body: input.body },
+          channel,
+        );
         emit(
           channel.workspaceId,
           { type: 'message.updated', data: { messageId: message.id } },
@@ -158,6 +169,7 @@ export const messages = {
           .update(table)
           .set({ body: '', deletedAt: new Date() })
           .where(eq(table.id, message.id));
+        await tx.delete(mentions).where(eq(mentions.messageId, message.id));
         emit(
           channel.workspaceId,
           { type: 'message.deleted', data: { messageId: message.id } },
