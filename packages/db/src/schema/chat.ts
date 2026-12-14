@@ -72,7 +72,26 @@ export const messages = snakeCase.table(
     deletedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
   },
-  (table) => [index().on(table.channelId, table.id), index().on(table.threadId, table.id)],
+  (table) => [
+    index().on(table.channelId, table.id),
+    index().on(table.threadId, table.id),
+    index().using('gin', table.body.op('gin_trgm_ops')),
+  ],
+);
+
+export const messageReactions = snakeCase.table(
+  'message_reactions',
+  {
+    messageId: uuid()
+      .notNull()
+      .references(() => messages.id, { onDelete: 'cascade' }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    emoji: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.messageId, table.userId, table.emoji] })],
 );
 
 export const mentions = snakeCase.table(
