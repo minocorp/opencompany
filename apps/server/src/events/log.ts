@@ -5,9 +5,11 @@ import { messageColumns, type Message } from '../modules/messages/model.ts';
 import type { Broker } from './broker.ts';
 import { Event, EventPayload } from './types.ts';
 
-export type Emit = (workspaceId: string, event: EventPayload, channelId?: string) => void;
+type Scope = { channelId?: string; recipientId?: string };
 
-type Pending = { workspaceId: string; event: EventPayload; channelId: string | null };
+export type Emit = (workspaceId: string, event: EventPayload, scope?: Scope) => void;
+
+type Pending = { workspaceId: string; event: EventPayload; scope: Scope };
 
 export type EventLog = ReturnType<typeof createEventLog>;
 
@@ -15,6 +17,13 @@ const pageSize = 100;
 
 export function createEventLog(db: Database, broker: Broker) {
   function visibleTo(userId: string) {
+    return and(
+      or(isNull(events.recipientId), eq(events.recipientId, userId)),
+      channelVisibleTo(userId),
+    );
+  }
+
+  function channelVisibleTo(userId: string) {
     return or(
       isNull(events.channelId),
       exists(
@@ -88,8 +97,8 @@ export function createEventLog(db: Database, broker: Broker) {
       const committed = new Map<string, number>();
       const result = await db.transaction(async (tx) => {
         const pending: Pending[] = [];
-        const value = await work(tx, (workspaceId, event, channelId) =>
-          pending.push({ workspaceId, event, channelId: channelId ?? null }),
+        const value = await work(tx, (workspaceId, event, scope = {}) =>
+          pending.push({ workspaceId, event, scope }),
         );
         pending.sort((a, b) => a.workspaceId.localeCompare(b.workspaceId));
         for (const entry of pending) {
@@ -159,7 +168,7 @@ export function createEventLog(db: Database, broker: Broker) {
 async function append(
   tx: Database,
   actorId: string | null,
-  { workspaceId, event, channelId }: Pending,
+  { workspaceId, event, scope }: Pending,
 ) {
   const [sequence] = await tx
     .insert(eventSequences)
@@ -173,7 +182,8 @@ async function append(
     workspaceId,
     seq: sequence!.seq,
     actorId,
-    channelId,
+    channelId: scope.channelId,
+    recipientId: scope.recipientId,
     type: event.type,
     data: event.data,
   });

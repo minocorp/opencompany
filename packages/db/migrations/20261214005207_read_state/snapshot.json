@@ -1,0 +1,167 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a9aadcf9-3f5a-4bf8-aebe-62215ed0a352",
+  "prevIds": ["95c448d3-c720-4981-9fbc-c4acfeb5ed2c"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "channel_members", "last_read_message_id"],
+      "writes": [
+        "s|col|public.channel_members.last_read_message_id",
+        "n|col|public.channel_members.last_read_message_id",
+        "e|col|public.channel_members.last_read_message_id"
+      ],
+      "reads": ["n|tbl|public.channel_members", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "events", "recipient_id"],
+      "writes": [
+        "s|col|public.events.recipient_id",
+        "n|col|public.events.recipient_id",
+        "e|col|public.events.recipient_id"
+      ],
+      "reads": ["n|tbl|public.events", "n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "events", "events_recipient_id_index"],
+      "writes": [
+        "s|idx|public.events_recipient_id_index",
+        "n|idx|public.events_recipient_id_index",
+        "e|idx|public.events_recipient_id_index",
+        "n|rel|public.events_recipient_id_index"
+      ],
+      "reads": ["n|tbl|public.events", "n|sch|public", "n|col|public.events.recipient_id"]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "channel_members"],
+      "writes": [
+        "s|fk|public.channel_members.channel_members_last_read_message_id_messages_id_fkey",
+        "n|fk|public.channel_members.channel_members_last_read_message_id_messages_id_fkey",
+        "e|fk|public.channel_members.channel_members_last_read_message_id_messages_id_fkey",
+        "n|con|public.channel_members.channel_members_last_read_message_id_messages_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.channel_members",
+        "n|sch|public",
+        "n|tbl|public.messages",
+        "n|sch|public",
+        "n|col|public.channel_members.last_read_message_id",
+        "n|col|public.messages.id",
+        "e|uniqueness|public.messages.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "events"],
+      "writes": [
+        "s|fk|public.events.events_recipient_id_users_id_fkey",
+        "n|fk|public.events.events_recipient_id_users_id_fkey",
+        "e|fk|public.events.events_recipient_id_users_id_fkey",
+        "n|con|public.events.events_recipient_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.events.recipient_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_members",
+        "name": "last_read_message_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "events",
+        "name": "recipient_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "events",
+        "name": "events_recipient_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "recipient_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_members",
+        "name": "channel_members_last_read_message_id_messages_id_fkey",
+        "nameExplicit": false,
+        "columns": ["last_read_message_id"],
+        "schemaTo": "public",
+        "tableTo": "messages",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "events",
+        "name": "events_recipient_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["recipient_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    }
+  ]
+}
