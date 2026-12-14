@@ -2,6 +2,11 @@ import { and, eq } from 'drizzle-orm';
 import { ORPCError } from '@orpc/server';
 import { members } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
+import { z } from 'zod';
+
+export const Role = z.enum(['owner', 'admin', 'member']);
+
+export type Role = z.infer<typeof Role>;
 
 export async function requireMember(db: Database, workspaceId: string, userId: string) {
   const [membership] = await db

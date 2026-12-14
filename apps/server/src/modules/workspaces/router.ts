@@ -2,11 +2,10 @@ import { asc, eq } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
-import { members, users, workspaces as table } from '@opencompany/db/schema';
+import { members, workspaces as table } from '@opencompany/db/schema';
 import { authed, human } from '../../orpc/base.ts';
-import { requireMember } from './access.ts';
+import { Role } from './access.ts';
 
-const Role = z.enum(['owner', 'admin', 'member']);
 const Slug = z
   .string()
   .min(2)
@@ -14,13 +13,6 @@ const Slug = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
 const Workspace = z.object({ id: z.uuid(), name: z.string(), slug: z.string(), role: Role });
-const Member = z.object({
-  userId: z.uuid(),
-  kind: z.enum(['human', 'bot']),
-  name: z.string(),
-  email: z.string().nullable(),
-  role: Role,
-});
 
 export const workspaces = {
   create: human
@@ -58,30 +50,4 @@ export const workspaces = {
         .where(eq(members.userId, context.actor.id))
         .orderBy(asc(table.name)),
     ),
-
-  members: authed
-    .meta(
-      openapi({
-        method: 'GET',
-        path: '/workspaces/{workspaceId}/members',
-        summary: 'List members',
-      }),
-    )
-    .input(z.object({ workspaceId: z.uuid() }))
-    .output(z.array(Member))
-    .handler(async ({ input, context }) => {
-      await requireMember(context.db, input.workspaceId, context.actor.id);
-      return context.db
-        .select({
-          userId: users.id,
-          kind: users.kind,
-          name: users.name,
-          email: users.email,
-          role: members.role,
-        })
-        .from(members)
-        .innerJoin(users, eq(users.id, members.userId))
-        .where(eq(members.workspaceId, input.workspaceId))
-        .orderBy(asc(users.name));
-    }),
 };

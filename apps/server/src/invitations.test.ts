@@ -35,7 +35,7 @@ describe('invitations', () => {
     const personId = (await person.rpc.users.me()).id;
 
     expect(await person.rpc.invitations.accept({ token })).toEqual({ workspaceId, role: 'member' });
-    expect(await owner.rpc.workspaces.members({ workspaceId })).toContainEqual(
+    expect(await owner.rpc.members.list({ workspaceId })).toContainEqual(
       expect.objectContaining({ userId: personId, role: 'member' }),
     );
     expect((await owner.rpc.events.list({ workspaceId })).at(-1)).toMatchObject({

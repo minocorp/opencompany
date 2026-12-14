@@ -96,7 +96,7 @@ describe('app', () => {
       const workspace = await mino.rpc.workspaces.create({ name: 'minocorp', slug: 'minocorp' });
       expect(workspace).toMatchObject({ slug: 'minocorp', role: 'owner' });
       expect(await mino.rpc.workspaces.list()).toEqual([workspace]);
-      expect(await mino.rpc.workspaces.members({ workspaceId: workspace.id })).toEqual([
+      expect(await mino.rpc.members.list({ workspaceId: workspace.id })).toEqual([
         expect.objectContaining({ email: 'mino@example.com', role: 'owner' }),
       ]);
     });
@@ -112,11 +112,11 @@ describe('app', () => {
     it('hides workspaces from non-members', async () => {
       const [workspace] = await mino.rpc.workspaces.list();
       const stranger = await t.signUp('stranger@example.com');
-      await expect(
-        stranger.rpc.workspaces.members({ workspaceId: workspace!.id }),
-      ).rejects.toMatchObject({
-        code: 'NOT_FOUND',
-      });
+      await expect(stranger.rpc.members.list({ workspaceId: workspace!.id })).rejects.toMatchObject(
+        {
+          code: 'NOT_FOUND',
+        },
+      );
     });
   });
 
@@ -138,7 +138,7 @@ describe('app', () => {
       const { workspace, bot } = await createBot('Triage');
       expect(bot).toMatchObject({ name: 'Triage', description: 'Triages issues' });
       expect(await mino.rpc.bots.list({ workspaceId: workspace.id })).toEqual([bot]);
-      expect(await mino.rpc.workspaces.members({ workspaceId: workspace.id })).toContainEqual(
+      expect(await mino.rpc.members.list({ workspaceId: workspace.id })).toContainEqual(
         expect.objectContaining({ userId: bot.id, kind: 'bot', email: null, role: 'member' }),
       );
     });
@@ -222,7 +222,11 @@ describe('app', () => {
           'users_me',
           'workspaces_create',
           'workspaces_list',
-          'workspaces_members',
+          'members_list',
+          'members_updateRole',
+          'bots_create',
+          'bots_keys_create',
+          'events_list',
         ]),
       );
 

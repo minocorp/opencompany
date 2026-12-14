@@ -88,18 +88,16 @@ export function createEventLog(db: Database, broker: Broker) {
           pending = false;
           if (closed) break;
 
-          await authorize();
-          for (
-            let page = await read(workspaceId, cursor);
-            page.length > 0;
-            page = await read(workspaceId, cursor)
-          ) {
+          let page: Event[];
+          do {
+            page = await read(workspaceId, cursor);
+            if (page.length === 0) break;
+            await authorize();
             for (const event of page) {
               yield event;
               cursor = event.seq;
             }
-            if (page.length < pageSize) break;
-          }
+          } while (page.length === pageSize);
         }
       } finally {
         stopWatching();
