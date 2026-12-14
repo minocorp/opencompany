@@ -46,6 +46,5 @@ export async function fireDueSchedules(db: Database, now = new Date()) {
         actorId: null,
       })),
     );
-    return [...new Set(due.map(({ botId }) => botId))];
   });
 }

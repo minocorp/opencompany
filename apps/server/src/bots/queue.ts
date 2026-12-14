@@ -12,6 +12,8 @@ export type Enqueued = {
 
 export type Claimed = typeof botDeliveries.$inferSelect;
 
+export const botsChannel = 'opencompany_bots';
+
 const leaseDuration = 60_000;
 const maxAttempts = 5;
 const lifetime = 24 * 3600_000;
@@ -19,10 +21,15 @@ const backoff = [5, 30, 120, 600].map((seconds) => seconds * 1000);
 
 export async function enqueue(db: Database, items: Enqueued[]) {
   if (items.length === 0) return [];
-  return db
+  const created = await db
     .insert(botDeliveries)
     .values(items.map((item) => ({ ...item, priority: item.priority ?? false })))
     .returning({ id: botDeliveries.id, botId: botDeliveries.botId });
+  for (const botId of new Set(created.map(({ botId }) => botId)))
+    await db.execute(
+      sql`select pg_notify(${botsChannel}, ${JSON.stringify({ kind: 'deliveries', botId })})`,
+    );
+  return created;
 }
 
 export async function claim(db: Database, botId: string, holder: string, limit: number) {

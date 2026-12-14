@@ -98,7 +98,6 @@ const Notice = z.discriminatedUnion('kind', [
 
 type Notice = z.infer<typeof Notice>;
 
-const channelName = 'opencompany_bots';
 const sweepInterval = 5_000;
 const runLimitDelay = 15_000;
 const staleCursorAfter = 7 * 24 * 60 * 60 * 1000;
@@ -151,7 +150,7 @@ export function createBotPlatform(options: {
   }
 
   async function notice(payload: Notice) {
-    await channel.notify(channelName, JSON.stringify(payload)).catch((error: unknown) => {
+    await channel.notify(queue.botsChannel, JSON.stringify(payload)).catch((error: unknown) => {
       logger.warn({ err: error }, 'failed to signal bot instances');
     });
   }
@@ -848,7 +847,7 @@ export function createBotPlatform(options: {
     await purgeDelegatedTokens(db);
     await purgeIdempotencyKeys(db);
     await usage.flush();
-    for (const botId of await fireDueSchedules(db)) kick(botId);
+    await fireDueSchedules(db);
     for (const run of await stallRuns(db)) await announceRun(run.id);
     for (const run of await abandonCancelled(db)) await announceRun(run.id);
     const interrupted = await interruptStreams(db);
@@ -876,7 +875,7 @@ export function createBotPlatform(options: {
 
   return {
     async start() {
-      unlisten = await channel.listen(channelName, receive, () => {
+      unlisten = await channel.listen(queue.botsChannel, receive, () => {
         for (const botId of connections.keys()) kick(botId);
       });
       sweepTimer = setInterval(() => void safely(sweep, 'bot sweep failed'), sweepInterval);
@@ -922,10 +921,6 @@ export function createBotPlatform(options: {
 
     async enqueue(items: queue.Enqueued[]) {
       const created = await queue.enqueue(db, items);
-      for (const botId of new Set(created.map(({ botId }) => botId))) {
-        kick(botId);
-        await notice({ kind: 'deliveries', botId });
-      }
       if (created.length > 0) void safely(deliverWebhooks, 'bot webhook failed');
       return created;
     },
