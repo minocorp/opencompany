@@ -1,13 +1,21 @@
-import { and, asc, eq, inArray, isNotNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
-import { channelMembers, channels as table, members, users } from '@opencompany/db/schema';
+import {
+  channelMembers,
+  channels as table,
+  members,
+  mentions,
+  messages,
+  users,
+} from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import type { Emit } from '../../events/log.ts';
 import { authed } from '../../orpc/base.ts';
 import { requireMember } from '../workspaces/access.ts';
 import { isManager, requireActive, requireChannel, requireJoined } from './access.ts';
+import { advanceRead, readStateColumns } from './read-state.ts';
 
 const Channel = z.object({
   id: z.uuid(),
@@ -19,6 +27,10 @@ const Channel = z.object({
   archivedAt: z.date().nullable(),
   createdAt: z.date(),
   joined: z.boolean(),
+  participantIds: z.array(z.uuid()),
+  lastReadMessageId: z.uuid().nullable(),
+  unreadCount: z.number().int(),
+  mentionCount: z.number().int(),
 });
 
 const Name = z
@@ -75,9 +87,9 @@ export const channels = {
             type: 'channel.created',
             data: { channelId: channel.id, kind: channel.kind, name: channel.name },
           },
-          channel.id,
+          { channelId: channel.id },
         );
-        return { ...channel, joined: true };
+        return findChannel(tx, channel.id, context.actor.id);
       });
     }),
 
@@ -123,16 +135,16 @@ export const channels = {
               type: 'channel.created',
               data: { channelId: created.id, kind: 'direct', name: null },
             },
-            created.id,
+            { channelId: created.id },
           );
-          return { ...created, joined: true };
+          return findChannel(tx, created.id, context.actor.id);
         }
 
         const [existing] = await tx
-          .select(columns)
+          .select({ id: table.id })
           .from(table)
           .where(and(eq(table.workspaceId, input.workspaceId), eq(table.directKey, directKey)));
-        return { ...existing!, joined: true };
+        return findChannel(tx, existing!.id, context.actor.id);
       });
     }),
 
@@ -148,13 +160,7 @@ export const channels = {
     .output(z.array(Channel))
     .handler(async ({ input, context }) => {
       await requireMember(context.db, input.workspaceId, context.actor.id);
-      return context.db
-        .select({ ...columns, joined: sql<boolean>`${channelMembers.userId} is not null` })
-        .from(table)
-        .leftJoin(
-          channelMembers,
-          and(eq(channelMembers.channelId, table.id), eq(channelMembers.userId, context.actor.id)),
-        )
+      return selectChannels(context.db, context.actor.id)
         .where(
           and(
             eq(table.workspaceId, input.workspaceId),
@@ -169,12 +175,53 @@ export const channels = {
     .input(ChannelId)
     .output(Channel)
     .handler(async ({ input, context }) => {
-      const access = await requireChannel(context.db, input.channelId, context.actor.id);
-      const [channel] = await context.db
-        .select(columns)
-        .from(table)
-        .where(eq(table.id, input.channelId));
-      return { ...channel!, joined: access.joined };
+      await requireChannel(context.db, input.channelId, context.actor.id);
+      return findChannel(context.db, input.channelId, context.actor.id);
+    }),
+
+  markRead: authed
+    .meta(
+      openapi({
+        method: 'POST',
+        path: '/channels/{channelId}/read',
+        summary: 'Mark a channel as read up to a message',
+      }),
+    )
+    .input(ChannelId.extend({ messageId: z.uuid() }))
+    .handler(async ({ input, context }) => {
+      const channel = await requireChannel(context.db, input.channelId, context.actor.id);
+      if (!channel.joined) throw new ORPCError('FORBIDDEN', { message: 'Join the channel first' });
+      const [message] = await context.db
+        .select({ id: messages.id })
+        .from(messages)
+        .where(and(eq(messages.id, input.messageId), eq(messages.channelId, channel.id)));
+      if (!message) throw new ORPCError('NOT_FOUND', { message: 'Message not found' });
+
+      await context.events.write(context.actor.id, async (tx, emit) => {
+        if (!(await advanceRead(tx, channel.id, context.actor.id, message.id))) return;
+        await tx
+          .update(mentions)
+          .set({ readAt: new Date() })
+          .where(
+            and(
+              eq(mentions.userId, context.actor.id),
+              isNull(mentions.readAt),
+              lte(mentions.messageId, message.id),
+              inArray(
+                mentions.messageId,
+                tx
+                  .select({ id: messages.id })
+                  .from(messages)
+                  .where(and(eq(messages.channelId, channel.id), isNull(messages.threadId))),
+              ),
+            ),
+          );
+        emit(
+          channel.workspaceId,
+          { type: 'channel.read', data: { channelId: channel.id, messageId: message.id } },
+          { channelId: channel.id, recipientId: context.actor.id },
+        );
+      });
     }),
 
   members: authed
@@ -276,7 +323,7 @@ export const channels = {
             type: 'channel.member_left',
             data: { channelId: channel.id, userId: context.actor.id },
           },
-          channel.id,
+          { channelId: channel.id },
         );
       });
     }),
@@ -305,13 +352,33 @@ export const channels = {
         emit(
           channel.workspaceId,
           { type: 'channel.archived', data: { channelId: channel.id } },
-          channel.id,
+          { channelId: channel.id },
         );
       });
     }),
 };
 
 type ChannelRef = { id: string; workspaceId: string };
+
+function selectChannels(db: Database, viewerId: string) {
+  return db
+    .select({
+      ...columns,
+      joined: sql<boolean>`${channelMembers.userId} is not null`,
+      participantIds: sql<string[]>`coalesce(string_to_array(${table.directKey}, ','), '{}')`,
+      ...readStateColumns(viewerId),
+    })
+    .from(table)
+    .leftJoin(
+      channelMembers,
+      and(eq(channelMembers.channelId, table.id), eq(channelMembers.userId, viewerId)),
+    );
+}
+
+async function findChannel(db: Database, channelId: string, viewerId: string) {
+  const [channel] = await selectChannels(db, viewerId).where(eq(table.id, channelId));
+  return channel!;
+}
 
 async function addMembers(tx: Database, channel: ChannelRef, userIds: string[]) {
   const added = await tx
@@ -327,7 +394,7 @@ async function addAndAnnounce(tx: Database, emit: Emit, channel: ChannelRef, use
     emit(
       channel.workspaceId,
       { type: 'channel.member_joined', data: { channelId: channel.id, userId } },
-      channel.id,
+      { channelId: channel.id },
     );
   }
 }

@@ -105,6 +105,7 @@ describe('chat', () => {
       const second = await bob.rpc.channels.openDirect({ workspaceId, userIds: [alice.id] });
       expect(second.id).toBe(first.id);
       expect(first).toMatchObject({ kind: 'direct', name: null });
+      expect(first.participantIds.toSorted()).toEqual([alice.id, bob.id].toSorted());
 
       const group = await alice.rpc.channels.openDirect({
         workspaceId,

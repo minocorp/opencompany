@@ -6,12 +6,14 @@ import { mentions, messages as table } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import { authed } from '../../orpc/base.ts';
 import { isManager, requireActive, requireChannel, requireJoined } from '../channels/access.ts';
+import { advanceRead } from '../channels/read-state.ts';
 import { syncMentions } from './mentions.ts';
 import { Message, messageColumns } from './model.ts';
 
 const Body = z.string().trim().min(1).max(40_000);
 const MessageId = z.object({ messageId: z.uuid() });
 const Limit = z.coerce.number().int().min(1).max(100).default(50);
+const clockSkew = 5 * 60 * 1000;
 
 export const messages = {
   send: authed
@@ -22,23 +24,48 @@ export const messages = {
         summary: 'Send a message',
       }),
     )
-    .input(z.object({ channelId: z.uuid(), body: Body, threadId: z.uuid().optional() }))
+    .input(
+      z.object({
+        id: z.uuidv7().optional(),
+        channelId: z.uuid(),
+        body: Body,
+        threadId: z.uuid().optional(),
+      }),
+    )
     .output(Message)
     .handler(async ({ input, context }) => {
       const channel = await requireChannel(context.db, input.channelId, context.actor.id);
       requireJoined(channel);
       if (input.threadId) await requireThreadRoot(context.db, input.threadId, channel.id);
 
+      const sent = { ...input, authorId: context.actor.id, threadId: input.threadId ?? null };
+      if (input.id) {
+        const existing = await findSent(context.db, input.id, sent);
+        if (existing) return existing;
+        if (Math.abs(timestampOf(input.id) - Date.now()) > clockSkew)
+          throw new ORPCError('BAD_REQUEST', {
+            message: 'Message id is too far from the current time',
+          });
+      }
+
       return context.events.write(context.actor.id, async (tx, emit) => {
         const [created] = await tx
           .insert(table)
           .values({
+            id: input.id,
             channelId: channel.id,
             threadId: input.threadId,
             authorId: context.actor.id,
             body: input.body,
           })
+          .onConflictDoNothing({ target: table.id })
           .returning({ id: table.id });
+        if (!created) {
+          const existing = await findSent(tx, input.id!, sent);
+          if (!existing) throw new ORPCError('CONFLICT', { message: 'Message id is taken' });
+          return existing;
+        }
+        if (!input.threadId) await advanceRead(tx, channel.id, context.actor.id, created.id);
         await syncMentions(
           tx,
           { id: created!.id, authorId: context.actor.id, body: input.body },
@@ -47,7 +74,7 @@ export const messages = {
         emit(
           channel.workspaceId,
           { type: 'message.created', data: { messageId: created!.id } },
-          channel.id,
+          { channelId: channel.id },
         );
         return find(tx, created!.id);
       });
@@ -141,7 +168,7 @@ export const messages = {
         emit(
           channel.workspaceId,
           { type: 'message.updated', data: { messageId: message.id } },
-          channel.id,
+          { channelId: channel.id },
         );
         return find(tx, message.id);
       });
@@ -173,11 +200,34 @@ export const messages = {
         emit(
           channel.workspaceId,
           { type: 'message.deleted', data: { messageId: message.id } },
-          channel.id,
+          { channelId: channel.id },
         );
       });
     }),
 };
+
+async function findSent(
+  db: Database,
+  id: string,
+  sent: { channelId: string; threadId: string | null; authorId: string },
+) {
+  const [existing] = await db
+    .select({ channelId: table.channelId, threadId: table.threadId, authorId: table.authorId })
+    .from(table)
+    .where(eq(table.id, id));
+  if (!existing) return undefined;
+  if (
+    existing.channelId !== sent.channelId ||
+    existing.threadId !== sent.threadId ||
+    existing.authorId !== sent.authorId
+  )
+    throw new ORPCError('CONFLICT', { message: 'Message id is taken' });
+  return find(db, id);
+}
+
+function timestampOf(id: string) {
+  return Number.parseInt(id.replaceAll('-', '').slice(0, 12), 16);
+}
 
 async function find(db: Database, messageId: string) {
   const [message] = await db.select(messageColumns).from(table).where(eq(table.id, messageId));

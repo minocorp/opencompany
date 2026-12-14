@@ -36,6 +36,11 @@ const workspaceEvents = [
   z.object({ type: z.literal('channel.archived'), data: z.object({ channelId: z.uuid() }) }),
   z.object({ type: z.literal('channel.member_joined'), data: ChannelMember }),
   z.object({ type: z.literal('channel.member_left'), data: ChannelMember }),
+  z.object({
+    type: z.literal('channel.read'),
+    data: z.object({ channelId: z.uuid(), messageId: z.uuid() }),
+  }),
+  z.object({ type: z.literal('mention.read'), data: z.object({ messageIds: z.array(z.uuid()) }) }),
 ] as const;
 
 export const EventPayload = z.discriminatedUnion('type', [

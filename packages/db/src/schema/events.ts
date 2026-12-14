@@ -21,8 +21,13 @@ export const events = snakeCase.table(
     type: text().notNull(),
     actorId: uuid().references(() => users.id, { onDelete: 'set null' }),
     channelId: uuid().references(() => channels.id, { onDelete: 'cascade' }),
+    recipientId: uuid().references(() => users.id, { onDelete: 'cascade' }),
     data: jsonb().notNull(),
     createdAt: createdAt(),
   },
-  (table) => [primaryKey({ columns: [table.workspaceId, table.seq] }), index().on(table.actorId)],
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.seq] }),
+    index().on(table.actorId),
+    index().on(table.recipientId),
+  ],
 );

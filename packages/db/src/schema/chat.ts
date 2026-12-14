@@ -52,6 +52,7 @@ export const channelMembers = snakeCase.table(
     userId: uuid()
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    lastReadMessageId: uuid().references((): AnyPgColumn => messages.id, { onDelete: 'set null' }),
     joinedAt: createdAt(),
   },
   (table) => [primaryKey({ columns: [table.channelId, table.userId] }), index().on(table.userId)],

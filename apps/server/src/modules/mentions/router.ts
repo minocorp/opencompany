@@ -57,15 +57,37 @@ export const mentions = {
     .meta(openapi({ method: 'POST', path: '/mentions/read', summary: 'Mark mentions as read' }))
     .input(z.object({ messageIds: z.array(z.uuid()).min(1).max(100) }))
     .handler(async ({ input, context }) => {
-      await context.db
-        .update(table)
-        .set({ readAt: new Date() })
-        .where(
-          and(
-            eq(table.userId, context.actor.id),
-            inArray(table.messageId, input.messageIds),
-            isNull(table.readAt),
-          ),
-        );
+      await context.events.write(context.actor.id, async (tx, emit) => {
+        const read = await tx
+          .update(table)
+          .set({ readAt: new Date() })
+          .where(
+            and(
+              eq(table.userId, context.actor.id),
+              inArray(table.messageId, input.messageIds),
+              isNull(table.readAt),
+            ),
+          )
+          .returning({ messageId: table.messageId });
+        if (read.length === 0) return;
+
+        const located = await tx
+          .select({ messageId: messages.id, workspaceId: channels.workspaceId })
+          .from(messages)
+          .innerJoin(channels, eq(channels.id, messages.channelId))
+          .where(
+            inArray(
+              messages.id,
+              read.map(({ messageId }) => messageId),
+            ),
+          );
+        for (const [workspaceId, rows] of Map.groupBy(located, ({ workspaceId }) => workspaceId)) {
+          emit(
+            workspaceId,
+            { type: 'mention.read', data: { messageIds: rows.map(({ messageId }) => messageId) } },
+            { recipientId: context.actor.id },
+          );
+        }
+      });
     }),
 };
