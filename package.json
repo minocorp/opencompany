@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "prepare": "vp config",
+    "dev": "vp run -r --parallel --log labeled dev",
     "check": "vp check",
     "test": "vp test",
     "build": "vp run -r build",

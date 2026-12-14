@@ -6,6 +6,10 @@
     },
     "packages/ui": {
       "ignoreDependencies": ["@typescript/typescript6"]
+    },
+    "apps/web": {
+      "ignore": ["src/app/route-tree.gen.ts"],
+      "entry": ["steiger.config.ts"]
     }
   }
 }
