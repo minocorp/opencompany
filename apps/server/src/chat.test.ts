@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness } from './testing/harness.ts';
+import { createHarness, nextEvent } from './testing/harness.ts';
 
 describe('chat', () => {
   let t: Awaited<ReturnType<typeof createHarness>>;
@@ -227,7 +227,7 @@ describe('chat', () => {
       const town = await channel('town-hall');
       const stream = await bob.rpc.events.subscribe({ workspaceId, after: await head() });
       await alice.rpc.messages.send({ channelId: town.id, body: 'announcement' });
-      expect((await stream.next()).value).toMatchObject({
+      expect((await nextEvent(stream)).value).toMatchObject({
         type: 'message.created',
         data: { message: { body: 'announcement' } },
       });

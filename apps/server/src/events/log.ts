@@ -2,6 +2,7 @@ import { and, asc, eq, exists, gt, inArray, isNull, or, sql } from 'drizzle-orm'
 import { channelMembers, channels, eventSequences, events, messages } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import { messageColumns, type Message } from '../modules/messages/model.ts';
+import type { Signals } from '../live/live.ts';
 import type { Broker } from './broker.ts';
 import { Event, EventPayload } from './types.ts';
 
@@ -116,10 +117,12 @@ export function createEventLog(db: Database, broker: Broker) {
       after: number | undefined;
       signal: AbortSignal | undefined;
       authorize: () => Promise<void>;
+      signals?: Signals;
     }) {
-      const { workspaceId, viewerId, signal, authorize } = options;
+      const { workspaceId, viewerId, signal, authorize, signals } = options;
       let closed = signal?.aborted ?? false;
       let pending = true;
+      let signalled = signals !== undefined;
       let wake: (() => void) | undefined;
 
       const stopWatching = broker.watch(workspaceId, {
@@ -137,14 +140,23 @@ export function createEventLog(db: Database, broker: Broker) {
         wake?.();
       };
       signal?.addEventListener('abort', abort, { once: true });
+      const stopSignals = signals?.listen(() => {
+        signalled = true;
+        wake?.();
+      });
 
       try {
         let cursor = options.after ?? (await head(workspaceId));
         while (!closed) {
-          if (!pending) await new Promise<void>((resolve) => (wake = resolve));
+          if (!pending && !signalled) await new Promise<void>((resolve) => (wake = resolve));
           wake = undefined;
-          pending = false;
           if (closed) break;
+          if (signalled) {
+            signalled = false;
+            yield* signals!.take();
+          }
+          if (!pending) continue;
+          pending = false;
 
           let page: Event[];
           do {
@@ -158,6 +170,7 @@ export function createEventLog(db: Database, broker: Broker) {
           } while (page.length === pageSize);
         }
       } finally {
+        stopSignals?.();
         stopWatching();
         signal?.removeEventListener('abort', abort);
       }

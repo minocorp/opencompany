@@ -2,6 +2,7 @@ import { openapi } from '@orpc/openapi';
 import { eventIterator } from '@orpc/server';
 import { z } from 'zod';
 import { Event } from '../../events/types.ts';
+import { Signal } from '../../live/live.ts';
 import { authenticated } from '../../orpc/base.ts';
 import { requireMember } from '../workspaces/access.ts';
 
@@ -35,20 +36,28 @@ export const events = {
         method: 'GET',
         path: '/workspaces/{workspaceId}/events/stream',
         summary: 'Stream events as they happen',
+        description:
+          'Also streams `presence` (who is online, sent first and on every change) and `typing` signals. They carry no `seq` and are not replayed.',
       }),
     )
     .input(z.object({ workspaceId: z.uuid(), after: Cursor.optional() }))
-    .output(eventIterator(Event))
+    .output(eventIterator(z.union([Event, Signal])))
     .handler(async function* ({ input, context, signal }) {
       const authorize = () =>
         requireMember(context.db, input.workspaceId, context.actor.id).then(() => {});
       await authorize();
-      yield* context.events.follow({
-        workspaceId: input.workspaceId,
-        viewerId: context.actor.id,
-        after: input.after,
-        signal,
-        authorize,
-      });
+      const connection = await context.live.connect(input.workspaceId, context.actor.id);
+      try {
+        yield* context.events.follow({
+          workspaceId: input.workspaceId,
+          viewerId: context.actor.id,
+          after: input.after,
+          signal,
+          authorize,
+          signals: connection.signals,
+        });
+      } finally {
+        await connection.close();
+      }
     }),
 };

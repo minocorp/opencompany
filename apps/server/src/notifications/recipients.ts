@@ -24,11 +24,12 @@ export async function recipientsOf(db: Database, messageId: string): Promise<Del
   const message = await findSent(db, messageId);
   if (!message?.authorId || message.deletedAt) return null;
 
-  const candidates = new Set([
-    ...(await mentioned(db, message.id)),
+  const followers = new Set([
     ...(message.kind === 'direct' ? await channelAudience(db, message.channelId) : []),
     ...(message.threadId ? await threadParticipants(db, message.threadId) : []),
   ]);
+  for (const userId of await mutedIn(db, message.channelId)) followers.delete(userId);
+  const candidates = new Set([...(await mentioned(db, message.id)), ...followers]);
   candidates.delete(message.authorId);
   const userIds = await visibleTo(db, message, [...candidates]);
   if (userIds.length === 0) return null;
@@ -72,6 +73,14 @@ async function channelAudience(db: Database, channelId: string) {
     .select({ userId: channelMembers.userId })
     .from(channelMembers)
     .where(eq(channelMembers.channelId, channelId));
+  return rows.map(({ userId }) => userId);
+}
+
+async function mutedIn(db: Database, channelId: string) {
+  const rows = await db
+    .select({ userId: channelMembers.userId })
+    .from(channelMembers)
+    .where(and(eq(channelMembers.channelId, channelId), eq(channelMembers.muted, true)));
   return rows.map(({ userId }) => userId);
 }
 

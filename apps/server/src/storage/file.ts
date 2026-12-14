@@ -3,6 +3,7 @@ export type StoredFile = { id: string; name: string; contentType: string; size: 
 export type Storage = {
   put(file: StoredFile, content: Blob): Promise<void>;
   serve(file: StoredFile): Promise<Response>;
+  delete(id: string): Promise<void>;
 };
 
 const inlineTypes =

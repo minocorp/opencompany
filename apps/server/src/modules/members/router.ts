@@ -12,6 +12,7 @@ import {
 import type { Database } from '@opencompany/db';
 import type { Emit } from '../../events/log.ts';
 import { authenticated, human } from '../../orpc/base.ts';
+import { Profile, profileColumns, withProfile } from '../users/profile.ts';
 import { requireMember, Role } from '../workspaces/access.ts';
 
 const rank = { member: 1, admin: 2, owner: 3 } satisfies Record<Role, number>;
@@ -22,6 +23,7 @@ const Member = z.object({
   name: z.string(),
   email: z.string().nullable(),
   role: Role,
+  ...Profile.shape,
 });
 
 const Target = z.object({ workspaceId: z.uuid(), userId: z.uuid() });
@@ -41,18 +43,21 @@ export const members = {
     .output(z.array(Member))
     .handler(async ({ input, context }) => {
       await requireMember(context.db, input.workspaceId, context.actor.id);
-      return context.db
+      const rows = await context.db
         .select({
           userId: users.id,
           kind: users.kind,
           name: users.name,
           email: users.email,
           role: table.role,
+          ...profileColumns,
         })
         .from(table)
         .innerJoin(users, eq(users.id, table.userId))
         .where(eq(table.workspaceId, input.workspaceId))
         .orderBy(asc(users.name));
+      const now = new Date();
+      return rows.map((row) => withProfile(row, now));
     }),
 
   updateRole: authenticated

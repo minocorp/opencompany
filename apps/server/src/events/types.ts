@@ -25,6 +25,7 @@ const workspaceEvents = [
     data: z.object({ userId: z.uuid(), from: Role, to: Role }),
   }),
   z.object({ type: z.literal('member.removed'), data: z.object({ userId: z.uuid() }) }),
+  z.object({ type: z.literal('member.updated'), data: z.object({ userId: z.uuid() }) }),
   z.object({
     type: z.literal('channel.created'),
     data: z.object({
@@ -34,6 +35,7 @@ const workspaceEvents = [
     }),
   }),
   z.object({ type: z.literal('channel.archived'), data: z.object({ channelId: z.uuid() }) }),
+  z.object({ type: z.literal('channel.updated'), data: z.object({ channelId: z.uuid() }) }),
   z.object({ type: z.literal('channel.member_joined'), data: ChannelMember }),
   z.object({ type: z.literal('channel.member_left'), data: ChannelMember }),
   z.object({

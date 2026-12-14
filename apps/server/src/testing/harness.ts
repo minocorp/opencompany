@@ -13,9 +13,11 @@ import { createApp } from '../app.ts';
 import { createBroker } from '../events/broker.ts';
 import { createEventLog } from '../events/log.ts';
 import { createLifecycle } from '../lifecycle.ts';
+import { createLive } from '../live/live.ts';
 import { createPush } from '../notifications/push.ts';
 import type { ApiClient } from '../orpc/router.ts';
 import { diskStorage } from '../storage/disk.ts';
+import { createJanitor } from '../storage/janitor.ts';
 
 export const origin = 'http://localhost';
 
@@ -53,14 +55,18 @@ export async function createHarness() {
     const logger = pino({ level: process.env.TEST_LOG_LEVEL ?? 'silent' });
     const broker = createBroker(db, channel, logger);
     await broker.start();
+    const live = createLive(db, channel, logger);
+    await live.start();
 
     const lifecycle = createLifecycle();
     lifecycle.onShutdown(() => broker.stop());
+    lifecycle.onShutdown(() => live.stop());
 
     const services = {
       db,
       events: createEventLog(db, broker),
       logger,
+      live,
       secureCookies: false,
       storage,
       push: createPush(db, logger, { subject: 'mailto:push@localhost', send }),
@@ -98,8 +104,17 @@ export async function createHarness() {
       return mcp;
     }
 
-    return { lifecycle, fetch, client, signUp, connectMcp };
+    return { lifecycle, live, fetch, client, signUp, connectMcp };
   }
 
-  return { db, pushed, startInstance, ...(await startInstance()) };
+  const janitor = createJanitor(db, storage, pino({ level: 'silent' }));
+
+  return { db, pushed, janitor, startInstance, ...(await startInstance()) };
+}
+
+export async function nextEvent<Item extends object>(stream: AsyncIterator<Item>) {
+  for (;;) {
+    const result = await stream.next();
+    if (result.done || 'seq' in result.value) return result;
+  }
 }
