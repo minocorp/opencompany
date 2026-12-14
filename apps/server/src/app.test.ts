@@ -143,7 +143,9 @@ describe('app', () => {
     it('joins the workspace as a member', async () => {
       const { workspace, bot } = await createBot('Triage');
       expect(bot).toMatchObject({ name: 'Triage', description: 'Triages issues' });
-      expect(await mino.rpc.bots.list({ workspaceId: workspace.id })).toEqual([bot]);
+      expect(await mino.rpc.bots.list({ workspaceId: workspace.id })).toEqual([
+        { ...bot, blocked: false, home: null },
+      ]);
       expect(await mino.rpc.members.list({ workspaceId: workspace.id })).toContainEqual(
         expect.objectContaining({ userId: bot.id, kind: 'bot', email: null, role: 'member' }),
       );

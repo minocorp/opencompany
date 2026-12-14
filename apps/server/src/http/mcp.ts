@@ -2,8 +2,8 @@ import type { Handler } from 'hono';
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
 import { getAsyncIteratorObjectSchemasDetails } from '@orpc/contract';
 import { McpRegistrar } from '@orpc/mcp';
-import { z } from 'zod';
-import { Actor, identify } from '../auth/actor.ts';
+import { identify, type Actor, type MemberActor } from '../auth/actor.ts';
+import { registerBotTools } from '../modules/tools/mcp.ts';
 import { router } from '../orpc/router.ts';
 import type { Services } from '../services.ts';
 
@@ -18,8 +18,10 @@ export function mcp(services: Services): Handler {
 
   const handler = createMcpHandler(async ({ authInfo }) => {
     const server = new McpServer({ name: 'opencompany', version: '0.0.0' });
-    const actor = Actor.extend({ sessionId: z.uuid().nullable() }).parse(authInfo?.extra?.actor);
+    const actor = authInfo?.extra?.actor as Actor;
     await registrar.register(server, { context: { ...services, actor } });
+    if (actor.kind === 'human')
+      await registerBotTools(server, { ...services, actor: actor as MemberActor });
     return server;
   });
 

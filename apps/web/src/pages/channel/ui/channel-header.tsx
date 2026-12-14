@@ -1,4 +1,5 @@
 import { EllipsisIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Button } from '@opencompany/ui/components/button';
 import {
   DropdownMenu,
@@ -18,11 +19,13 @@ export function ChannelHeader({
   label,
   workspace,
   viewerId,
+  tabs,
 }: {
   channel: Channel;
   label: string;
   workspace: Workspace;
   viewerId: string;
+  tabs?: ReactNode;
 }) {
   const { actions, dialogs } = useChannelActions(channel, workspace, viewerId);
 
@@ -32,6 +35,7 @@ export function ChannelHeader({
       icon={<ChannelIcon channel={channel} className="size-4 shrink-0 text-muted-foreground" />}
       description={channel.topic}
     >
+      {tabs}
       {channel.joined && !channel.archivedAt && (
         <StartCallButton workspaceId={workspace.id} channelId={channel.id} />
       )}

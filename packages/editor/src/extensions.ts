@@ -10,6 +10,7 @@ import { TaskItem, TaskList } from '@tiptap/extension-list';
 import Mention, { type MentionOptions } from '@tiptap/extension-mention';
 import { TableKit } from '@tiptap/extension-table';
 import StarterKit from '@tiptap/starter-kit';
+import { suggestionExtensions } from './suggestions.ts';
 
 export const contentField = 'default';
 
@@ -123,5 +124,6 @@ export function documentExtensions(options: ExtensionOptions = {}): AnyExtension
     views.issueReference
       ? reference.extend({ addNodeView: () => views.issueReference! })
       : reference,
+    ...suggestionExtensions(),
   ];
 }

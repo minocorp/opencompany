@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { callLinksQuery, callLinkUrl, callQuery } from '@/entities/call';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
@@ -9,7 +9,17 @@ import { useCallTitle } from '../model/call-title.ts';
 import { CallStage } from './call-stage.tsx';
 import { IncomingCall } from './incoming-call.tsx';
 
-export function CallHost({ workspace, viewer }: { workspace: Workspace; viewer: Viewer }) {
+type Tools = (call: { id: string; workspaceId: string }) => ReactNode;
+
+export function CallHost({
+  workspace,
+  viewer,
+  tools,
+}: {
+  workspace: Workspace;
+  viewer: Viewer;
+  tools?: Tools;
+}) {
   const session = useCallSession();
   return (
     <>
@@ -18,6 +28,7 @@ export function CallHost({ workspace, viewer }: { workspace: Workspace; viewer: 
           callId={session.callId}
           workspace={workspace}
           viewer={viewer}
+          tools={tools}
           onMinimize={() => session.setExpanded(false)}
         />
       )}
@@ -30,11 +41,13 @@ function ExpandedCall({
   callId,
   workspace,
   viewer,
+  tools,
   onMinimize,
 }: {
   callId: string;
   workspace: Workspace;
   viewer: Viewer;
+  tools: Tools | undefined;
   onMinimize: () => void;
 }) {
   const { data: call } = useQuery(callQuery(callId));
@@ -58,7 +71,8 @@ function ExpandedCall({
       <CallStage
         callId={callId}
         title={title}
-        canAdmit
+        member
+        tools={tools?.({ id: callId, workspaceId: workspace.id })}
         onMinimize={onMinimize}
         onCopyLink={
           link ? () => void copyText(callLinkUrl(link.code), 'Invite link copied') : undefined

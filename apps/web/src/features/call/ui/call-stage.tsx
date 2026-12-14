@@ -1,16 +1,37 @@
 import { useTracks } from '@livekit/components-react';
 import { useQuery } from '@tanstack/react-query';
 import { Track } from 'livekit-client';
-import { LinkIcon, MessageSquareIcon, Minimize2Icon } from 'lucide-react';
+import {
+  CaptionsIcon,
+  EarIcon,
+  EyeIcon,
+  FileTextIcon,
+  LinkIcon,
+  MessageSquareIcon,
+  Minimize2Icon,
+} from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Button } from '@opencompany/ui/components/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { cn } from '@opencompany/ui/lib/utils';
 import { callQuery, type CallParticipant } from '@/entities/call';
+import { useBotPrivacy } from '../model/bot-privacy.ts';
+import { Captions } from './captions.tsx';
 import { CallChat } from './call-chat.tsx';
 import { CallControls } from './call-controls.tsx';
+import { InviteBotButton } from './invite-bot-button.tsx';
 import { JoinRequests } from './join-requests.tsx';
 import { ParticipantTile } from './participant-tile.tsx';
+
+function Notice({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <span className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs text-amber-700 dark:text-amber-300 [&_svg]:size-3">
+      {icon}
+      {children}
+    </span>
+  );
+}
 
 function gridColumns(count: number) {
   if (count <= 1) return 'grid-cols-1';
@@ -22,13 +43,15 @@ function gridColumns(count: number) {
 export function CallStage({
   callId,
   title,
-  canAdmit,
+  member,
+  tools,
   onMinimize,
   onCopyLink,
 }: {
   callId: string;
   title: string;
-  canAdmit: boolean;
+  member: boolean;
+  tools?: ReactNode;
   onMinimize?: (() => void) | undefined;
   onCopyLink?: (() => void) | undefined;
 }) {
@@ -37,6 +60,9 @@ export function CallStage({
     (call?.participants ?? []).map((person) => [person.userId, person]),
   );
   const [chatOpen, setChatOpen] = useState(false);
+  const [captionsOn, setCaptionsOn] = useState(false);
+  const privacy = useBotPrivacy(call);
+  const seats = new Map(call?.bots.map((seat) => [seat.botId, seat]) ?? []);
   const tracks = useTracks(
     [
       { source: Track.Source.Camera, withPlaceholder: true },
@@ -48,6 +74,11 @@ export function CallStage({
   const cameras = tracks.filter(({ source }) => source === Track.Source.Camera);
   const featured = screens[0];
   const personOf = (identity: string) => people.get(identity);
+  const tileProps = (identity: string) => ({
+    person: personOf(identity),
+    seat: seats.get(identity),
+    callId,
+  });
 
   return (
     <section
@@ -57,9 +88,50 @@ export function CallStage({
       <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
         <span className="size-2 rounded-full bg-emerald-500" aria-hidden />
         <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{title}</h2>
+        {privacy.botsListening && <Notice icon={<EarIcon />}>Bots can hear the call</Notice>}
+        {call?.transcribing && <Notice icon={<FileTextIcon />}>Transcribing</Notice>}
+        {privacy.botsPresent && (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  size="sm"
+                  variant={privacy.showing ? 'secondary' : 'ghost'}
+                  aria-pressed={privacy.showing}
+                  className="h-7 gap-1 text-xs"
+                  onClick={() => privacy.setShowing(!privacy.showing)}
+                />
+              }
+            >
+              <EyeIcon />
+              {privacy.showing ? 'Bots see your video' : 'Show bots your video'}
+            </TooltipTrigger>
+            <TooltipContent>Bots only see your camera and screen while this is on</TooltipContent>
+          </Tooltip>
+        )}
         <span className="text-xs text-muted-foreground tabular-nums">
           {cameras.length} {cameras.length === 1 ? 'person' : 'people'}
         </span>
+        {member && call && <InviteBotButton call={call} />}
+        {tools}
+        {privacy.botsPresent && (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  size="icon-sm"
+                  variant={captionsOn ? 'secondary' : 'ghost'}
+                  aria-label="Captions"
+                  aria-pressed={captionsOn}
+                  onClick={() => setCaptionsOn((on) => !on)}
+                />
+              }
+            >
+              <CaptionsIcon />
+            </TooltipTrigger>
+            <TooltipContent>Captions from bots in the call</TooltipContent>
+          </Tooltip>
+        )}
         {onCopyLink && (
           <Tooltip>
             <TooltipTrigger
@@ -120,7 +192,7 @@ export function CallStage({
                   <ParticipantTile
                     key={trackRef.participant.identity}
                     trackRef={trackRef}
-                    person={personOf(trackRef.participant.identity)}
+                    {...tileProps(trackRef.participant.identity)}
                     className="aspect-video w-48 shrink-0 lg:w-full"
                   />
                 ))}
@@ -134,12 +206,13 @@ export function CallStage({
                 <ParticipantTile
                   key={trackRef.participant.identity}
                   trackRef={trackRef}
-                  person={personOf(trackRef.participant.identity)}
+                  {...tileProps(trackRef.participant.identity)}
                 />
               ))}
             </div>
           )}
-          {canAdmit && call?.linkId && (
+          {captionsOn && <Captions people={people} />}
+          {member && call?.linkId && (
             <div className="absolute top-5 right-5 w-80 max-w-[calc(100%-2.5rem)]">
               <JoinRequests callId={callId} />
             </div>

@@ -14,6 +14,7 @@ type TextFieldProps = {
   type?: 'text' | 'email' | 'password';
   autoComplete?: string;
   placeholder?: string;
+  inputMode?: 'text' | 'numeric';
   multiline?: boolean;
 };
 

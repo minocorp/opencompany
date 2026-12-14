@@ -24,6 +24,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@opencompany/ui/components/dropdown-menu';
+import { Spinner } from '@opencompany/ui/components/spinner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { cn } from '@opencompany/ui/lib/utils';
 import {
@@ -43,6 +44,7 @@ import {
   type Message,
 } from '@/entities/message';
 import { CallCard } from '@/features/call';
+import { AppFrame, BotUi, isRenderable } from '@/features/bot-ui';
 import { useMessageRenderers } from '@/features/rich-text';
 import { errorMessage, orpc } from '@/shared/api';
 import { useShiftHeld } from '@/shared/lib';
@@ -261,12 +263,12 @@ export function MessageRow({
           compact={compact && !editing}
           state={delivery}
           preface={
-            message.invocation ? (
+            message.toolUse?.tool && message.toolUse.userId ? (
               <>
                 <span className="font-medium text-foreground/80">
-                  {nameOf(message.invocation.userId)}
+                  {nameOf(message.toolUse.userId)}
                 </span>{' '}
-                used <span className="font-mono">/{message.invocation.name}</span>
+                used <span className="font-mono">/{message.toolUse.tool}</span>
               </>
             ) : (
               message.alsoInChannel &&
@@ -353,8 +355,35 @@ export function MessageRow({
                     members={context.members}
                     direct={context.direct}
                   />
+                ) : message.ui && message.authorId && isRenderable(message.ui) ? (
+                  <BotUi
+                    ui={message.ui}
+                    botId={message.authorId}
+                    workspaceId={context.workspaceId}
+                    source={{ messageId: message.id }}
+                    markdown={(text) => <MessageBody body={text} {...renderers} />}
+                  />
                 ) : (
                   message.body && <MessageBody body={message.body} {...renderers} />
+                )}
+                {message.app && message.authorId && (
+                  <AppFrame
+                    botId={message.authorId}
+                    resourceUri={message.app.resourceUri}
+                    source={{ messageId: message.id }}
+                    toolInput={message.app.toolInput}
+                    toolResult={message.app.toolResult}
+                    title={`App from ${context.members.get(message.authorId)?.name ?? 'a bot'}`}
+                  />
+                )}
+                {message.streaming && (
+                  <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Spinner className="size-3" />
+                    Writing…
+                  </span>
+                )}
+                {message.interrupted && (
+                  <span className="text-xs text-muted-foreground">Stopped before finishing</span>
                 )}
                 <MessageAttachments attachments={message.attachments} />
               </>

@@ -2,10 +2,12 @@ import { and, asc, eq } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
-import { commandInvocations, ephemeralMessages as table } from '@opencompany/db/schema';
+import { Ui } from '@opencompany/protocol/catalog';
+import { ephemeralMessages as table } from '@opencompany/db/schema';
 import { authenticated } from '../../orpc/base.ts';
 import { requireChannel, requireJoined } from '../channels/access.ts';
 import { requireThreadRoot } from '../messages/access.ts';
+import { checkUi, requireOwnCall } from '../messages/bot-content.ts';
 import { Ephemeral, ephemeralColumns } from './model.ts';
 
 export const ephemerals = {
@@ -16,7 +18,7 @@ export const ephemerals = {
         path: '/channels/{channelId}/ephemerals',
         summary: 'Send a message only one person sees',
         description:
-          'Bots use it for command help, errors and confirmations. The person can dismiss it.',
+          'Bots use it for help, errors, confirmations and private forms. The person can dismiss it; it is gone after a day.',
       }),
     )
     .input(
@@ -25,7 +27,8 @@ export const ephemerals = {
         threadId: z.uuid().optional(),
         recipientId: z.uuid(),
         body: z.string().trim().min(1).max(40_000),
-        invocationId: z.uuid().optional(),
+        ui: Ui.optional(),
+        callId: z.uuid().optional(),
       }),
     )
     .output(Ephemeral)
@@ -36,34 +39,16 @@ export const ephemerals = {
       requireJoined(channel);
       await requireChannel(context.db, channel.id, input.recipientId);
       if (input.threadId) await requireThreadRoot(context.db, input.threadId, channel.id);
-      if (input.invocationId)
-        await requireOwnInvocation(context.db, input.invocationId, context.actor.id, channel.id);
-
-      return context.events.write(context.actor.id, async (tx, emit) => {
-        const [created] = await tx
-          .insert(table)
-          .values({
-            channelId: channel.id,
-            threadId: input.threadId ?? null,
-            recipientId: input.recipientId,
-            authorId: context.actor.id,
-            invocationId: input.invocationId ?? null,
-            body: input.body,
-          })
-          .returning({ id: table.id });
-        const [ephemeral] = await tx
-          .select(ephemeralColumns)
-          .from(table)
-          .where(eq(table.id, created!.id));
-        emit(
-          channel.workspaceId,
-          {
-            type: 'ephemeral.created',
-            data: { ephemeralId: ephemeral!.id, channelId: channel.id },
-          },
-          { recipientId: input.recipientId },
-        );
-        return ephemeral!;
+      if (input.callId) await requireOwnCall(context.db, context.actor, input.callId, channel.id);
+      const ui = input.ui ? await checkUi(context.db, context.actor, input.ui) : null;
+      return sendEphemeral(context, {
+        workspaceId: channel.workspaceId,
+        channelId: channel.id,
+        threadId: input.threadId ?? null,
+        recipientId: input.recipientId,
+        body: input.body,
+        ui,
+        callId: input.callId ?? null,
       });
     }),
 
@@ -116,16 +101,45 @@ export const ephemerals = {
     }),
 };
 
-export async function requireOwnInvocation(
-  db: Parameters<typeof requireChannel>[0],
-  invocationId: string,
-  botId: string,
-  channelId?: string,
+type Context = Parameters<Parameters<typeof authenticated.handler>[0]>[0]['context'];
+
+export async function sendEphemeral(
+  context: Pick<Context, 'events'>,
+  ephemeral: {
+    workspaceId: string;
+    channelId: string;
+    threadId: string | null;
+    recipientId: string;
+    authorId?: string;
+    body: string;
+    ui: z.core.util.JSONType | null;
+    callId: string | null;
+  },
+  actorId?: string,
 ) {
-  const [invocation] = await db
-    .select({ channelId: commandInvocations.channelId })
-    .from(commandInvocations)
-    .where(and(eq(commandInvocations.id, invocationId), eq(commandInvocations.botId, botId)));
-  if (!invocation || (channelId && invocation.channelId !== channelId))
-    throw new ORPCError('BAD_REQUEST', { message: 'Reply to a command sent to you' });
+  const authorId = ephemeral.authorId ?? actorId!;
+  return context.events.write(authorId, async (tx, emit) => {
+    const [created] = await tx
+      .insert(table)
+      .values({
+        channelId: ephemeral.channelId,
+        threadId: ephemeral.threadId,
+        recipientId: ephemeral.recipientId,
+        authorId,
+        callId: ephemeral.callId,
+        body: ephemeral.body,
+        ui: ephemeral.ui as Record<string, z.core.util.JSONType> | null,
+      })
+      .returning({ id: table.id });
+    const [stored] = await tx.select(ephemeralColumns).from(table).where(eq(table.id, created!.id));
+    emit(
+      ephemeral.workspaceId,
+      {
+        type: 'ephemeral.created',
+        data: { ephemeralId: stored!.id, channelId: ephemeral.channelId },
+      },
+      { recipientId: ephemeral.recipientId },
+    );
+    return stored!;
+  });
 }

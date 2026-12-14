@@ -17,6 +17,7 @@ function ConfirmDialog({
   description,
   confirm,
   onConfirm,
+  tone = 'destructive',
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -24,6 +25,7 @@ function ConfirmDialog({
   description: ReactNode;
   confirm: ReactNode;
   onConfirm: () => void;
+  tone?: 'destructive' | 'default';
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -35,10 +37,10 @@ function ConfirmDialog({
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            variant="destructive"
+            variant={tone}
             onClick={() => {
-              onOpenChange(false);
               onConfirm();
+              onOpenChange(false);
             }}
           >
             {confirm}

@@ -197,7 +197,7 @@ export const issues = {
       });
       if (issue.assigneeId) {
         void context.push.notifyAssignment(issue.id, context.actor.id);
-        void context.botEvents.assignment(issue.id, context.actor.id);
+        void context.announce.assignment(issue.id, context.actor.id);
         void context.inbox.assignment(issue.id, context.actor.id);
       }
       return issue;
@@ -371,18 +371,19 @@ export const issues = {
             .set({ ...values, updatedAt: new Date() })
             .where(eq(table.id, issueId));
         const after = (await findIssue(tx, issueId))!;
-        await recordChanges(tx, context.actor.id, before, after);
+        const changes = await recordChanges(tx, context.actor.id, before, after);
         await touchCycles(tx, [before.cycleId, after.cycleId]);
         if (changed.length > 0)
           emit(current.workspaceId, {
             type: 'issue.updated',
-            data: { issueId, identifier: current.identifier, fields: changed },
+            data: { issueId, identifier: current.identifier, fields: changed, changes },
           });
         return after;
       });
+      if (fields.assigneeId !== undefined && fields.assigneeId !== current.assigneeId)
+        void context.announce.assignment(issueId, context.actor.id, current.assigneeId);
       if (fields.assigneeId && fields.assigneeId !== current.assigneeId) {
         void context.push.notifyAssignment(issueId, context.actor.id);
-        void context.botEvents.assignment(issueId, context.actor.id);
         void context.inbox.assignment(issueId, context.actor.id);
       }
       return issue;

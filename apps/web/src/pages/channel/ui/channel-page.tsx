@@ -12,6 +12,8 @@ import { errorMessage, orpc } from '@/shared/api';
 import { Conversation } from '@/widgets/conversation';
 import { ChannelHeader } from './channel-header.tsx';
 import { useDocumentTitle } from '@/shared/lib';
+import { BotHome, BotStarterNotice, useBotHome } from '@/features/bot-ui';
+import { HomeTabs } from './home-tabs.tsx';
 
 export function ChannelPage({
   workspace,
@@ -19,17 +21,26 @@ export function ChannelPage({
   channelId,
   threadId,
   messageId,
+  tab,
 }: {
   workspace: Workspace;
   viewer: Viewer;
   channelId: string;
   threadId: string | undefined;
   messageId: string | undefined;
+  tab: 'home' | undefined;
 }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const members = useMembers(workspace.id);
   const channel = useQuery(channelQuery(channelId));
+  const others =
+    channel.data?.kind === 'direct'
+      ? channel.data.participantIds.filter((userId) => userId !== viewer.id)
+      : [];
+  const botId =
+    others.length === 1 && members.byId.get(others[0]!)?.kind === 'bot' ? others[0]! : null;
+  const home = useBotHome(workspace.id, botId);
   useDocumentTitle(
     channel.data &&
       channelPlace(
@@ -89,6 +100,26 @@ export function ChannelPage({
   const nameOf = (userId: string) => members.byId.get(userId)?.name ?? 'Unknown';
   const label = channelLabel(current, viewer.id, nameOf);
   const direct = current.kind === 'direct';
+  const tabs = botId && home && <HomeTabs workspace={workspace} channelId={channelId} tab={tab} />;
+  const header = (
+    <ChannelHeader
+      channel={current}
+      label={label}
+      workspace={workspace}
+      viewerId={viewer.id}
+      tabs={tabs}
+    />
+  );
+
+  if (botId && home && tab === 'home')
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        {header}
+        <div className="min-h-0 flex-1 overflow-auto">
+          <BotHome botId={botId} resourceUri={home} name={label} />
+        </div>
+      </div>
+    );
 
   return (
     <Conversation
@@ -96,9 +127,7 @@ export function ChannelPage({
       workspace={workspace}
       viewer={viewer}
       channel={current}
-      header={
-        <ChannelHeader channel={current} label={label} workspace={workspace} viewerId={viewer.id} />
-      }
+      header={header}
       intro={
         <div className="px-4 pt-8 pb-4">
           <h2 className="text-xl font-semibold">{direct ? label : `#${label}`}</h2>
@@ -107,6 +136,9 @@ export function ChannelPage({
               ? 'This is the beginning of your conversation.'
               : `This is the very beginning of #${label}.`}
           </p>
+          {direct && current.createdBy && members.byId.get(current.createdBy)?.kind === 'bot' && (
+            <BotStarterNotice workspaceId={workspace.id} botId={current.createdBy} />
+          )}
         </div>
       }
       placeholder={direct ? `Message ${label}` : `Message #${label}`}

@@ -9,7 +9,8 @@
   "exports": {
     "./router": {
       "types": "./src/orpc/router.ts"
-    }
+    },
+    "./testing": "./src/testing/harness.ts"
   },
   "scripts": {
     "dev": "node --watch --env-file-if-exists=.env src/main.ts",
@@ -25,10 +26,13 @@
     "@modelcontextprotocol/server": "2.5.0",
     "@opencompany/db": "workspace:*",
     "@opencompany/editor": "workspace:*",
+    "@opencompany/protocol": "workspace:*",
+    "@orpc/client": "2.0.0-beta.55",
     "@orpc/contract": "2.0.0-beta.55",
     "@orpc/mcp": "2.0.0-beta.55",
     "@orpc/openapi": "2.0.0-beta.55",
     "@orpc/server": "2.0.0-beta.55",
+    "croner": "11.1.0",
     "drizzle-orm": "catalog:",
     "fractional-indexing": "4.0.0",
     "hono": "5.0.2",
@@ -46,7 +50,6 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
     "@modelcontextprotocol/client": "2.5.0",
-    "@orpc/client": "2.0.0-beta.55",
     "@types/node": "catalog:",
     "@types/nodemailer": "8.0.2",
     "@types/web-push": "3.6.4",

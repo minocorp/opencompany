@@ -45,6 +45,30 @@ export function storeMessage(queryClient: QueryClient, message: Message) {
   }
 }
 
+export type StreamedMessage = {
+  messageId: string;
+  channelId: string;
+  threadId: string | null;
+  body: string;
+  ui: unknown;
+  streaming: boolean;
+};
+
+export function applyStream(queryClient: QueryClient, stream: StreamedMessage) {
+  const patch = (item: Message): Message =>
+    item.id === stream.messageId
+      ? { ...item, body: stream.body, ui: stream.ui as Message['ui'], streaming: stream.streaming }
+      : item;
+  const patchPages = (pages: Pages | undefined) =>
+    pages && { ...pages, pages: pages.pages.map((page) => page.map(patch)) };
+  queryClient.setQueryData(
+    messageQuery(stream.messageId).queryKey,
+    (message) => message && patch(message),
+  );
+  if (stream.threadId) queryClient.setQueryData(repliesQuery(stream.threadId).queryKey, patchPages);
+  queryClient.setQueryData(messagesQuery(stream.channelId).queryKey, patchPages);
+}
+
 export async function refreshMessage(queryClient: QueryClient, messageId: string) {
   storeMessage(queryClient, await client.messages.get({ messageId }));
 }

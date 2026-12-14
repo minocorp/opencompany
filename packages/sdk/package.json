@@ -1,0 +1,25 @@
+{
+  "name": "@opencompany/sdk",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Build bots for opencompany",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "dependencies": {
+    "@hocuspocus/provider": "4.10.0",
+    "@opencompany/editor": "workspace:*",
+    "@opencompany/protocol": "workspace:*",
+    "@orpc/client": "2.0.0-beta.55",
+    "yjs": "13.6.33"
+  },
+  "devDependencies": {
+    "@opencompany/db": "workspace:*",
+    "@opencompany/server": "workspace:*",
+    "@types/node": "catalog:",
+    "drizzle-orm": "catalog:"
+  }
+}

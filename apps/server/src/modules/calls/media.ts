@@ -11,10 +11,18 @@ export type MediaEvent =
   | { type: 'left'; callId: string; userId: string }
   | { type: 'finished'; callId: string };
 
+export type Permissions = { listening: boolean; muted: boolean };
+
 export type Media = {
   url: string;
   open(callId: string): Promise<void>;
-  token(callId: string, user: { id: string; name: string }): Promise<string>;
+  token(
+    callId: string,
+    user: { id: string; name: string },
+    permissions?: Permissions,
+  ): Promise<string>;
+  permit(callId: string, userId: string, permissions: Permissions): Promise<void>;
+  remove(callId: string, userId: string): Promise<void>;
   inspect(callIds: string[]): Promise<Map<string, string[]>>;
   close(callId: string): Promise<void>;
   notify(callId: string, topic: string): Promise<void>;
@@ -24,6 +32,23 @@ export type Media = {
 export type MediaConfig = { url: string; apiKey: string; apiSecret: string };
 
 const roomSettings = { emptyTimeout: 30, departureTimeout: 30, maxParticipants: 100 };
+
+const publishedSources = [
+  TrackSource.MICROPHONE,
+  TrackSource.CAMERA,
+  TrackSource.SCREEN_SHARE,
+  TrackSource.SCREEN_SHARE_AUDIO,
+];
+
+const grantOf = ({ listening, muted }: Permissions = { listening: true, muted: false }) => ({
+  canSubscribe: listening,
+  canPublish: !muted,
+  canPublishData: true,
+  canPublishSources: muted ? [] : publishedSources,
+});
+
+const absent = (error: unknown) =>
+  error instanceof Error && /not found|does not exist/i.test(error.message);
 
 export function createMedia({ url, apiKey, apiSecret }: MediaConfig): Media {
   const rooms = new RoomServiceClient(url, apiKey, apiSecret);
@@ -35,26 +60,26 @@ export function createMedia({ url, apiKey, apiSecret }: MediaConfig): Media {
     async open(callId) {
       await rooms.createRoom({ name: callId, ...roomSettings });
     },
-    async token(callId, user) {
+    async token(callId, user, permissions) {
       const token = new AccessToken(apiKey, apiSecret, {
         identity: user.id,
         name: user.name,
         ttl: '10m',
       });
-      token.addGrant({
-        room: callId,
-        roomJoin: true,
-        canSubscribe: true,
-        canPublish: true,
-        canPublishData: true,
-        canPublishSources: [
-          TrackSource.MICROPHONE,
-          TrackSource.CAMERA,
-          TrackSource.SCREEN_SHARE,
-          TrackSource.SCREEN_SHARE_AUDIO,
-        ],
-      });
+      token.addGrant({ room: callId, roomJoin: true, ...grantOf(permissions) });
       return token.toJwt();
+    },
+    async permit(callId, userId, permissions) {
+      await rooms
+        .updateParticipant(callId, userId, { permission: grantOf(permissions) })
+        .catch((error: unknown) => {
+          if (!absent(error)) throw error;
+        });
+    },
+    async remove(callId, userId) {
+      await rooms.removeParticipant(callId, userId).catch((error: unknown) => {
+        if (!absent(error)) throw error;
+      });
     },
     async inspect(callIds) {
       if (callIds.length === 0) return new Map();

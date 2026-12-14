@@ -11,7 +11,10 @@ import { createLive } from './live/live.ts';
 import { createPush, pushSubject } from './notifications/push.ts';
 import { createJanitor } from './storage/janitor.ts';
 import { createStorage } from './storage/storage.ts';
-import { createBotEvents } from './notifications/bot-events.ts';
+import { createAnnouncer } from './bots/announce.ts';
+import { createBotPlatform } from './bots/platform.ts';
+import { createResultHandler } from './modules/tools/results.ts';
+import { createStreamCloser } from './modules/messages/streams.ts';
 import { createInbox } from './notifications/inbox.ts';
 import { createCycleClock } from './modules/cycles/clock.ts';
 import { createCallKeeper } from './modules/calls/keeper.ts';
@@ -32,16 +35,28 @@ const storage = createStorage(config.storage);
 const janitor = createJanitor(database.db, storage, logger);
 const events = createEventLog(database.db, broker);
 const inbox = createInbox(database.db, events, logger);
+const bots = createBotPlatform({
+  db: database.db,
+  channel: database.channel,
+  logger,
+  events,
+  broker,
+  live,
+});
+bots.onSettled(createResultHandler(database.db, events, logger));
+await bots.start();
+const announce = createAnnouncer(database.db, bots, logger);
 const collaboration = createCollaboration(
   database.db,
   database.channel,
   logger,
-  inbox.documentMentions,
+  (documentId, userIds, editorId) => {
+    void inbox.documentMentions(documentId, userIds, editorId);
+    void announce.documentMentions(documentId, userIds, editorId);
+  },
 );
 await collaboration.start();
 janitor.start();
-const botEvents = createBotEvents(database.db, logger);
-botEvents.start();
 const cycleClock = createCycleClock(database.db, events, logger);
 cycleClock.start();
 const media = config.media ? createMedia(config.media) : null;
@@ -60,7 +75,8 @@ const services = {
   secureCookies: config.publicUrl.protocol === 'https:',
   storage,
   push: createPush(database.db, logger, { subject: pushSubject(config.publicUrl) }),
-  botEvents,
+  bots,
+  announce,
   inbox,
   publicUrl: config.publicUrl.origin,
   maxUploadBytes: config.maxUploadBytes,
@@ -73,6 +89,7 @@ const services = {
       })
     : null,
 };
+bots.onInterrupted(createStreamCloser(services));
 const { app, injectWebSocket } = createApp(
   services,
   lifecycle,
@@ -88,7 +105,7 @@ injectWebSocket(server);
 lifecycle.onShutdown(() => broker.stop());
 lifecycle.onShutdown(() => live.stop());
 lifecycle.onShutdown(() => janitor.stop());
-lifecycle.onShutdown(() => botEvents.stop());
+lifecycle.onShutdown(() => bots.stop());
 lifecycle.onShutdown(() => cycleClock.stop());
 lifecycle.onShutdown(() => callKeeper?.stop());
 lifecycle.onShutdown(() => collaboration.stop());

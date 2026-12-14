@@ -61,5 +61,5 @@ export async function validateApiKey(db: Database, token: string) {
   if (!row) return null;
 
   await db.update(apiKeys).set({ lastUsedAt: new Date() }).where(eq(apiKeys.id, row.id));
-  return row.user;
+  return row;
 }

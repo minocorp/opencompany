@@ -1,8 +1,8 @@
-import { eq } from 'drizzle-orm';
+import { createHmac } from 'node:crypto';
+import { and, eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { botDeliveries } from '@opencompany/db/schema';
+import { auditLogs, botDeliveries } from '@opencompany/db/schema';
 import type { Signal } from './live/live.ts';
-import { signature } from './notifications/bot-events.ts';
 import { createHarness } from './testing/harness.ts';
 
 describe('bots and webhooks', () => {
@@ -21,11 +21,11 @@ describe('bots and webhooks', () => {
     return { ...person, id: (await person.rpc.users.me()).id };
   }
 
-  async function createBot(name: string, eventUrl: string | null = null) {
+  async function createBot(name: string, webhookUrl: string | null = null) {
     const bot = await owner.rpc.bots.create({ workspaceId, name });
     const { token } = await owner.rpc.bots.keys.create({ botId: bot.id, name: 'default' });
-    const details = await owner.rpc.bots.update({ botId: bot.id, eventUrl });
-    return { ...details, rpc: t.client({ authorization: `Bearer ${token}` }) };
+    const details = await owner.rpc.bots.update({ botId: bot.id, webhookUrl });
+    return { ...details, token, rpc: t.client({ authorization: `Bearer ${token}` }) };
   }
 
   async function room(name: string, ...memberIds: string[]) {
@@ -35,10 +35,11 @@ describe('bots and webhooks', () => {
     return channel;
   }
 
-  const deliveredTo = (url: string) =>
+  const deliveredTo = (url: string, type = 'message.created') =>
     t.received
       .filter((request) => request.url === url)
-      .map((request) => JSON.parse(request.body) as Record<string, unknown>);
+      .map((request) => JSON.parse(request.body) as Record<string, any>)
+      .filter((frame) => frame.type === type);
 
   beforeAll(async () => {
     t = await createHarness();
@@ -122,168 +123,248 @@ describe('bots and webhooks', () => {
     });
   });
 
-  describe('events', () => {
-    it('sends signed mentions and direct messages to the event url', async () => {
-      const url = 'https://bots.example.com/scribe';
-      const scribe = await createBot('Scribe', url);
-      expect(scribe.eventSecret).toMatch(/^ocs_/);
-      const channel = await room('docs', alice.id, scribe.id);
-
-      await alice.rpc.messages.send({ channelId: channel.id, body: 'no mention' });
-      const mention = await alice.rpc.messages.send({
-        channelId: channel.id,
-        body: `<@${scribe.id}> summarize`,
+  describe('manifests', () => {
+    it('applies changes that widen nothing right away', async () => {
+      const bot = await createBot('Plain');
+      const submitted = await bot.rpc.bots.manifest.submit({
+        botId: bot.id,
+        manifest: { version: 1, tools: [{ name: 'ping', description: 'Answers pong' }] },
       });
-      const direct = await alice.rpc.channels.openDirect({ workspaceId, userIds: [scribe.id] });
-      await alice.rpc.messages.send({ channelId: direct.id, body: 'hello' });
-      await t.botEvents.idle();
-
-      expect(deliveredTo(url)).toMatchObject([
-        { type: 'message', reason: 'mention', message: { id: mention.id } },
-        { type: 'message', reason: 'direct', message: { body: 'hello' } },
-      ]);
-      const [request] = t.received.filter((request) => request.url === url);
-      const [, timestamp, signed] = /^t=(\d+),v1=(\w+)$/.exec(
-        request!.headers.get('opencompany-signature')!,
-      )!;
-      expect(signed).toBe(signature(scribe.eventSecret!, Number(timestamp), request!.body));
+      expect(submitted).toMatchObject({ status: 'approved', version: 1, escalations: [] });
+      const again = await bot.rpc.bots.manifest.submit({
+        botId: bot.id,
+        manifest: { version: 1, tools: [{ name: 'ping', description: 'Answers pong' }] },
+      });
+      expect(again.id).toBe(submitted.id);
     });
 
-    it('sends assigned issues', async () => {
-      const url = 'https://bots.example.com/triage';
-      const triage = await createBot('Triage', url);
-      const team = await owner.rpc.teams.create({ workspaceId, name: 'Engineering', key: 'ENG' });
-      const issue = await owner.rpc.issues.create({
-        teamId: team.id,
-        title: 'Fix login',
-        assigneeId: triage.id,
+    it('waits for an admin before a bot gets more access', async () => {
+      const bot = await createBot('Planner');
+      const channel = await room('planning', bot.id);
+      const [team] = await owner.rpc.teams.list({ workspaceId });
+      const createIssue = () =>
+        bot.rpc.issues.create({ teamId: team!.id, title: 'Plan the launch' });
+      await expect(createIssue()).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+        data: { scope: 'issues:write' },
       });
-      await t.botEvents.idle();
-      expect(deliveredTo(url)).toMatchObject([
-        { type: 'issue.assigned', actorId: owner.id, issue: { id: issue.id } },
+
+      const submitted = await bot.rpc.bots.manifest.submit({
+        botId: bot.id,
+        manifest: { version: 1, scopes: ['issues:read', 'issues:write'] },
+      });
+      expect(submitted.status).toBe('pending');
+      expect(submitted.escalations).toEqual([
+        { kind: 'scope', scope: 'issues:read' },
+        { kind: 'scope', scope: 'issues:write' },
       ]);
+      await expect(createIssue()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      await expect(
+        alice.rpc.bots.manifest.review({
+          botId: bot.id,
+          manifestId: submitted.id,
+          decision: 'approve',
+        }),
+      ).rejects.toThrow();
+
+      const reviewed = await owner.rpc.bots.manifest.review({
+        botId: bot.id,
+        manifestId: submitted.id,
+        decision: 'approve',
+      });
+      expect(reviewed.manifest).toMatchObject({ id: submitted.id, status: 'approved' });
+      const issue = await createIssue();
+      expect(issue.title).toBe('Plan the launch');
+      const audited = await t.db.select().from(auditLogs).where(eq(auditLogs.botId, bot.id));
+      expect(audited.map(({ action }) => action)).toEqual(
+        expect.arrayContaining([
+          'bots.manifest.submitted',
+          'bots.manifest.approved',
+          'issues.create',
+        ]),
+      );
+      expect(channel.id).toBeTruthy();
     });
 
-    it('retries failed deliveries later', async () => {
-      const url = 'https://bots.example.com/fail';
-      const flaky = await createBot('Flaky', url);
-      const direct = await alice.rpc.channels.openDirect({ workspaceId, userIds: [flaky.id] });
-      await alice.rpc.messages.send({ channelId: direct.id, body: 'ping' });
-      await t.botEvents.idle();
-      expect(deliveredTo(url)).toHaveLength(1);
-      expect(
-        await t.db
-          .select({ attempts: botDeliveries.attempts })
-          .from(botDeliveries)
-          .where(eq(botDeliveries.botId, flaky.id)),
-      ).toEqual([{ attempts: 1 }]);
+    it('rejects tools a person could not fill in', async () => {
+      const bot = await createBot('Broken');
+      await expect(
+        bot.rpc.bots.manifest.submit({
+          botId: bot.id,
+          manifest: {
+            version: 1,
+            tools: [
+              {
+                name: 'deploy',
+                inputSchema: {
+                  type: 'object',
+                  properties: { target: { type: 'object', properties: {} } },
+                },
+              },
+            ],
+          },
+        }),
+      ).rejects.toMatchObject({
+        data: {
+          issues: [
+            expect.objectContaining({
+              message: expect.stringContaining('Slash tools take up to 10'),
+            }),
+          ],
+        },
+      });
+    });
+
+    it('keeps bots away from what only people do', async () => {
+      const bot = await createBot('Sneaky');
+      await expect(bot.rpc.invitations.create({ workspaceId })).rejects.toThrow(
+        'Only people can do this',
+      );
     });
   });
 
-  describe('commands', () => {
-    it('lets bots register commands that channel members can run', async () => {
-      const url = 'https://bots.example.com/deploy';
-      const deployer = await createBot('Deployer', url);
-      await deployer.rpc.bots.setCommands({
-        commands: [
-          {
-            name: 'deploy',
-            description: 'Deploy a service',
-            options: [
-              {
-                name: 'service',
-                type: 'string',
-                required: true,
-                choices: [
-                  { name: 'Web', value: 'web' },
-                  { name: 'API', value: 'api' },
-                ],
+  describe('webhook delivery', () => {
+    it('sends signed mentions to the webhook while the bot is not connected', async () => {
+      const url = 'https://bots.example.com/helper';
+      const helper = await createBot('Helper', url);
+      const channel = await room('general', alice.id, helper.id);
+      await alice.rpc.messages.send({ channelId: channel.id, body: `hey <@${helper.id}>` });
+      await t.announce.idle();
+
+      const request = t.received.find(
+        (entry) => entry.url === url && entry.body.includes('"message.created"'),
+      );
+      expect(request).toBeDefined();
+      const { t: timestamp, v1: signature } = Object.fromEntries(
+        new Headers(request!.headers)
+          .get('opencompany-signature')!
+          .split(',')
+          .map((part) => part.split('=')),
+      );
+      expect(signature).toBe(
+        createHmac('sha256', helper.webhookSecret!)
+          .update(`${timestamp}.${request!.body}`)
+          .digest('hex'),
+      );
+      expect(JSON.parse(request!.body)).toMatchObject({
+        op: 'event',
+        type: 'message.created',
+        actor: { id: alice.id, kind: 'human' },
+        data: { reasons: ['mention'], message: { body: `hey <@${helper.id}>` } },
+      });
+    });
+
+    it('retries failures and lets admins see and resend them', async () => {
+      const url = 'https://bots.example.com/fail';
+      const flaky = await createBot('Flaky', url);
+      const channel = await room('flaky', alice.id, flaky.id);
+      await alice.rpc.messages.send({ channelId: channel.id, body: `<@${flaky.id}> ping` });
+      await t.announce.idle();
+      expect(deliveredTo(url)).toHaveLength(1);
+
+      const [delivery] = await t.db
+        .select()
+        .from(botDeliveries)
+        .where(and(eq(botDeliveries.botId, flaky.id), eq(botDeliveries.type, 'message.created')));
+      expect(delivery).toMatchObject({ status: 'pending', attempts: 1 });
+      await t.db
+        .update(botDeliveries)
+        .set({ status: 'failed' })
+        .where(eq(botDeliveries.id, delivery!.id));
+
+      const summary = await owner.rpc.bots.deliveries.summary({ botId: flaky.id });
+      expect(summary.failed).toMatchObject([{ id: delivery!.id, type: 'message.created' }]);
+      await owner.rpc.bots.deliveries.retry({ botId: flaky.id, deliveryId: delivery!.id });
+      await t.bots.idle();
+      expect(deliveredTo(url)).toHaveLength(2);
+      await owner.rpc.bots.deliveries.discard({ botId: flaky.id, deliveryId: delivery!.id });
+      const after = await owner.rpc.bots.deliveries.summary({ botId: flaky.id });
+      expect(after.failed.some(({ id }) => id === delivery!.id)).toBe(false);
+    });
+
+    it('stops bots from waking each other unless they ask to', async () => {
+      const url = 'https://bots.example.com/listener';
+      const listener = await createBot('Listener', url);
+      const talker = await createBot('Talker');
+      const channel = await room('bots', listener.id, talker.id);
+      await talker.rpc.messages.send({ channelId: channel.id, body: `<@${listener.id}> hi` });
+      await t.announce.idle();
+      expect(deliveredTo(url)).toHaveLength(0);
+
+      await listener.rpc.bots.manifest.submit({
+        botId: listener.id,
+        manifest: { version: 1, acceptBots: true },
+      });
+      await talker.rpc.messages.send({ channelId: channel.id, body: `<@${listener.id}> again` });
+      await t.announce.idle();
+      expect(deliveredTo(url)).toHaveLength(1);
+    });
+
+    it('answers tool calls from the webhook body', async () => {
+      const url = 'https://bots.example.com/tools';
+      const tooling = await createBot('Tooling', url);
+      await tooling.rpc.bots.manifest.submit({
+        botId: tooling.id,
+        manifest: {
+          version: 1,
+          tools: [
+            {
+              name: 'echo',
+              inputSchema: {
+                type: 'object',
+                properties: { text: { type: 'string' } },
+                required: ['text'],
               },
-              { name: 'notify', type: 'user' },
-            ],
-          },
-        ],
-      });
-      const channel = await room('release', alice.id);
-      expect(await alice.rpc.commands.list({ channelId: channel.id })).toEqual([]);
-      await owner.rpc.channels.addMember({ channelId: channel.id, userId: deployer.id });
-      expect(await alice.rpc.commands.list({ channelId: channel.id })).toMatchObject([
-        { botId: deployer.id, botName: 'Deployer', name: 'deploy' },
-      ]);
-
-      const run = (args: Record<string, string | number | boolean>) =>
-        alice.rpc.commands.invoke({
-          channelId: channel.id,
-          botId: deployer.id,
-          name: 'deploy',
-          arguments: args,
-        });
-      await expect(run({})).rejects.toThrow('service is required');
-      await expect(run({ service: 'db' })).rejects.toThrow('one of its choices');
-      await expect(run({ service: 'web', notify: 'nobody' })).rejects.toThrow('must be a user');
-
-      const { invocationId, reachable } = await run({ service: 'web', notify: owner.id });
-      expect(reachable).toBe(true);
-      await t.botEvents.idle();
-      expect(deliveredTo(url)).toMatchObject([
-        {
-          type: 'command',
-          invocation: {
-            id: invocationId,
-            userId: alice.id,
-            channelId: channel.id,
-            name: 'deploy',
-            arguments: { service: 'web', notify: owner.id },
-          },
+            },
+          ],
         },
-      ]);
-
-      const reply = await deployer.rpc.messages.send({
-        channelId: channel.id,
-        body: 'Deploying web',
-        invocationId,
       });
-      expect(reply.invocation).toEqual({ id: invocationId, userId: alice.id, name: 'deploy' });
+      const channel = await room('tools', alice.id, tooling.id);
+      t.responders.set(url, (frame: any) =>
+        Response.json({
+          result: { content: [{ type: 'text', text: `echo ${frame.data.arguments.text}` }] },
+        }),
+      );
+      const outcome = await alice.rpc.tools.invoke({
+        botId: tooling.id,
+        tool: 'echo',
+        surface: 'slash',
+        arguments: { text: 'hi' },
+        context: { channelId: channel.id },
+      });
+      expect(outcome).toMatchObject({
+        status: 'completed',
+        result: { content: [{ text: 'echo hi' }] },
+      });
+      await t.bots.idle();
+      expect(await alice.rpc.ephemerals.list({ channelId: channel.id })).toMatchObject([
+        { body: 'echo hi', toolUse: { tool: 'echo', userId: alice.id } },
+      ]);
       await expect(
-        alice.rpc.messages.send({ channelId: channel.id, body: 'fake', invocationId }),
-      ).rejects.toThrow('Reply to a command sent to you');
+        alice.rpc.tools.invoke({
+          botId: tooling.id,
+          tool: 'echo',
+          surface: 'slash',
+          arguments: {},
+          context: { channelId: channel.id },
+        }),
+      ).rejects.toThrow();
     });
 
     it('says when a bot cannot be reached', async () => {
       const silent = await createBot('Silent');
-      await silent.rpc.bots.setCommands({ commands: [{ name: 'ping' }] });
-      const channel = await room('quiet', silent.id);
-      await expect(
-        owner.rpc.commands.invoke({ channelId: channel.id, botId: silent.id, name: 'ping' }),
-      ).resolves.toMatchObject({ reachable: false });
-      await expect(owner.rpc.bots.setCommands({ commands: [{ name: 'ping' }] })).rejects.toThrow(
-        'Only bots register commands',
-      );
-    });
-
-    it('shows private replies only to their recipient until dismissed', async () => {
-      const helper = await createBot('Helper');
-      await helper.rpc.bots.setCommands({ commands: [{ name: 'help' }] });
-      const channel = await room('support', alice.id, helper.id);
-      const { invocationId } = await alice.rpc.commands.invoke({
-        channelId: channel.id,
-        botId: helper.id,
-        name: 'help',
+      await silent.rpc.bots.manifest.submit({
+        botId: silent.id,
+        manifest: { version: 1, tools: [{ name: 'noop' }] },
       });
-
-      const ephemeral = await helper.rpc.ephemerals.send({
-        channelId: channel.id,
-        recipientId: alice.id,
-        body: 'Try /deploy',
-        invocationId,
+      const channel = await room('quiet', alice.id, silent.id);
+      const outcome = await alice.rpc.tools.invoke({
+        botId: silent.id,
+        tool: 'noop',
+        surface: 'slash',
+        context: { channelId: channel.id },
       });
-      expect(await alice.rpc.ephemerals.list({ channelId: channel.id })).toMatchObject([
-        { id: ephemeral.id, body: 'Try /deploy', invocation: { name: 'help' } },
-      ]);
-      expect(await owner.rpc.ephemerals.list({ channelId: channel.id })).toEqual([]);
-      await expect(owner.rpc.ephemerals.dismiss({ ephemeralId: ephemeral.id })).rejects.toThrow();
-      await alice.rpc.ephemerals.dismiss({ ephemeralId: ephemeral.id });
-      expect(await alice.rpc.ephemerals.list({ channelId: channel.id })).toEqual([]);
+      expect(outcome.status).toBe('offline');
     });
   });
 

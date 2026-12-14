@@ -17,9 +17,9 @@ export function useWorkspaceSync(workspace: Workspace) {
   const slug = current?.slug;
   const changed =
     current !== undefined &&
-    (current.name !== workspace.name ||
-      current.logoId !== workspace.logoId ||
-      current.role !== workspace.role);
+    (Object.keys(current) as (keyof Workspace)[]).some(
+      (key) => key !== 'slug' && current[key] !== workspace[key],
+    );
 
   useEffect(() => {
     if (!slug || slug === workspace.slug || movedTo.current === slug) return;

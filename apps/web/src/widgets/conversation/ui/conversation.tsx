@@ -20,6 +20,7 @@ import { Composer } from './composer.tsx';
 import { MessageRow, type RowContext } from './message-row.tsx';
 import { ThreadPanel } from './thread-panel.tsx';
 import { Timeline } from './timeline.tsx';
+import { RunStrip } from './run-strip.tsx';
 import { TypingIndicator } from './typing-indicator.tsx';
 import { usePrivateRows } from './use-private-rows.tsx';
 import { useSlashAssist } from './use-slash-assist.tsx';
@@ -255,6 +256,7 @@ export function Conversation({
         )}
         {!comments && (
           <div className="px-3 pb-1">
+            <RunStrip channelId={channel.id} threadId={null} context={context} />
             {slash.commandForm}
             {canPost ? (
               <div className={cn(slash.commandForm && 'hidden')}>{composer('chat')}</div>

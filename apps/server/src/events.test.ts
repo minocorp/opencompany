@@ -32,6 +32,24 @@ describe('events', () => {
     expect(await owner.rpc.events.list({ workspaceId, after: 3 })).toEqual([events[3]]);
   });
 
+  it('records what an update changed', async () => {
+    const [team] = await owner.rpc.teams.list({ workspaceId });
+    const issue = await owner.rpc.issues.create({ teamId: team!.id, title: 'Draft' });
+    const since = await head();
+    await owner.rpc.issues.update({ issueId: issue.id, title: 'Final', priority: 2 });
+
+    const [updated] = await owner.rpc.events.list({ workspaceId, after: since });
+    expect(updated).toMatchObject({
+      type: 'issue.updated',
+      data: {
+        changes: [
+          { field: 'title', from: 'Draft', to: 'Final' },
+          { field: 'priority', from: 0, to: 2 },
+        ],
+      },
+    });
+  });
+
   it('streams new events as they commit', async () => {
     const controller = new AbortController();
     const stream = await owner.rpc.events.subscribe(
@@ -87,6 +105,10 @@ describe('events', () => {
   it('ends a stream once its subscriber leaves the workspace', async () => {
     const bot = await owner.rpc.bots.create({ workspaceId, name: 'Leaving' });
     const { token } = await owner.rpc.bots.keys.create({ botId: bot.id, name: 'default' });
+    await owner.rpc.bots.manifest.submit({
+      botId: bot.id,
+      manifest: { version: 1, scopes: ['events:read'] },
+    });
     const stream = await t
       .client({ authorization: `Bearer ${token}` })
       .events.subscribe({ workspaceId, after: await head() });

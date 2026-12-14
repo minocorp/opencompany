@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
 import { messageLink, plainText, type Message } from '@/entities/message';
+import { useBotActions } from '@/features/bot-ui';
 import { openCreateIssue } from '@/features/create-issue';
 import { errorMessage, orpc } from '@/shared/api';
 import { copyText } from '@/shared/lib';
@@ -58,6 +59,12 @@ export function useMessageActions(message: Message, delivery: Delivery, context:
     (!message.threadId || message.alsoInChannel) &&
     context.canPost;
   const deleteNow = () => remove.mutate({ messageId: message.id });
+  const botActions = useBotActions(
+    context.workspaceId,
+    'message_action',
+    { messageId: message.id },
+    message.channelId,
+  );
 
   const actions: MenuAction[] =
     delivery === 'failed'
@@ -103,6 +110,7 @@ export function useMessageActions(message: Message, delivery: Delivery, context:
               icon: CircleDotIcon,
               onSelect: () => openCreateIssue(issueFrom(message, nameOf, context.workspaceSlug)),
             },
+            ...botActions,
             canDelete && {
               label: 'Delete message',
               icon: Trash2Icon,

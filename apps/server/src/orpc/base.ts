@@ -1,10 +1,27 @@
-import { ORPCError, os } from '@orpc/server';
-import type { Actor, MemberActor } from '../auth/actor.ts';
+import { ORPCError, os, type AnyProcedure } from '@orpc/server';
+import type {
+  RequestHeadersPluginContext,
+  ResponseHeadersPluginContext,
+} from '@orpc/server/plugins';
+import { audit, targetOf } from '../audit.ts';
+import type { Actor, Grant, MemberActor } from '../auth/actor.ts';
+import { secondsUntilTomorrow } from '../bots/usage.ts';
+import { isRead, requirementOf } from '../auth/scopes.ts';
 import type { Services } from '../services.ts';
+import {
+  claimIdempotencyKey,
+  completeIdempotencyKey,
+  idempotencyHeader,
+  releaseIdempotencyKey,
+} from './idempotency.ts';
 
-export type Context = Services & { actor: Actor | null };
+export type Context = Services & { actor: Actor | null } & RequestHeadersPluginContext &
+  ResponseHeadersPluginContext;
 
-export const procedure = os.$context<Context>().use(async ({ context, path, next }) => {
+const methodOf = (procedure: AnyProcedure) =>
+  (procedure['~orpc'].meta as { '~openapi'?: { method?: string } })['~openapi']?.method;
+
+const logged = os.$context<Context>().middleware(async ({ context, path, next }) => {
   try {
     return await next();
   } catch (error) {
@@ -14,6 +31,87 @@ export const procedure = os.$context<Context>().use(async ({ context, path, next
     throw error;
   }
 });
+
+async function meter(context: Context, grant: Grant) {
+  const { usage } = context.bots;
+  const wait = usage.throttle(grant.botId);
+  if (wait !== null) {
+    context.resHeaders?.set('retry-after', String(wait));
+    throw new ORPCError('TOO_MANY_REQUESTS', {
+      message: 'Slow down',
+      data: { retryAfter: wait },
+    });
+  }
+  if (
+    grant.apiCallsPerDay !== null &&
+    (await usage.apiCallsToday(grant.botId)) >= grant.apiCallsPerDay
+  ) {
+    const resetIn = secondsUntilTomorrow();
+    context.resHeaders?.set('retry-after', String(resetIn));
+    throw new ORPCError('TOO_MANY_REQUESTS', {
+      message: 'This bot used its API calls for today',
+      data: { quota: 'apiCallsPerDay', retryAfter: resetIn },
+    });
+  }
+  usage.count(grant.botId, 'apiCalls');
+}
+
+const granted = os
+  .$context<Context>()
+  .middleware(async ({ context, path, procedure: called, next }, input: unknown) => {
+    const grant = context.actor?.grant;
+    if (!grant) return next();
+    const method = methodOf(called);
+    const requirement = requirementOf(path, method);
+    if (requirement.kind === 'humans')
+      throw new ORPCError('FORBIDDEN', { message: 'Only people can do this' });
+    if (requirement.kind === 'scope' && !grant.scopes.includes(requirement.scope))
+      throw new ORPCError('FORBIDDEN', {
+        message: `This needs the ${requirement.scope} scope`,
+        data: { scope: requirement.scope },
+      });
+    await meter(context, grant);
+    const result = await next();
+    if (!isRead(method))
+      await audit(context.db, {
+        workspaceId: grant.workspaceId,
+        actorId: context.actor!.id,
+        botId: grant.botId,
+        action: path.join('.'),
+        target: targetOf(input),
+      });
+    return result;
+  });
+
+const idempotent = os
+  .$context<Context>()
+  .middleware(async ({ context, path, procedure: called, next }, input: unknown) => {
+    const key = context.reqHeaders?.get(idempotencyHeader);
+    const actor = context.actor;
+    if (!key || !actor || isRead(methodOf(called))) return next();
+    if (key.length > 255)
+      throw new ORPCError('BAD_REQUEST', { message: 'Idempotency-Key is too long' });
+    const claim = await claimIdempotencyKey(context.db, {
+      actorId: actor.id,
+      key,
+      procedure: path.join('.'),
+      input,
+    });
+    if (claim.replay) {
+      context.resHeaders?.set('idempotent-replayed', 'true');
+      return { output: claim.output, context: {} };
+    }
+    try {
+      const result = await next();
+      await completeIdempotencyKey(context.db, actor.id, key, result.output);
+      return result;
+    } catch (error) {
+      await releaseIdempotencyKey(context.db, actor.id, key);
+      throw error;
+    }
+  });
+
+export const procedure = os.$context<Context>().use(logged).use(granted).use(idempotent);
 
 export const attendee = procedure.use(({ context, next }) => {
   if (!context.actor) throw new ORPCError('UNAUTHORIZED');

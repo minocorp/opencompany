@@ -69,19 +69,20 @@ export function createEventLog(db: Database, broker: Broker) {
       .limit(limit);
 
     const stored = rows.map((row) => ({ ...row, payload: EventPayload.parse(row) }));
+    const aboutMessage = (type: string) =>
+      type.startsWith('message.') || type.startsWith('reaction.');
     const messagesById = await hydrate(
-      stored.flatMap(({ payload }) =>
-        payload.type.startsWith('message.') ? [messageIdOf(payload)] : [],
-      ),
+      stored.flatMap(({ payload }) => (aboutMessage(payload.type) ? [messageIdOf(payload)] : [])),
     );
 
-    return stored.map(({ payload, ...row }) =>
-      Event.parse(
-        payload.type.startsWith('message.')
-          ? { ...row, data: { message: messagesById.get(messageIdOf(payload)) } }
-          : row,
-      ),
-    );
+    return stored.map(({ payload, ...row }) => {
+      if (!aboutMessage(payload.type)) return Event.parse(row);
+      const { messageId: _messageId, ...rest } = payload.data as { messageId: string };
+      return Event.parse({
+        ...row,
+        data: { ...rest, message: messagesById.get(messageIdOf(payload)) },
+      });
+    });
   }
 
   async function head(workspaceId: string) {

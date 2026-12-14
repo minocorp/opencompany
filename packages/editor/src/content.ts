@@ -3,6 +3,7 @@ import { MarkdownManager } from '@tiptap/markdown';
 import { prosemirrorJSONToYXmlFragment, yXmlFragmentToProsemirrorJSON } from '@tiptap/y-tiptap';
 import * as Y from 'yjs';
 import { contentField, documentExtensions, withIssueKeys } from './extensions.ts';
+import { attributeSuggestions } from './suggestions.ts';
 
 const extensions = documentExtensions();
 const schema = getSchema(extensions);
@@ -39,6 +40,40 @@ function trimBlank(nodes: JSONContent[]) {
   while (start < end && isBlank(nodes[start]!)) start += 1;
   while (end > start && isBlank(nodes[end - 1]!)) end -= 1;
   return nodes.slice(start, end);
+}
+
+export type Block = { element: Y.XmlElement; type: string; markdown: string };
+
+export function blocksOf(document: Y.Doc): Block[] {
+  const fragment = document.getXmlFragment(contentField);
+  const nodes = contentOf(document).content ?? [];
+  return fragment.toArray().flatMap((element, index) =>
+    element instanceof Y.XmlElement
+      ? [
+          {
+            element,
+            type: element.nodeName,
+            markdown: toMarkdown({ type: 'doc', content: [nodes[index] ?? {}] }),
+          },
+        ]
+      : [],
+  );
+}
+
+export function markdownBlocks(
+  source: string,
+  options: { issueKeys?: string[]; suggestedBy?: string } = {},
+) {
+  if (source.trim() === '') return [];
+  const parsed = fromMarkdown(source, options);
+  const node = schema.nodeFromJSON(
+    options.suggestedBy ? attributeSuggestions(parsed, options.suggestedBy) : parsed,
+  );
+  node.check();
+  const scratch = new Y.Doc();
+  const fragment = scratch.getXmlFragment(contentField);
+  prosemirrorJSONToYXmlFragment(schema, node.toJSON(), fragment);
+  return fragment.toArray().map((element) => element.clone() as Y.XmlElement);
 }
 
 export const toMarkdown = (content: JSONContent) =>

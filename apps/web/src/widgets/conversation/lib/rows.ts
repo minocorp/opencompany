@@ -64,7 +64,7 @@ export function buildRows(
       previous !== undefined &&
       sameDay &&
       senderOf(previous) === senderOf(message) &&
-      !message.invocation &&
+      !message.toolUse &&
       !previous.deletedAt &&
       message.createdAt.getTime() - previous.createdAt.getTime() < groupWindow;
     rows.push({ kind: 'message', key: message.id, message, compact, delivery });

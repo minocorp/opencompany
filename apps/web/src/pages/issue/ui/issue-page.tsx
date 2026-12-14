@@ -24,6 +24,7 @@ import {
 } from '@/entities/issue';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
+import { useBotActions } from '@/features/bot-ui';
 import { openCreateIssue } from '@/features/create-issue';
 import { errorMessage, orpc } from '@/shared/api';
 import { copyText, useDocumentTitle } from '@/shared/lib';
@@ -144,6 +145,7 @@ function IssueHeader({
       onError: (error) => toast.error(errorMessage(error)),
     }),
   );
+  const botActions = useBotActions(workspace.id, 'issue_action', { issueId: issue.id });
   const actions = menuActions(
     {
       label: 'Copy link',
@@ -155,6 +157,7 @@ function IssueHeader({
       icon: HashIcon,
       onSelect: () => void copyText(issue.identifier, 'Identifier copied'),
     },
+    ...botActions,
     (issue.creatorId === viewer.id || workspace.role !== 'member') && {
       label: 'Delete issue',
       icon: Trash2Icon,

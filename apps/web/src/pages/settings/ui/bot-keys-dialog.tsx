@@ -20,7 +20,7 @@ import { errorMessage, orpc, type Outputs } from '@/shared/api';
 import { formatDate } from '@/shared/lib';
 import { CopyField } from '@/shared/ui';
 
-type Bot = Outputs['bots']['list'][number];
+type Bot = Outputs['bots']['create'];
 
 export function BotKeysDialog({ bot, onClose }: { bot: Bot | null; onClose: () => void }) {
   return (

@@ -20,6 +20,7 @@ import { requireChannel, requireJoined } from '../channels/access.ts';
 import { Message, messageColumns } from '../messages/model.ts';
 import { requireMember } from '../workspaces/access.ts';
 import { requireCall, requireLink, requireMedia } from './access.ts';
+import { admitBot, callBotProcedures } from './bots.ts';
 import { Call, callColumns, endCall, findCall, generateLinkCode, startCall } from './model.ts';
 
 const CallId = z.object({ callId: z.uuid() });
@@ -203,17 +204,25 @@ export const calls = {
         method: 'POST',
         path: '/calls/{callId}/join',
         summary: 'Get a token to connect to a call',
-        description: 'Connect with a LiveKit client to this server, which forwards `/rtc`.',
+        description:
+          'Connect a LiveKit client to `url` with `token`; this server forwards `/rtc` to the media server.',
       }),
     )
     .input(CallId)
-    .output(z.object({ token: z.string() }))
+    .output(z.object({ url: z.string(), token: z.string() }))
     .handler(async ({ input, context }) => {
       const media = requireMedia(context.media);
       const call = await requireCall(context.db, input.callId, context.actor);
       if (call.endedAt) throw new ORPCError('CONFLICT', { message: 'The call has ended' });
-      return { token: await media.token(call.id, context.actor) };
+      const permissions =
+        context.actor.kind === 'bot' ? await admitBot(context, call, context.actor.id) : undefined;
+      return {
+        url: context.publicUrl,
+        token: await media.token(call.id, context.actor, permissions),
+      };
     }),
+
+  ...callBotProcedures,
 
   decline: authenticated
     .meta(

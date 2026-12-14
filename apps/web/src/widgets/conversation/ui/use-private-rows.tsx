@@ -3,8 +3,8 @@ import { useMemo } from 'react';
 import type { Member } from '@/entities/member';
 import { ephemeralsQuery, type Message } from '@/entities/message';
 import type { ActivityItem } from '../lib/rows.ts';
-import { usePendingInvocations } from '../model/invocations.ts';
-import { EphemeralRow, InvocationRow } from './ephemeral-row.tsx';
+import { usePendingCalls } from '../model/pending-calls.ts';
+import { EphemeralRow, PendingCallRow } from './ephemeral-row.tsx';
 
 export function usePrivateRows({
   workspace,
@@ -24,12 +24,12 @@ export function usePrivateRows({
   enabled: boolean;
 }) {
   const { data: ephemerals = [] } = useQuery({ ...ephemeralsQuery(channelId), enabled });
-  const invocations = usePendingInvocations(channelId, threadId);
+  const pendingCalls = usePendingCalls(channelId, threadId);
   const { id, slug } = workspace;
 
   return useMemo((): ActivityItem[] => {
     const answered = new Set(
-      [...messages, ...ephemerals].flatMap((item) => (item.invocation ? [item.invocation.id] : [])),
+      [...messages, ...ephemerals].flatMap((item) => (item.toolUse ? [item.toolUse.id] : [])),
     );
     return [
       ...ephemerals
@@ -47,14 +47,14 @@ export function usePrivateRows({
             />
           ),
         })),
-      ...invocations
-        .filter((invocation) => !answered.has(invocation.id))
-        .map((invocation) => ({
-          id: `invocation-${invocation.id}`,
-          createdAt: invocation.startedAt,
+      ...pendingCalls
+        .filter((call) => !answered.has(call.id))
+        .map((call) => ({
+          id: `call-${call.id}`,
+          createdAt: call.startedAt,
           bare: true,
-          content: <InvocationRow invocation={invocation} members={members} />,
+          content: <PendingCallRow call={call} members={members} />,
         })),
     ].toSorted((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
-  }, [ephemerals, invocations, messages, members, id, slug, viewerId, threadId]);
+  }, [ephemerals, pendingCalls, messages, members, id, slug, viewerId, threadId]);
 }
