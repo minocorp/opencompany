@@ -19,6 +19,7 @@ spec:
         {{- include "opencompany.selector" . | nindent 8 }}
         app.kubernetes.io/component: postgres
     spec:
+      enableServiceLinks: false
       terminationGracePeriodSeconds: 60
       securityContext:
         fsGroup: 999
