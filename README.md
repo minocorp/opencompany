@@ -12,10 +12,10 @@ Requirements: Node 26+, pnpm (version pinned in `package.json`), Docker and Post
 pnpm install
 docker compose up -d
 cp apps/server/.env.example apps/server/.env
-pnpm --filter @opencompany/server dev
+pnpm dev
 ```
 
-The server listens on `http://localhost:3000`:
+Open `http://localhost:5173`. Vite serves the web app with hot reload and forwards API calls to the server on `http://localhost:3000`, which serves:
 
 | Path      | For                              |
 | --------- | -------------------------------- |
@@ -24,6 +24,8 @@ The server listens on `http://localhost:3000`:
 | `/mcp`    | agents                           |
 | `/auth`   | sign-up, sign-in, sign-out       |
 | `/health` | liveness, `/health/ready` for DB |
+
+In the Docker image the server also serves the built web app, so everything runs on one port.
 
 ```sh
 vp check         # format + lint + type check
