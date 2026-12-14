@@ -30,6 +30,7 @@ import {
 import type { Database } from '@opencompany/db';
 import type { Emit } from '../../events/log.ts';
 import { authenticated } from '../../orpc/base.ts';
+import { requireCanOpenDirect } from '../bots/direct.ts';
 import { requireMember } from '../workspaces/access.ts';
 import {
   attachedKinds,
@@ -159,6 +160,16 @@ export const channels = {
         throw new ORPCError('NOT_FOUND', { message: 'Unknown participant' });
 
       const directKey = participants.join(',');
+      const [existing] = await context.db
+        .select({ id: table.id })
+        .from(table)
+        .where(and(eq(table.workspaceId, input.workspaceId), eq(table.directKey, directKey)));
+      await requireCanOpenDirect(
+        context.db,
+        context.actor,
+        participants.filter((userId) => userId !== context.actor.id),
+        Boolean(existing),
+      );
       return context.events.write(context.actor.id, async (tx, emit) => {
         const [created] = await tx
           .insert(table)
@@ -183,12 +194,12 @@ export const channels = {
           return findChannel(tx, created.id, context.actor.id);
         }
 
-        const [existing] = await tx
+        const [opened] = await tx
           .select({ id: table.id })
           .from(table)
           .where(and(eq(table.workspaceId, input.workspaceId), eq(table.directKey, directKey)));
-        await setHidden(tx, existing!.id, context.actor.id, false);
-        return findChannel(tx, existing!.id, context.actor.id);
+        await setHidden(tx, opened!.id, context.actor.id, false);
+        return findChannel(tx, opened!.id, context.actor.id);
       });
     }),
 
@@ -424,6 +435,7 @@ export const channels = {
       await context.events.write(context.actor.id, (tx, emit) =>
         addAndAnnounce(tx, emit, channel, [input.userId]),
       );
+      void context.announce.membership(channel.id, input.userId, 'added', context.actor.id);
     }),
 
   leave: authenticated

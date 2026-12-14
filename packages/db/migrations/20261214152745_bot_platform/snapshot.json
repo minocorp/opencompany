@@ -1,0 +1,5329 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1f2374c4-f083-494f-bd04-a21df4fe84d1",
+  "prevIds": ["7fd5acd9-ba18-46e6-b492-dd8ce063d856"],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "bot_call_status"],
+      "writes": [
+        "s|enum|public.bot_call_status",
+        "n|enum|public.bot_call_status",
+        "e|enum|public.bot_call_status",
+        "n|type|public.bot_call_status"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "bot_delivery_status"],
+      "writes": [
+        "s|enum|public.bot_delivery_status",
+        "n|enum|public.bot_delivery_status",
+        "e|enum|public.bot_delivery_status",
+        "n|type|public.bot_delivery_status"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "bot_manifest_status"],
+      "writes": [
+        "s|enum|public.bot_manifest_status",
+        "n|enum|public.bot_manifest_status",
+        "e|enum|public.bot_manifest_status",
+        "n|type|public.bot_manifest_status"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "run_status"],
+      "writes": [
+        "s|enum|public.run_status",
+        "n|enum|public.run_status",
+        "e|enum|public.run_status",
+        "n|type|public.run_status"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "run_step_status"],
+      "writes": [
+        "s|enum|public.run_step_status",
+        "n|enum|public.run_step_status",
+        "e|enum|public.run_step_status",
+        "n|type|public.run_step_status"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "audit_logs"],
+      "writes": [
+        "s|tbl|public.audit_logs",
+        "n|tbl|public.audit_logs",
+        "e|tbl|public.audit_logs",
+        "n|rel|public.audit_logs",
+        "n|type|public.audit_logs",
+        "n|rel|public.audit_logs_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "bot_blocks"],
+      "writes": [
+        "s|tbl|public.bot_blocks",
+        "n|tbl|public.bot_blocks",
+        "e|tbl|public.bot_blocks",
+        "n|rel|public.bot_blocks",
+        "n|type|public.bot_blocks",
+        "n|rel|public.bot_blocks_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "bot_calls"],
+      "writes": [
+        "s|tbl|public.bot_calls",
+        "n|tbl|public.bot_calls",
+        "e|tbl|public.bot_calls",
+        "n|rel|public.bot_calls",
+        "n|type|public.bot_calls",
+        "n|rel|public.bot_calls_pkey",
+        "n|rel|public.bot_calls_once_key_key"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.bot_call_status"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "bot_cursors"],
+      "writes": [
+        "s|tbl|public.bot_cursors",
+        "n|tbl|public.bot_cursors",
+        "e|tbl|public.bot_cursors",
+        "n|rel|public.bot_cursors",
+        "n|type|public.bot_cursors",
+        "n|rel|public.bot_cursors_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "bot_manifests"],
+      "writes": [
+        "s|tbl|public.bot_manifests",
+        "n|tbl|public.bot_manifests",
+        "e|tbl|public.bot_manifests",
+        "n|rel|public.bot_manifests",
+        "n|type|public.bot_manifests",
+        "n|rel|public.bot_manifests_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.bot_manifest_status"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "bot_usage"],
+      "writes": [
+        "s|tbl|public.bot_usage",
+        "n|tbl|public.bot_usage",
+        "e|tbl|public.bot_usage",
+        "n|rel|public.bot_usage",
+        "n|type|public.bot_usage",
+        "n|rel|public.bot_usage_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "delegated_tokens"],
+      "writes": [
+        "s|tbl|public.delegated_tokens",
+        "n|tbl|public.delegated_tokens",
+        "e|tbl|public.delegated_tokens",
+        "n|rel|public.delegated_tokens",
+        "n|type|public.delegated_tokens",
+        "n|rel|public.delegated_tokens_pkey",
+        "n|rel|public.delegated_tokens_token_hash_key"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "idempotency_keys"],
+      "writes": [
+        "s|tbl|public.idempotency_keys",
+        "n|tbl|public.idempotency_keys",
+        "e|tbl|public.idempotency_keys",
+        "n|rel|public.idempotency_keys",
+        "n|type|public.idempotency_keys",
+        "n|rel|public.idempotency_keys_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "run_steps"],
+      "writes": [
+        "s|tbl|public.run_steps",
+        "n|tbl|public.run_steps",
+        "e|tbl|public.run_steps",
+        "n|rel|public.run_steps",
+        "n|type|public.run_steps",
+        "n|rel|public.run_steps_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.run_step_status"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "runs"],
+      "writes": [
+        "s|tbl|public.runs",
+        "n|tbl|public.runs",
+        "e|tbl|public.runs",
+        "n|rel|public.runs",
+        "n|type|public.runs",
+        "n|rel|public.runs_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.run_status"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "schedules"],
+      "writes": [
+        "s|tbl|public.schedules",
+        "n|tbl|public.schedules",
+        "e|tbl|public.schedules",
+        "n|rel|public.schedules",
+        "n|type|public.schedules",
+        "n|rel|public.schedules_pkey",
+        "n|rel|public.schedules_bot_id_name_unique"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "call_bots"],
+      "writes": [
+        "s|tbl|public.call_bots",
+        "n|tbl|public.call_bots",
+        "e|tbl|public.call_bots",
+        "n|rel|public.call_bots",
+        "n|type|public.call_bots",
+        "n|rel|public.call_bots_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "call_transcripts"],
+      "writes": [
+        "s|tbl|public.call_transcripts",
+        "n|tbl|public.call_transcripts",
+        "e|tbl|public.call_transcripts",
+        "n|rel|public.call_transcripts",
+        "n|type|public.call_transcripts",
+        "n|rel|public.call_transcripts_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": ["table", "public", "ephemeral_messages"],
+      "writes": [
+        "s|fk|public.ephemeral_messages.ephemeral_messages_invocation_id_command_invocations_id_fkey",
+        "n|fk|public.ephemeral_messages.ephemeral_messages_invocation_id_command_invocations_id_fkey",
+        "e|fk|public.ephemeral_messages.ephemeral_messages_invocation_id_command_invocations_id_fkey",
+        "n|con|public.ephemeral_messages.ephemeral_messages_invocation_id_command_invocations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ephemeral_messages",
+        "n|sch|public",
+        "e|col|public.ephemeral_messages.invocation_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": ["table", "public", "messages"],
+      "writes": [
+        "s|fk|public.messages.messages_invocation_id_command_invocations_id_fkey",
+        "n|fk|public.messages.messages_invocation_id_command_invocations_id_fkey",
+        "e|fk|public.messages.messages_invocation_id_command_invocations_id_fkey",
+        "n|con|public.messages.messages_invocation_id_command_invocations_id_fkey"
+      ],
+      "reads": ["n|tbl|public.messages", "n|sch|public", "e|col|public.messages.invocation_id"]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": ["table", "public", "bot_commands"],
+      "writes": [
+        "s|tbl|public.bot_commands",
+        "n|tbl|public.bot_commands",
+        "e|tbl|public.bot_commands",
+        "n|rel|public.bot_commands",
+        "n|type|public.bot_commands"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": ["table", "public", "command_invocations"],
+      "writes": [
+        "s|tbl|public.command_invocations",
+        "n|tbl|public.command_invocations",
+        "e|tbl|public.command_invocations",
+        "n|rel|public.command_invocations",
+        "n|type|public.command_invocations"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": ["column", "public", "bots", "event_url"],
+      "writes": [
+        "s|col|public.bots.event_url",
+        "n|col|public.bots.event_url",
+        "s|col|public.bots.webhook_url",
+        "n|col|public.bots.webhook_url"
+      ],
+      "reads": ["n|tbl|public.bots", "n|sch|public"]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": ["column", "public", "bots", "event_secret"],
+      "writes": [
+        "s|col|public.bots.event_secret",
+        "n|col|public.bots.event_secret",
+        "s|col|public.bots.webhook_secret",
+        "n|col|public.bots.webhook_secret"
+      ],
+      "reads": ["n|tbl|public.bots", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bot_deliveries",
+        "bot_deliveries_next_attempt_at_index"
+      ],
+      "writes": [
+        "s|idx|public.bot_deliveries_next_attempt_at_index",
+        "n|idx|public.bot_deliveries_next_attempt_at_index",
+        "e|idx|public.bot_deliveries_next_attempt_at_index",
+        "n|rel|public.bot_deliveries_next_attempt_at_index"
+      ],
+      "reads": [
+        "e|tbl|public.bot_deliveries",
+        "n|sch|public",
+        "e|col|public.bot_deliveries.next_attempt_at"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "bot_deliveries", "type"],
+      "writes": [
+        "s|col|public.bot_deliveries.type",
+        "n|col|public.bot_deliveries.type",
+        "e|col|public.bot_deliveries.type"
+      ],
+      "reads": ["n|tbl|public.bot_deliveries", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "bot_deliveries", "data"],
+      "writes": [
+        "s|col|public.bot_deliveries.data",
+        "n|col|public.bot_deliveries.data",
+        "e|col|public.bot_deliveries.data"
+      ],
+      "reads": ["n|tbl|public.bot_deliveries", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "bot_deliveries", "actor_id"],
+      "writes": [
+        "s|col|public.bot_deliveries.actor_id",
+        "n|col|public.bot_deliveries.actor_id",
+        "e|col|public.bot_deliveries.actor_id"
+      ],
+      "reads": ["n|tbl|public.bot_deliveries", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "bot_deliveries", "status"],
+      "writes": [
+        "s|col|public.bot_deliveries.status",
+        "n|col|public.bot_deliveries.status",
+        "e|col|public.bot_deliveries.status"
+      ],
+      "reads": ["n|tbl|public.bot_deliveries", "n|sch|public", "n|enum|public.bot_delivery_status"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "bot_deliveries", "priority"],
+      "writes": [
+        "s|col|public.bot_deliveries.priority",
+        "n|col|public.bot_deliveries.priority",
+        "e|col|public.bot_deliveries.priority"
+      ],
+      "reads": ["n|tbl|public.bot_deliveries", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "bot_deliveries", "available_at"],
+      "writes": [
+        "s|col|public.bot_deliveries.available_at",
+        "n|col|public.bot_deliveries.available_at",
+        "e|col|public.bot_deliveries.available_at"
+      ],
+      "reads": ["n|tbl|public.bot_deliveries", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "bot_deliveries", "lease_holder"],
+      "writes": [
+        "s|col|public.bot_deliveries.lease_holder",
+        "n|col|public.bot_deliveries.lease_holder",
+        "e|col|public.bot_deliveries.lease_holder"
+      ],
+      "reads": ["n|tbl|public.bot_deliveries", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "bot_deliveries", "lease_expires_at"],
+      "writes": [
+        "s|col|public.bot_deliveries.lease_expires_at",
+        "n|col|public.bot_deliveries.lease_expires_at",
+        "e|col|public.bot_deliveries.lease_expires_at"
+      ],
+      "reads": ["n|tbl|public.bot_deliveries", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "bot_deliveries", "failure"],
+      "writes": [
+        "s|col|public.bot_deliveries.failure",
+        "n|col|public.bot_deliveries.failure",
+        "e|col|public.bot_deliveries.failure"
+      ],
+      "reads": ["n|tbl|public.bot_deliveries", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "bot_deliveries", "run_id"],
+      "writes": [
+        "s|col|public.bot_deliveries.run_id",
+        "n|col|public.bot_deliveries.run_id",
+        "e|col|public.bot_deliveries.run_id"
+      ],
+      "reads": ["n|tbl|public.bot_deliveries", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "bots", "manifest_id"],
+      "writes": [
+        "s|col|public.bots.manifest_id",
+        "n|col|public.bots.manifest_id",
+        "e|col|public.bots.manifest_id"
+      ],
+      "reads": ["n|tbl|public.bots", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "bots", "api_calls_per_day"],
+      "writes": [
+        "s|col|public.bots.api_calls_per_day",
+        "n|col|public.bots.api_calls_per_day",
+        "e|col|public.bots.api_calls_per_day"
+      ],
+      "reads": ["n|tbl|public.bots", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "bots", "concurrent_runs"],
+      "writes": [
+        "s|col|public.bots.concurrent_runs",
+        "n|col|public.bots.concurrent_runs",
+        "e|col|public.bots.concurrent_runs"
+      ],
+      "reads": ["n|tbl|public.bots", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "bots", "voice_minutes_per_day"],
+      "writes": [
+        "s|col|public.bots.voice_minutes_per_day",
+        "n|col|public.bots.voice_minutes_per_day",
+        "e|col|public.bots.voice_minutes_per_day"
+      ],
+      "reads": ["n|tbl|public.bots", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "ephemeral_messages", "call_id"],
+      "writes": [
+        "s|col|public.ephemeral_messages.call_id",
+        "n|col|public.ephemeral_messages.call_id",
+        "e|col|public.ephemeral_messages.call_id"
+      ],
+      "reads": ["n|tbl|public.ephemeral_messages", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "ephemeral_messages", "ui"],
+      "writes": [
+        "s|col|public.ephemeral_messages.ui",
+        "n|col|public.ephemeral_messages.ui",
+        "e|col|public.ephemeral_messages.ui"
+      ],
+      "reads": ["n|tbl|public.ephemeral_messages", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "messages", "call_id"],
+      "writes": [
+        "s|col|public.messages.call_id",
+        "n|col|public.messages.call_id",
+        "e|col|public.messages.call_id"
+      ],
+      "reads": ["n|tbl|public.messages", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "messages", "run_id"],
+      "writes": [
+        "s|col|public.messages.run_id",
+        "n|col|public.messages.run_id",
+        "e|col|public.messages.run_id"
+      ],
+      "reads": ["n|tbl|public.messages", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "messages", "ui"],
+      "writes": [
+        "s|col|public.messages.ui",
+        "n|col|public.messages.ui",
+        "e|col|public.messages.ui"
+      ],
+      "reads": ["n|tbl|public.messages", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "messages", "app"],
+      "writes": [
+        "s|col|public.messages.app",
+        "n|col|public.messages.app",
+        "e|col|public.messages.app"
+      ],
+      "reads": ["n|tbl|public.messages", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "messages", "ui_revision"],
+      "writes": [
+        "s|col|public.messages.ui_revision",
+        "n|col|public.messages.ui_revision",
+        "e|col|public.messages.ui_revision"
+      ],
+      "reads": ["n|tbl|public.messages", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "messages", "streaming"],
+      "writes": [
+        "s|col|public.messages.streaming",
+        "n|col|public.messages.streaming",
+        "e|col|public.messages.streaming"
+      ],
+      "reads": ["n|tbl|public.messages", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "messages", "streamed_at"],
+      "writes": [
+        "s|col|public.messages.streamed_at",
+        "n|col|public.messages.streamed_at",
+        "e|col|public.messages.streamed_at"
+      ],
+      "reads": ["n|tbl|public.messages", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "messages", "interrupted"],
+      "writes": [
+        "s|col|public.messages.interrupted",
+        "n|col|public.messages.interrupted",
+        "e|col|public.messages.interrupted"
+      ],
+      "reads": ["n|tbl|public.messages", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "workspaces", "transcripts_allowed"],
+      "writes": [
+        "s|col|public.workspaces.transcripts_allowed",
+        "n|col|public.workspaces.transcripts_allowed",
+        "e|col|public.workspaces.transcripts_allowed"
+      ],
+      "reads": ["n|tbl|public.workspaces", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "workspaces", "transcript_retention_days"],
+      "writes": [
+        "s|col|public.workspaces.transcript_retention_days",
+        "n|col|public.workspaces.transcript_retention_days",
+        "e|col|public.workspaces.transcript_retention_days"
+      ],
+      "reads": ["n|tbl|public.workspaces", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "bot_deliveries", "payload"],
+      "writes": [
+        "s|col|public.bot_deliveries.payload",
+        "n|col|public.bot_deliveries.payload",
+        "e|col|public.bot_deliveries.payload"
+      ],
+      "reads": ["n|tbl|public.bot_deliveries", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "bot_deliveries", "next_attempt_at"],
+      "writes": [
+        "s|col|public.bot_deliveries.next_attempt_at",
+        "n|col|public.bot_deliveries.next_attempt_at",
+        "e|col|public.bot_deliveries.next_attempt_at"
+      ],
+      "reads": ["n|tbl|public.bot_deliveries", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "ephemeral_messages", "invocation_id"],
+      "writes": [
+        "s|col|public.ephemeral_messages.invocation_id",
+        "n|col|public.ephemeral_messages.invocation_id",
+        "e|col|public.ephemeral_messages.invocation_id"
+      ],
+      "reads": ["n|tbl|public.ephemeral_messages", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "messages", "invocation_id"],
+      "writes": [
+        "s|col|public.messages.invocation_id",
+        "n|col|public.messages.invocation_id",
+        "e|col|public.messages.invocation_id"
+      ],
+      "reads": ["n|tbl|public.messages", "n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "audit_logs",
+        "audit_logs_workspace_id_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.audit_logs_workspace_id_created_at_index",
+        "n|idx|public.audit_logs_workspace_id_created_at_index",
+        "e|idx|public.audit_logs_workspace_id_created_at_index",
+        "n|rel|public.audit_logs_workspace_id_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.audit_logs",
+        "n|sch|public",
+        "n|col|public.audit_logs.workspace_id",
+        "n|col|public.audit_logs.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "audit_logs", "audit_logs_bot_id_created_at_index"],
+      "writes": [
+        "s|idx|public.audit_logs_bot_id_created_at_index",
+        "n|idx|public.audit_logs_bot_id_created_at_index",
+        "e|idx|public.audit_logs_bot_id_created_at_index",
+        "n|rel|public.audit_logs_bot_id_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.audit_logs",
+        "n|sch|public",
+        "n|col|public.audit_logs.bot_id",
+        "n|col|public.audit_logs.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "bot_blocks", "bot_blocks_bot_id_index"],
+      "writes": [
+        "s|idx|public.bot_blocks_bot_id_index",
+        "n|idx|public.bot_blocks_bot_id_index",
+        "e|idx|public.bot_blocks_bot_id_index",
+        "n|rel|public.bot_blocks_bot_id_index"
+      ],
+      "reads": ["n|tbl|public.bot_blocks", "n|sch|public", "n|col|public.bot_blocks.bot_id"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "bot_calls", "bot_calls_bot_id_created_at_index"],
+      "writes": [
+        "s|idx|public.bot_calls_bot_id_created_at_index",
+        "n|idx|public.bot_calls_bot_id_created_at_index",
+        "e|idx|public.bot_calls_bot_id_created_at_index",
+        "n|rel|public.bot_calls_bot_id_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.bot_calls",
+        "n|sch|public",
+        "n|col|public.bot_calls.bot_id",
+        "n|col|public.bot_calls.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "bot_calls", "bot_calls_status_expires_at_index"],
+      "writes": [
+        "s|idx|public.bot_calls_status_expires_at_index",
+        "n|idx|public.bot_calls_status_expires_at_index",
+        "e|idx|public.bot_calls_status_expires_at_index",
+        "n|rel|public.bot_calls_status_expires_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.bot_calls",
+        "n|sch|public",
+        "n|col|public.bot_calls.status",
+        "n|col|public.bot_calls.expires_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bot_deliveries",
+        "bot_deliveries_bot_id_status_available_at_index"
+      ],
+      "writes": [
+        "s|idx|public.bot_deliveries_bot_id_status_available_at_index",
+        "n|idx|public.bot_deliveries_bot_id_status_available_at_index",
+        "e|idx|public.bot_deliveries_bot_id_status_available_at_index",
+        "n|rel|public.bot_deliveries_bot_id_status_available_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.bot_deliveries",
+        "n|sch|public",
+        "n|col|public.bot_deliveries.bot_id",
+        "n|col|public.bot_deliveries.status",
+        "n|col|public.bot_deliveries.available_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "bot_manifests", "bot_manifests_bot_id_version_index"],
+      "writes": [
+        "s|idx|public.bot_manifests_bot_id_version_index",
+        "n|idx|public.bot_manifests_bot_id_version_index",
+        "e|idx|public.bot_manifests_bot_id_version_index",
+        "n|rel|public.bot_manifests_bot_id_version_index"
+      ],
+      "reads": [
+        "n|tbl|public.bot_manifests",
+        "n|sch|public",
+        "n|col|public.bot_manifests.bot_id",
+        "n|col|public.bot_manifests.version"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "delegated_tokens",
+        "delegated_tokens_expires_at_index"
+      ],
+      "writes": [
+        "s|idx|public.delegated_tokens_expires_at_index",
+        "n|idx|public.delegated_tokens_expires_at_index",
+        "e|idx|public.delegated_tokens_expires_at_index",
+        "n|rel|public.delegated_tokens_expires_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.delegated_tokens",
+        "n|sch|public",
+        "n|col|public.delegated_tokens.expires_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "idempotency_keys",
+        "idempotency_keys_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.idempotency_keys_created_at_index",
+        "n|idx|public.idempotency_keys_created_at_index",
+        "e|idx|public.idempotency_keys_created_at_index",
+        "n|rel|public.idempotency_keys_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.idempotency_keys",
+        "n|sch|public",
+        "n|col|public.idempotency_keys.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "run_steps", "run_steps_run_id_position_index"],
+      "writes": [
+        "s|idx|public.run_steps_run_id_position_index",
+        "n|idx|public.run_steps_run_id_position_index",
+        "e|idx|public.run_steps_run_id_position_index",
+        "n|rel|public.run_steps_run_id_position_index"
+      ],
+      "reads": [
+        "n|tbl|public.run_steps",
+        "n|sch|public",
+        "n|col|public.run_steps.run_id",
+        "n|col|public.run_steps.position"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "runs", "runs_bot_id_status_index"],
+      "writes": [
+        "s|idx|public.runs_bot_id_status_index",
+        "n|idx|public.runs_bot_id_status_index",
+        "e|idx|public.runs_bot_id_status_index",
+        "n|rel|public.runs_bot_id_status_index"
+      ],
+      "reads": [
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|col|public.runs.bot_id",
+        "n|col|public.runs.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "runs", "runs_channel_id_started_at_index"],
+      "writes": [
+        "s|idx|public.runs_channel_id_started_at_index",
+        "n|idx|public.runs_channel_id_started_at_index",
+        "e|idx|public.runs_channel_id_started_at_index",
+        "n|rel|public.runs_channel_id_started_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|col|public.runs.channel_id",
+        "n|col|public.runs.started_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "runs", "runs_status_last_active_at_index"],
+      "writes": [
+        "s|idx|public.runs_status_last_active_at_index",
+        "n|idx|public.runs_status_last_active_at_index",
+        "e|idx|public.runs_status_last_active_at_index",
+        "n|rel|public.runs_status_last_active_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|col|public.runs.status",
+        "n|col|public.runs.last_active_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "schedules", "schedules_next_run_at_index"],
+      "writes": [
+        "s|idx|public.schedules_next_run_at_index",
+        "n|idx|public.schedules_next_run_at_index",
+        "e|idx|public.schedules_next_run_at_index",
+        "n|rel|public.schedules_next_run_at_index"
+      ],
+      "reads": ["n|tbl|public.schedules", "n|sch|public", "n|col|public.schedules.next_run_at"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "call_bots", "call_bots_bot_id_index"],
+      "writes": [
+        "s|idx|public.call_bots_bot_id_index",
+        "n|idx|public.call_bots_bot_id_index",
+        "e|idx|public.call_bots_bot_id_index",
+        "n|rel|public.call_bots_bot_id_index"
+      ],
+      "reads": ["n|tbl|public.call_bots", "n|sch|public", "n|col|public.call_bots.bot_id"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "call_transcripts",
+        "call_transcripts_call_id_started_at_index"
+      ],
+      "writes": [
+        "s|idx|public.call_transcripts_call_id_started_at_index",
+        "n|idx|public.call_transcripts_call_id_started_at_index",
+        "e|idx|public.call_transcripts_call_id_started_at_index",
+        "n|rel|public.call_transcripts_call_id_started_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.call_transcripts",
+        "n|sch|public",
+        "n|col|public.call_transcripts.call_id",
+        "n|col|public.call_transcripts.started_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "call_transcripts",
+        "call_transcripts_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.call_transcripts_created_at_index",
+        "n|idx|public.call_transcripts_created_at_index",
+        "e|idx|public.call_transcripts_created_at_index",
+        "n|rel|public.call_transcripts_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.call_transcripts",
+        "n|sch|public",
+        "n|col|public.call_transcripts.created_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "audit_logs"],
+      "writes": [
+        "s|fk|public.audit_logs.audit_logs_workspace_id_workspaces_id_fkey",
+        "n|fk|public.audit_logs.audit_logs_workspace_id_workspaces_id_fkey",
+        "e|fk|public.audit_logs.audit_logs_workspace_id_workspaces_id_fkey",
+        "n|con|public.audit_logs.audit_logs_workspace_id_workspaces_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.audit_logs",
+        "n|sch|public",
+        "n|tbl|public.workspaces",
+        "n|sch|public",
+        "n|col|public.audit_logs.workspace_id",
+        "n|col|public.workspaces.id",
+        "e|uniqueness|public.workspaces.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "audit_logs"],
+      "writes": [
+        "s|fk|public.audit_logs.audit_logs_actor_id_users_id_fkey",
+        "n|fk|public.audit_logs.audit_logs_actor_id_users_id_fkey",
+        "e|fk|public.audit_logs.audit_logs_actor_id_users_id_fkey",
+        "n|con|public.audit_logs.audit_logs_actor_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.audit_logs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.audit_logs.actor_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "audit_logs"],
+      "writes": [
+        "s|fk|public.audit_logs.audit_logs_bot_id_users_id_fkey",
+        "n|fk|public.audit_logs.audit_logs_bot_id_users_id_fkey",
+        "e|fk|public.audit_logs.audit_logs_bot_id_users_id_fkey",
+        "n|con|public.audit_logs.audit_logs_bot_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.audit_logs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.audit_logs.bot_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bot_blocks"],
+      "writes": [
+        "s|fk|public.bot_blocks.bot_blocks_user_id_users_id_fkey",
+        "n|fk|public.bot_blocks.bot_blocks_user_id_users_id_fkey",
+        "e|fk|public.bot_blocks.bot_blocks_user_id_users_id_fkey",
+        "n|con|public.bot_blocks.bot_blocks_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bot_blocks",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.bot_blocks.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bot_blocks"],
+      "writes": [
+        "s|fk|public.bot_blocks.bot_blocks_bot_id_bots_user_id_fkey",
+        "n|fk|public.bot_blocks.bot_blocks_bot_id_bots_user_id_fkey",
+        "e|fk|public.bot_blocks.bot_blocks_bot_id_bots_user_id_fkey",
+        "n|con|public.bot_blocks.bot_blocks_bot_id_bots_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bot_blocks",
+        "n|sch|public",
+        "n|tbl|public.bots",
+        "n|sch|public",
+        "n|col|public.bot_blocks.bot_id",
+        "n|col|public.bots.user_id",
+        "e|uniqueness|public.bots.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bot_calls"],
+      "writes": [
+        "s|fk|public.bot_calls.bot_calls_bot_id_users_id_fkey",
+        "n|fk|public.bot_calls.bot_calls_bot_id_users_id_fkey",
+        "e|fk|public.bot_calls.bot_calls_bot_id_users_id_fkey",
+        "n|con|public.bot_calls.bot_calls_bot_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bot_calls",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.bot_calls.bot_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bot_calls"],
+      "writes": [
+        "s|fk|public.bot_calls.bot_calls_workspace_id_workspaces_id_fkey",
+        "n|fk|public.bot_calls.bot_calls_workspace_id_workspaces_id_fkey",
+        "e|fk|public.bot_calls.bot_calls_workspace_id_workspaces_id_fkey",
+        "n|con|public.bot_calls.bot_calls_workspace_id_workspaces_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bot_calls",
+        "n|sch|public",
+        "n|tbl|public.workspaces",
+        "n|sch|public",
+        "n|col|public.bot_calls.workspace_id",
+        "n|col|public.workspaces.id",
+        "e|uniqueness|public.workspaces.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bot_calls"],
+      "writes": [
+        "s|fk|public.bot_calls.bot_calls_user_id_users_id_fkey",
+        "n|fk|public.bot_calls.bot_calls_user_id_users_id_fkey",
+        "e|fk|public.bot_calls.bot_calls_user_id_users_id_fkey",
+        "n|con|public.bot_calls.bot_calls_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bot_calls",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.bot_calls.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bot_calls"],
+      "writes": [
+        "s|fk|public.bot_calls.bot_calls_run_id_runs_id_fkey",
+        "n|fk|public.bot_calls.bot_calls_run_id_runs_id_fkey",
+        "e|fk|public.bot_calls.bot_calls_run_id_runs_id_fkey",
+        "n|con|public.bot_calls.bot_calls_run_id_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bot_calls",
+        "n|sch|public",
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|col|public.bot_calls.run_id",
+        "n|col|public.runs.id",
+        "e|uniqueness|public.runs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bot_cursors"],
+      "writes": [
+        "s|fk|public.bot_cursors.bot_cursors_bot_id_bots_user_id_fkey",
+        "n|fk|public.bot_cursors.bot_cursors_bot_id_bots_user_id_fkey",
+        "e|fk|public.bot_cursors.bot_cursors_bot_id_bots_user_id_fkey",
+        "n|con|public.bot_cursors.bot_cursors_bot_id_bots_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bot_cursors",
+        "n|sch|public",
+        "n|tbl|public.bots",
+        "n|sch|public",
+        "n|col|public.bot_cursors.bot_id",
+        "n|col|public.bots.user_id",
+        "e|uniqueness|public.bots.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bot_deliveries"],
+      "writes": [
+        "s|fk|public.bot_deliveries.bot_deliveries_actor_id_users_id_fkey",
+        "n|fk|public.bot_deliveries.bot_deliveries_actor_id_users_id_fkey",
+        "e|fk|public.bot_deliveries.bot_deliveries_actor_id_users_id_fkey",
+        "n|con|public.bot_deliveries.bot_deliveries_actor_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bot_deliveries",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.bot_deliveries.actor_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bot_deliveries"],
+      "writes": [
+        "s|fk|public.bot_deliveries.bot_deliveries_run_id_runs_id_fkey",
+        "n|fk|public.bot_deliveries.bot_deliveries_run_id_runs_id_fkey",
+        "e|fk|public.bot_deliveries.bot_deliveries_run_id_runs_id_fkey",
+        "n|con|public.bot_deliveries.bot_deliveries_run_id_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bot_deliveries",
+        "n|sch|public",
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|col|public.bot_deliveries.run_id",
+        "n|col|public.runs.id",
+        "e|uniqueness|public.runs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bot_manifests"],
+      "writes": [
+        "s|fk|public.bot_manifests.bot_manifests_bot_id_bots_user_id_fkey",
+        "n|fk|public.bot_manifests.bot_manifests_bot_id_bots_user_id_fkey",
+        "e|fk|public.bot_manifests.bot_manifests_bot_id_bots_user_id_fkey",
+        "n|con|public.bot_manifests.bot_manifests_bot_id_bots_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bot_manifests",
+        "n|sch|public",
+        "n|tbl|public.bots",
+        "n|sch|public",
+        "n|col|public.bot_manifests.bot_id",
+        "n|col|public.bots.user_id",
+        "e|uniqueness|public.bots.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bot_manifests"],
+      "writes": [
+        "s|fk|public.bot_manifests.bot_manifests_submitted_by_users_id_fkey",
+        "n|fk|public.bot_manifests.bot_manifests_submitted_by_users_id_fkey",
+        "e|fk|public.bot_manifests.bot_manifests_submitted_by_users_id_fkey",
+        "n|con|public.bot_manifests.bot_manifests_submitted_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bot_manifests",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.bot_manifests.submitted_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bot_manifests"],
+      "writes": [
+        "s|fk|public.bot_manifests.bot_manifests_reviewed_by_users_id_fkey",
+        "n|fk|public.bot_manifests.bot_manifests_reviewed_by_users_id_fkey",
+        "e|fk|public.bot_manifests.bot_manifests_reviewed_by_users_id_fkey",
+        "n|con|public.bot_manifests.bot_manifests_reviewed_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bot_manifests",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.bot_manifests.reviewed_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bot_usage"],
+      "writes": [
+        "s|fk|public.bot_usage.bot_usage_bot_id_bots_user_id_fkey",
+        "n|fk|public.bot_usage.bot_usage_bot_id_bots_user_id_fkey",
+        "e|fk|public.bot_usage.bot_usage_bot_id_bots_user_id_fkey",
+        "n|con|public.bot_usage.bot_usage_bot_id_bots_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bot_usage",
+        "n|sch|public",
+        "n|tbl|public.bots",
+        "n|sch|public",
+        "n|col|public.bot_usage.bot_id",
+        "n|col|public.bots.user_id",
+        "e|uniqueness|public.bots.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "bots"],
+      "writes": [
+        "s|fk|public.bots.bots_manifest_id_bot_manifests_id_fkey",
+        "n|fk|public.bots.bots_manifest_id_bot_manifests_id_fkey",
+        "e|fk|public.bots.bots_manifest_id_bot_manifests_id_fkey",
+        "n|con|public.bots.bots_manifest_id_bot_manifests_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.bots",
+        "n|sch|public",
+        "n|tbl|public.bot_manifests",
+        "n|sch|public",
+        "n|col|public.bots.manifest_id",
+        "n|col|public.bot_manifests.id",
+        "e|uniqueness|public.bot_manifests.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "delegated_tokens"],
+      "writes": [
+        "s|fk|public.delegated_tokens.delegated_tokens_bot_id_users_id_fkey",
+        "n|fk|public.delegated_tokens.delegated_tokens_bot_id_users_id_fkey",
+        "e|fk|public.delegated_tokens.delegated_tokens_bot_id_users_id_fkey",
+        "n|con|public.delegated_tokens.delegated_tokens_bot_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.delegated_tokens",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.delegated_tokens.bot_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "delegated_tokens"],
+      "writes": [
+        "s|fk|public.delegated_tokens.delegated_tokens_user_id_users_id_fkey",
+        "n|fk|public.delegated_tokens.delegated_tokens_user_id_users_id_fkey",
+        "e|fk|public.delegated_tokens.delegated_tokens_user_id_users_id_fkey",
+        "n|con|public.delegated_tokens.delegated_tokens_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.delegated_tokens",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.delegated_tokens.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "idempotency_keys"],
+      "writes": [
+        "s|fk|public.idempotency_keys.idempotency_keys_actor_id_users_id_fkey",
+        "n|fk|public.idempotency_keys.idempotency_keys_actor_id_users_id_fkey",
+        "e|fk|public.idempotency_keys.idempotency_keys_actor_id_users_id_fkey",
+        "n|con|public.idempotency_keys.idempotency_keys_actor_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.idempotency_keys",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.idempotency_keys.actor_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "run_steps"],
+      "writes": [
+        "s|fk|public.run_steps.run_steps_run_id_runs_id_fkey",
+        "n|fk|public.run_steps.run_steps_run_id_runs_id_fkey",
+        "e|fk|public.run_steps.run_steps_run_id_runs_id_fkey",
+        "n|con|public.run_steps.run_steps_run_id_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.run_steps",
+        "n|sch|public",
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|col|public.run_steps.run_id",
+        "n|col|public.runs.id",
+        "e|uniqueness|public.runs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "runs"],
+      "writes": [
+        "s|fk|public.runs.runs_bot_id_users_id_fkey",
+        "n|fk|public.runs.runs_bot_id_users_id_fkey",
+        "e|fk|public.runs.runs_bot_id_users_id_fkey",
+        "n|con|public.runs.runs_bot_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.runs.bot_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "runs"],
+      "writes": [
+        "s|fk|public.runs.runs_workspace_id_workspaces_id_fkey",
+        "n|fk|public.runs.runs_workspace_id_workspaces_id_fkey",
+        "e|fk|public.runs.runs_workspace_id_workspaces_id_fkey",
+        "n|con|public.runs.runs_workspace_id_workspaces_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|tbl|public.workspaces",
+        "n|sch|public",
+        "n|col|public.runs.workspace_id",
+        "n|col|public.workspaces.id",
+        "e|uniqueness|public.workspaces.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "runs"],
+      "writes": [
+        "s|fk|public.runs.runs_channel_id_channels_id_fkey",
+        "n|fk|public.runs.runs_channel_id_channels_id_fkey",
+        "e|fk|public.runs.runs_channel_id_channels_id_fkey",
+        "n|con|public.runs.runs_channel_id_channels_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|tbl|public.channels",
+        "n|sch|public",
+        "n|col|public.runs.channel_id",
+        "n|col|public.channels.id",
+        "e|uniqueness|public.channels.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "runs"],
+      "writes": [
+        "s|fk|public.runs.runs_thread_id_messages_id_fkey",
+        "n|fk|public.runs.runs_thread_id_messages_id_fkey",
+        "e|fk|public.runs.runs_thread_id_messages_id_fkey",
+        "n|con|public.runs.runs_thread_id_messages_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|tbl|public.messages",
+        "n|sch|public",
+        "n|col|public.runs.thread_id",
+        "n|col|public.messages.id",
+        "e|uniqueness|public.messages.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "runs"],
+      "writes": [
+        "s|fk|public.runs.runs_requested_by_users_id_fkey",
+        "n|fk|public.runs.runs_requested_by_users_id_fkey",
+        "e|fk|public.runs.runs_requested_by_users_id_fkey",
+        "n|con|public.runs.runs_requested_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.runs.requested_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "schedules"],
+      "writes": [
+        "s|fk|public.schedules.schedules_bot_id_bots_user_id_fkey",
+        "n|fk|public.schedules.schedules_bot_id_bots_user_id_fkey",
+        "e|fk|public.schedules.schedules_bot_id_bots_user_id_fkey",
+        "n|con|public.schedules.schedules_bot_id_bots_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.schedules",
+        "n|sch|public",
+        "n|tbl|public.bots",
+        "n|sch|public",
+        "n|col|public.schedules.bot_id",
+        "n|col|public.bots.user_id",
+        "e|uniqueness|public.bots.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "call_bots"],
+      "writes": [
+        "s|fk|public.call_bots.call_bots_call_id_calls_id_fkey",
+        "n|fk|public.call_bots.call_bots_call_id_calls_id_fkey",
+        "e|fk|public.call_bots.call_bots_call_id_calls_id_fkey",
+        "n|con|public.call_bots.call_bots_call_id_calls_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.call_bots",
+        "n|sch|public",
+        "n|tbl|public.calls",
+        "n|sch|public",
+        "n|col|public.call_bots.call_id",
+        "n|col|public.calls.id",
+        "e|uniqueness|public.calls.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "call_bots"],
+      "writes": [
+        "s|fk|public.call_bots.call_bots_bot_id_users_id_fkey",
+        "n|fk|public.call_bots.call_bots_bot_id_users_id_fkey",
+        "e|fk|public.call_bots.call_bots_bot_id_users_id_fkey",
+        "n|con|public.call_bots.call_bots_bot_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.call_bots",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.call_bots.bot_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "call_bots"],
+      "writes": [
+        "s|fk|public.call_bots.call_bots_invited_by_users_id_fkey",
+        "n|fk|public.call_bots.call_bots_invited_by_users_id_fkey",
+        "e|fk|public.call_bots.call_bots_invited_by_users_id_fkey",
+        "n|con|public.call_bots.call_bots_invited_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.call_bots",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.call_bots.invited_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "call_bots"],
+      "writes": [
+        "s|fk|public.call_bots.call_bots_removed_by_users_id_fkey",
+        "n|fk|public.call_bots.call_bots_removed_by_users_id_fkey",
+        "e|fk|public.call_bots.call_bots_removed_by_users_id_fkey",
+        "n|con|public.call_bots.call_bots_removed_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.call_bots",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.call_bots.removed_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "call_transcripts"],
+      "writes": [
+        "s|fk|public.call_transcripts.call_transcripts_call_id_calls_id_fkey",
+        "n|fk|public.call_transcripts.call_transcripts_call_id_calls_id_fkey",
+        "e|fk|public.call_transcripts.call_transcripts_call_id_calls_id_fkey",
+        "n|con|public.call_transcripts.call_transcripts_call_id_calls_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.call_transcripts",
+        "n|sch|public",
+        "n|tbl|public.calls",
+        "n|sch|public",
+        "n|col|public.call_transcripts.call_id",
+        "n|col|public.calls.id",
+        "e|uniqueness|public.calls.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "call_transcripts"],
+      "writes": [
+        "s|fk|public.call_transcripts.call_transcripts_bot_id_users_id_fkey",
+        "n|fk|public.call_transcripts.call_transcripts_bot_id_users_id_fkey",
+        "e|fk|public.call_transcripts.call_transcripts_bot_id_users_id_fkey",
+        "n|con|public.call_transcripts.call_transcripts_bot_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.call_transcripts",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.call_transcripts.bot_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "call_transcripts"],
+      "writes": [
+        "s|fk|public.call_transcripts.call_transcripts_speaker_id_users_id_fkey",
+        "n|fk|public.call_transcripts.call_transcripts_speaker_id_users_id_fkey",
+        "e|fk|public.call_transcripts.call_transcripts_speaker_id_users_id_fkey",
+        "n|con|public.call_transcripts.call_transcripts_speaker_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.call_transcripts",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.call_transcripts.speaker_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "ephemeral_messages"],
+      "writes": [
+        "s|fk|public.ephemeral_messages.ephemeral_messages_call_id_bot_calls_id_fkey",
+        "n|fk|public.ephemeral_messages.ephemeral_messages_call_id_bot_calls_id_fkey",
+        "e|fk|public.ephemeral_messages.ephemeral_messages_call_id_bot_calls_id_fkey",
+        "n|con|public.ephemeral_messages.ephemeral_messages_call_id_bot_calls_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ephemeral_messages",
+        "n|sch|public",
+        "n|tbl|public.bot_calls",
+        "n|sch|public",
+        "n|col|public.ephemeral_messages.call_id",
+        "n|col|public.bot_calls.id",
+        "e|uniqueness|public.bot_calls.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "messages"],
+      "writes": [
+        "s|fk|public.messages.messages_call_id_bot_calls_id_fkey",
+        "n|fk|public.messages.messages_call_id_bot_calls_id_fkey",
+        "e|fk|public.messages.messages_call_id_bot_calls_id_fkey",
+        "n|con|public.messages.messages_call_id_bot_calls_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.messages",
+        "n|sch|public",
+        "n|tbl|public.bot_calls",
+        "n|sch|public",
+        "n|col|public.messages.call_id",
+        "n|col|public.bot_calls.id",
+        "e|uniqueness|public.bot_calls.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "messages"],
+      "writes": [
+        "s|fk|public.messages.messages_run_id_runs_id_fkey",
+        "n|fk|public.messages.messages_run_id_runs_id_fkey",
+        "e|fk|public.messages.messages_run_id_runs_id_fkey",
+        "n|con|public.messages.messages_run_id_runs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.messages",
+        "n|sch|public",
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|col|public.messages.run_id",
+        "n|col|public.runs.id",
+        "e|uniqueness|public.runs.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"bots\",\"event_url\"]",
+      "set": {
+        "name": "webhook_url"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"bots\",\"event_secret\"]",
+      "set": {
+        "name": "webhook_secret"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "audit_logs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bot_blocks",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bot_calls",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bot_cursors",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bot_manifests",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bot_usage",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "delegated_tokens",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "idempotency_keys",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "run_steps",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "runs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "schedules",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "call_bots",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "call_transcripts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bot_call_status",
+        "values": ["pending", "deferred", "completed", "failed", "expired"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bot_delivery_status",
+        "values": ["pending", "leased", "failed"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bot_manifest_status",
+        "values": ["pending", "approved", "rejected", "superseded"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "run_status",
+        "values": ["working", "waiting", "completed", "failed", "cancelled", "stalled"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "run_step_status",
+        "values": ["running", "done", "failed"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "audit_logs",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "audit_logs",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "audit_logs",
+        "name": "actor_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "audit_logs",
+        "name": "bot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "audit_logs",
+        "name": "action",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "audit_logs",
+        "name": "target",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "audit_logs",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_blocks",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_blocks",
+        "name": "bot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_blocks",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "bot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "tool",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "surface",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "arguments",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "context",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "status",
+        "type": "bot_call_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "result",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "once_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "completed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_cursors",
+        "name": "bot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_cursors",
+        "name": "seq",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_cursors",
+        "name": "lease_holder",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_cursors",
+        "name": "lease_expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_cursors",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "data",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "actor_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "status",
+        "type": "bot_delivery_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "priority",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "available_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "lease_holder",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "lease_expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "failure",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_manifests",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_manifests",
+        "name": "bot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_manifests",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_manifests",
+        "name": "hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_manifests",
+        "name": "manifest",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_manifests",
+        "name": "status",
+        "type": "bot_manifest_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_manifests",
+        "name": "submitted_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_manifests",
+        "name": "reviewed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_manifests",
+        "name": "reviewed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_manifests",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_usage",
+        "name": "bot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_usage",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_usage",
+        "name": "api_calls",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_usage",
+        "name": "events",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "manifest_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "api_calls_per_day",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "concurrent_runs",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "voice_minutes_per_day",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delegated_tokens",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delegated_tokens",
+        "name": "token_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delegated_tokens",
+        "name": "bot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delegated_tokens",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delegated_tokens",
+        "name": "scopes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delegated_tokens",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delegated_tokens",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotency_keys",
+        "name": "actor_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotency_keys",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotency_keys",
+        "name": "procedure",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotency_keys",
+        "name": "input_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotency_keys",
+        "name": "output",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotency_keys",
+        "name": "completed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotency_keys",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "run_steps",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "run_steps",
+        "name": "run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "run_steps",
+        "name": "label",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "run_steps",
+        "name": "status",
+        "type": "run_step_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'running'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "run_steps",
+        "name": "detail",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "run_steps",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "run_steps",
+        "name": "started_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "run_steps",
+        "name": "ended_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "bot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "channel_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "thread_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "status",
+        "type": "run_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'working'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "visible",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "detached",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "cancel_requested_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "requested_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "waiting_until",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "usage",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "last_active_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "started_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "ended_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "schedules",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "schedules",
+        "name": "bot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "schedules",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "schedules",
+        "name": "cron",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "schedules",
+        "name": "time_zone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'UTC'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "schedules",
+        "name": "payload",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "schedules",
+        "name": "next_run_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "schedules",
+        "name": "last_run_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "schedules",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_bots",
+        "name": "call_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_bots",
+        "name": "bot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_bots",
+        "name": "invited_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_bots",
+        "name": "listening",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_bots",
+        "name": "muted",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_bots",
+        "name": "removed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_bots",
+        "name": "removed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_bots",
+        "name": "invited_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_transcripts",
+        "name": "call_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_transcripts",
+        "name": "segment_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_transcripts",
+        "name": "bot_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_transcripts",
+        "name": "speaker_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_transcripts",
+        "name": "text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_transcripts",
+        "name": "final",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_transcripts",
+        "name": "started_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_transcripts",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_transcripts",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ephemeral_messages",
+        "name": "call_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ephemeral_messages",
+        "name": "ui",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "messages",
+        "name": "call_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "messages",
+        "name": "run_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "messages",
+        "name": "ui",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "messages",
+        "name": "app",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "messages",
+        "name": "ui_revision",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "messages",
+        "name": "streaming",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "messages",
+        "name": "streamed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "messages",
+        "name": "interrupted",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "workspaces",
+        "name": "transcripts_allowed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "workspaces",
+        "name": "transcript_retention_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "audit_logs",
+        "name": "audit_logs_workspace_id_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "audit_logs",
+        "name": "audit_logs_bot_id_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "bot_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_blocks",
+        "name": "bot_blocks_bot_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "bot_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "bot_calls_bot_id_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "bot_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "bot_calls_status_expires_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "expires_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "bot_deliveries_bot_id_status_available_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "bot_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "available_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_manifests",
+        "name": "bot_manifests_bot_id_version_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "bot_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "version",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delegated_tokens",
+        "name": "delegated_tokens_expires_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "expires_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotency_keys",
+        "name": "idempotency_keys_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "run_steps",
+        "name": "run_steps_run_id_position_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "run_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "position",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "runs_bot_id_status_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "bot_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "runs_channel_id_started_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "channel_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "started_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "runs_status_last_active_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "last_active_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "schedules",
+        "name": "schedules_next_run_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "next_run_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_bots",
+        "name": "call_bots_bot_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "bot_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_transcripts",
+        "name": "call_transcripts_call_id_started_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "call_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "started_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_transcripts",
+        "name": "call_transcripts_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "audit_logs",
+        "name": "audit_logs_workspace_id_workspaces_id_fkey",
+        "nameExplicit": false,
+        "columns": ["workspace_id"],
+        "schemaTo": "public",
+        "tableTo": "workspaces",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "audit_logs",
+        "name": "audit_logs_actor_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["actor_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "audit_logs",
+        "name": "audit_logs_bot_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["bot_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_blocks",
+        "name": "bot_blocks_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_blocks",
+        "name": "bot_blocks_bot_id_bots_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["bot_id"],
+        "schemaTo": "public",
+        "tableTo": "bots",
+        "columnsTo": ["user_id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "bot_calls_bot_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["bot_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "bot_calls_workspace_id_workspaces_id_fkey",
+        "nameExplicit": false,
+        "columns": ["workspace_id"],
+        "schemaTo": "public",
+        "tableTo": "workspaces",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "bot_calls_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "bot_calls_run_id_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": ["run_id"],
+        "schemaTo": "public",
+        "tableTo": "runs",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_cursors",
+        "name": "bot_cursors_bot_id_bots_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["bot_id"],
+        "schemaTo": "public",
+        "tableTo": "bots",
+        "columnsTo": ["user_id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "bot_deliveries_actor_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["actor_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_deliveries",
+        "name": "bot_deliveries_run_id_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": ["run_id"],
+        "schemaTo": "public",
+        "tableTo": "runs",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_manifests",
+        "name": "bot_manifests_bot_id_bots_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["bot_id"],
+        "schemaTo": "public",
+        "tableTo": "bots",
+        "columnsTo": ["user_id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_manifests",
+        "name": "bot_manifests_submitted_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["submitted_by"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_manifests",
+        "name": "bot_manifests_reviewed_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["reviewed_by"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_usage",
+        "name": "bot_usage_bot_id_bots_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["bot_id"],
+        "schemaTo": "public",
+        "tableTo": "bots",
+        "columnsTo": ["user_id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "bots_manifest_id_bot_manifests_id_fkey",
+        "nameExplicit": false,
+        "columns": ["manifest_id"],
+        "schemaTo": "public",
+        "tableTo": "bot_manifests",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delegated_tokens",
+        "name": "delegated_tokens_bot_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["bot_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delegated_tokens",
+        "name": "delegated_tokens_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotency_keys",
+        "name": "idempotency_keys_actor_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["actor_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "run_steps",
+        "name": "run_steps_run_id_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": ["run_id"],
+        "schemaTo": "public",
+        "tableTo": "runs",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "runs_bot_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["bot_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "runs_workspace_id_workspaces_id_fkey",
+        "nameExplicit": false,
+        "columns": ["workspace_id"],
+        "schemaTo": "public",
+        "tableTo": "workspaces",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "runs_channel_id_channels_id_fkey",
+        "nameExplicit": false,
+        "columns": ["channel_id"],
+        "schemaTo": "public",
+        "tableTo": "channels",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "runs_thread_id_messages_id_fkey",
+        "nameExplicit": false,
+        "columns": ["thread_id"],
+        "schemaTo": "public",
+        "tableTo": "messages",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "runs_requested_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["requested_by"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "schedules",
+        "name": "schedules_bot_id_bots_user_id_fkey",
+        "nameExplicit": false,
+        "columns": ["bot_id"],
+        "schemaTo": "public",
+        "tableTo": "bots",
+        "columnsTo": ["user_id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_bots",
+        "name": "call_bots_call_id_calls_id_fkey",
+        "nameExplicit": false,
+        "columns": ["call_id"],
+        "schemaTo": "public",
+        "tableTo": "calls",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_bots",
+        "name": "call_bots_bot_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["bot_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_bots",
+        "name": "call_bots_invited_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["invited_by"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_bots",
+        "name": "call_bots_removed_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["removed_by"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_transcripts",
+        "name": "call_transcripts_call_id_calls_id_fkey",
+        "nameExplicit": false,
+        "columns": ["call_id"],
+        "schemaTo": "public",
+        "tableTo": "calls",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_transcripts",
+        "name": "call_transcripts_bot_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["bot_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_transcripts",
+        "name": "call_transcripts_speaker_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["speaker_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ephemeral_messages",
+        "name": "ephemeral_messages_call_id_bot_calls_id_fkey",
+        "nameExplicit": false,
+        "columns": ["call_id"],
+        "schemaTo": "public",
+        "tableTo": "bot_calls",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "messages",
+        "name": "messages_call_id_bot_calls_id_fkey",
+        "nameExplicit": false,
+        "columns": ["call_id"],
+        "schemaTo": "public",
+        "tableTo": "bot_calls",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "messages",
+        "name": "messages_run_id_runs_id_fkey",
+        "nameExplicit": false,
+        "columns": ["run_id"],
+        "schemaTo": "public",
+        "tableTo": "runs",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_blocks",
+        "name": "bot_blocks_pkey",
+        "columns": ["user_id", "bot_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_usage",
+        "name": "bot_usage_pkey",
+        "columns": ["bot_id", "day"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotency_keys",
+        "name": "idempotency_keys_pkey",
+        "columns": ["actor_id", "key"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_bots",
+        "name": "call_bots_pkey",
+        "columns": ["call_id", "bot_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_transcripts",
+        "name": "call_transcripts_pkey",
+        "columns": ["call_id", "segment_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "audit_logs",
+        "name": "audit_logs_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "bot_calls_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_cursors",
+        "name": "bot_cursors_pkey",
+        "columns": ["bot_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_manifests",
+        "name": "bot_manifests_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delegated_tokens",
+        "name": "delegated_tokens_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "run_steps",
+        "name": "run_steps_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "runs",
+        "name": "runs_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "schedules",
+        "name": "schedules_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "schedules",
+        "name": "schedules_bot_id_name_unique",
+        "nameExplicit": false,
+        "columns": ["bot_id", "name"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bot_calls",
+        "name": "bot_calls_once_key_key",
+        "nameExplicit": false,
+        "columns": ["once_key"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delegated_tokens",
+        "name": "delegated_tokens_token_hash_key",
+        "nameExplicit": false,
+        "columns": ["token_hash"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"bot_commands\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"command_invocations\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bot_commands\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bot_commands\",\"bot_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bot_commands\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bot_commands\",\"description\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bot_commands\",\"options\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bot_commands\",\"position\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bot_deliveries\",\"payload\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bot_deliveries\",\"next_attempt_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"command_invocations\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"command_invocations\",\"bot_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"command_invocations\",\"user_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"command_invocations\",\"channel_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"command_invocations\",\"thread_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"command_invocations\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"command_invocations\",\"arguments\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"command_invocations\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ephemeral_messages\",\"invocation_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"messages\",\"invocation_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"bot_commands_bot_id_name_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"bot_deliveries_next_attempt_at_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"command_invocations_bot_id_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"bot_commands\",\"bot_commands_bot_id_bots_user_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"command_invocations\",\"command_invocations_bot_id_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"command_invocations\",\"command_invocations_user_id_users_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"command_invocations\",\"command_invocations_channel_id_channels_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"command_invocations\",\"command_invocations_thread_id_messages_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"ephemeral_messages\",\"ephemeral_messages_invocation_id_command_invocations_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"messages\",\"messages_invocation_id_command_invocations_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"bot_commands\",\"bot_commands_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"command_invocations\",\"command_invocations_pkey\"]"
+    }
+  ]
+}

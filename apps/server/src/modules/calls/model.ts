@@ -2,6 +2,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import {
+  callBots,
   callJoinRequests,
   callLinks,
   callParticipants,
@@ -12,13 +13,23 @@ import {
 } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import type { Emit } from '../../events/log.ts';
+import { enqueue } from '../../bots/queue.ts';
 
 const CallParticipant = z.object({
   userId: z.uuid(),
   name: z.string(),
   avatarUrl: z.string().nullable(),
   guest: z.boolean(),
+  bot: z.boolean(),
   present: z.boolean(),
+});
+
+const CallBot = z.object({
+  botId: z.uuid(),
+  name: z.string(),
+  invitedBy: z.uuid().nullable(),
+  listening: z.boolean(),
+  muted: z.boolean(),
 });
 
 export const Call = z.object({
@@ -31,6 +42,8 @@ export const Call = z.object({
   startedAt: z.date(),
   endedAt: z.date().nullable(),
   participants: z.array(CallParticipant),
+  bots: z.array(CallBot),
+  transcribing: z.boolean(),
 });
 
 export type Call = z.infer<typeof Call>;
@@ -47,6 +60,7 @@ const participants = sql<z.infer<typeof CallParticipant>[]>`coalesce(
           select 1 from members
           where members.workspace_id = calls.workspace_id and members.user_id = users.id
         ),
+        'bot', users.kind = 'bot',
         'present', call_participants.left_at is null
       ) order by call_participants.joined_at
     )
@@ -55,6 +69,28 @@ const participants = sql<z.infer<typeof CallParticipant>[]>`coalesce(
     where call_participants.call_id = calls.id
   ),
   '[]'
+)`;
+
+const seatedBots = sql<z.infer<typeof CallBot>[]>`coalesce(
+  (
+    select json_agg(
+      json_build_object(
+        'botId', call_bots.bot_id,
+        'name', users.name,
+        'invitedBy', call_bots.invited_by,
+        'listening', call_bots.listening,
+        'muted', call_bots.muted
+      ) order by call_bots.invited_at
+    )
+    from call_bots
+    join users on users.id = call_bots.bot_id
+    where call_bots.call_id = calls.id and call_bots.removed_at is null
+  ),
+  '[]'
+)`;
+
+const transcribing = sql<boolean>`exists (
+  select 1 from call_transcripts where call_transcripts.call_id = calls.id
 )`;
 
 export const callColumns = {
@@ -67,6 +103,8 @@ export const callColumns = {
   startedAt: calls.startedAt,
   endedAt: calls.endedAt,
   participants,
+  bots: seatedBots,
+  transcribing,
 };
 
 export async function findCall(db: Database, callId: string) {
@@ -218,6 +256,21 @@ export async function endCall(tx: Database, emit: Emit, callId: string) {
     .update(callJoinRequests)
     .set({ callId: null })
     .where(and(eq(callJoinRequests.callId, callId), eq(callJoinRequests.status, 'pending')));
+  const attended = await tx
+    .select({ botId: callBots.botId })
+    .from(callBots)
+    .innerJoin(
+      callParticipants,
+      and(
+        eq(callParticipants.callId, callBots.callId),
+        eq(callParticipants.userId, callBots.botId),
+      ),
+    )
+    .where(and(eq(callBots.callId, callId), isNull(callBots.removedAt)));
+  await enqueue(
+    tx,
+    attended.map(({ botId }) => ({ botId, type: 'call.ended', data: { callId }, actorId: null })),
+  );
   const call = await touchCard(tx, emit, callId);
   if (call) emit(call.workspaceId, { type: 'call.ended', data: { callId } });
   return true;

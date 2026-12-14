@@ -1,5 +1,7 @@
 import {
+  boolean,
   index,
+  integer,
   jsonb,
   pgEnum,
   primaryKey,
@@ -20,6 +22,8 @@ export const workspaces = snakeCase.table('workspaces', {
   name: text().notNull(),
   slug: text().notNull().unique(),
   logo: jsonb().$type<StoredImage>(),
+  transcriptsAllowed: boolean().notNull().default(true),
+  transcriptRetentionDays: integer(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

@@ -1,4 +1,6 @@
 import { mkdtemp } from 'node:fs/promises';
+import type { AddressInfo } from 'node:net';
+import { serve, type ServerType } from '@hono/node-server';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
@@ -19,7 +21,10 @@ import { createPush } from '../notifications/push.ts';
 import type { ApiClient } from '../orpc/router.ts';
 import { diskStorage } from '../storage/disk.ts';
 import { createJanitor } from '../storage/janitor.ts';
-import { createBotEvents } from '../notifications/bot-events.ts';
+import { createAnnouncer } from '../bots/announce.ts';
+import { createBotPlatform } from '../bots/platform.ts';
+import { createResultHandler } from '../modules/tools/results.ts';
+import { createStreamCloser } from '../modules/messages/streams.ts';
 import { createInbox } from '../notifications/inbox.ts';
 import { createCycleClock } from '../modules/cycles/clock.ts';
 import { createCallKeeper } from '../modules/calls/keeper.ts';
@@ -60,8 +65,11 @@ export async function createHarness() {
     },
   };
   const received: { url: string; headers: Headers; body: string }[] = [];
+  const responders = new Map<string, (body: unknown) => Response>();
   const receive = async (url: string, init: RequestInit) => {
     received.push({ url, headers: new Headers(init.headers), body: init.body as string });
+    const respond = responders.get(url);
+    if (respond) return respond(JSON.parse(init.body as string));
     return new Response(null, { status: url.includes('fail') ? 500 : 204 });
   };
 
@@ -97,14 +105,25 @@ export async function createHarness() {
 
     const events = createEventLog(db, broker);
     const inbox = createInbox(db, events, logger);
-    const collaboration = createCollaboration(db, channel, logger, inbox.documentMentions);
+    const bots = createBotPlatform({ db, channel, logger, events, broker, live, post: receive });
+    bots.onSettled(createResultHandler(db, events, logger));
+    await bots.start();
+    const announce = createAnnouncer(db, bots, logger);
+    const collaboration = createCollaboration(
+      db,
+      channel,
+      logger,
+      (documentId, userIds, editorId) => {
+        void inbox.documentMentions(documentId, userIds, editorId);
+        void announce.documentMentions(documentId, userIds, editorId);
+      },
+    );
     await collaboration.start();
-    const botEvents = createBotEvents(db, logger, receive);
     const cycleClock = createCycleClock(db, events, logger);
     const fakeMedia = createFakeMedia();
     const callKeeper = createCallKeeper(db, events, fakeMedia.media, logger);
     const lifecycle = createLifecycle();
-    lifecycle.onShutdown(() => botEvents.stop());
+    lifecycle.onShutdown(() => bots.stop());
     lifecycle.onShutdown(() => collaboration.stop());
     lifecycle.onShutdown(() => broker.stop());
     lifecycle.onShutdown(() => live.stop());
@@ -120,7 +139,8 @@ export async function createHarness() {
       secureCookies: false,
       storage,
       push: createPush(db, logger, { subject: 'mailto:push@localhost', send }),
-      botEvents,
+      bots,
+      announce,
       inbox,
       publicUrl: origin,
       maxUploadBytes: 1024 * 1024,
@@ -128,7 +148,27 @@ export async function createHarness() {
       signUpMode,
       google: offersGoogle ? google : null,
     };
-    const { app } = createApp(services, lifecycle, origin, webRoot);
+    bots.onInterrupted(createStreamCloser(services));
+    const { app, injectWebSocket } = createApp(services, lifecycle, origin, webRoot);
+
+    async function listen() {
+      const server = await new Promise<ServerType>((resolve) => {
+        const started: ServerType = serve(
+          { fetch: app.fetch, port: 0, hostname: '127.0.0.1' },
+          () => resolve(started),
+        );
+      });
+      injectWebSocket(server);
+      const { port } = server.address() as AddressInfo;
+      lifecycle.onShutdown(
+        () =>
+          new Promise<void>((resolve) => {
+            server.close(() => resolve());
+            (server as { closeAllConnections?: () => void }).closeAllConnections?.();
+          }),
+      );
+      return `http://127.0.0.1:${port}`;
+    }
 
     const fetch = async (input: string | URL | Request, init?: RequestInit) =>
       app.fetch(
@@ -164,7 +204,8 @@ export async function createHarness() {
       lifecycle,
       live,
       collaboration,
-      botEvents,
+      bots,
+      announce,
       inbox,
       cycleClock,
       callKeeper,
@@ -173,6 +214,7 @@ export async function createHarness() {
       client,
       signUp,
       connectMcp,
+      listen,
     };
   }
 
@@ -182,6 +224,7 @@ export async function createHarness() {
     db,
     pushed,
     received,
+    responders,
     mails,
     googleAccounts,
     janitor,

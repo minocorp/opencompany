@@ -12,12 +12,14 @@ export const handleMessageEvent: EventHandler = (event, { queryClient }) => {
   if (
     event.type !== 'message.created' &&
     event.type !== 'message.updated' &&
-    event.type !== 'message.deleted'
+    event.type !== 'message.deleted' &&
+    event.type !== 'reaction.added' &&
+    event.type !== 'reaction.removed'
   )
     return;
   const { message } = event.data;
   storeMessage(queryClient, message);
-  if (message.threadId && event.type !== 'message.updated') {
+  if (message.threadId && (event.type === 'message.created' || event.type === 'message.deleted')) {
     void refreshMessage(queryClient, message.threadId);
   }
 };

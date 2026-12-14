@@ -45,6 +45,8 @@ const Workspace = z.object({
   name: z.string(),
   slug: z.string(),
   logoId: z.uuid().nullable(),
+  transcriptsAllowed: z.boolean(),
+  transcriptRetentionDays: z.number().int().nullable(),
   role: Role,
 });
 
@@ -55,6 +57,8 @@ const workspaceColumns = {
   name: table.name,
   slug: table.slug,
   logoId: sql<string | null>`${table.logo}->>'id'`,
+  transcriptsAllowed: table.transcriptsAllowed,
+  transcriptRetentionDays: table.transcriptRetentionDays,
 };
 
 async function findWorkspace(db: Database, workspaceId: string, userId: string) {
@@ -135,11 +139,19 @@ export const workspaces = {
       openapi({
         method: 'PATCH',
         path: '/workspaces/{workspaceId}',
-        summary: 'Rename a workspace or change its address',
-        description: 'Owners and admins only. Changing `slug` changes every link to the workspace.',
+        summary: 'Change a workspace’s name, address or call transcripts',
+        description:
+          'Owners and admins only. Changing `slug` changes every link to the workspace. `transcriptRetentionDays` null keeps transcripts until the call is deleted.',
       }),
     )
-    .input(WorkspaceId.extend({ name: Name.optional(), slug: Slug.optional() }))
+    .input(
+      WorkspaceId.extend({
+        name: Name.optional(),
+        slug: Slug.optional(),
+        transcriptsAllowed: z.boolean().optional(),
+        transcriptRetentionDays: z.number().int().min(1).max(3650).nullable().optional(),
+      }),
+    )
     .output(Workspace)
     .handler(async ({ input, context }) => {
       await requireManager(context.db, input.workspaceId, context.actor.id);

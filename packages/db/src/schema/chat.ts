@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   index,
+  integer,
   jsonb,
   pgEnum,
   primaryKey,
@@ -13,6 +14,7 @@ import {
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
+import { botCalls, runs, type JsonObject } from './bots.ts';
 import { createdAt, id, updatedAt } from './columns.ts';
 import { users, type StoredImage } from './identity.ts';
 import { workspaces } from './workspaces.ts';
@@ -97,10 +99,15 @@ export const messages = snakeCase.table(
     authorId: uuid().references(() => users.id, { onDelete: 'set null' }),
     webhookId: uuid().references((): AnyPgColumn => webhooks.id, { onDelete: 'set null' }),
     webhookSender: jsonb().$type<WebhookSender>(),
-    invocationId: uuid().references((): AnyPgColumn => commandInvocations.id, {
-      onDelete: 'set null',
-    }),
+    callId: uuid().references((): AnyPgColumn => botCalls.id, { onDelete: 'set null' }),
+    runId: uuid().references((): AnyPgColumn => runs.id, { onDelete: 'set null' }),
     body: text().notNull(),
+    ui: jsonb().$type<JsonObject>(),
+    app: jsonb().$type<JsonObject>(),
+    uiRevision: integer().notNull().default(0),
+    streaming: boolean().notNull().default(false),
+    streamedAt: timestamp({ withTimezone: true }),
+    interrupted: boolean().notNull().default(false),
     editedAt: timestamp({ withTimezone: true }),
     deletedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
@@ -164,29 +171,6 @@ export const webhooks = snakeCase.table(
   (table) => [index().on(table.channelId)],
 );
 
-export type CommandArguments = Record<string, string | number | boolean>;
-
-export const commandInvocations = snakeCase.table(
-  'command_invocations',
-  {
-    id: id(),
-    botId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    channelId: uuid()
-      .notNull()
-      .references(() => channels.id, { onDelete: 'cascade' }),
-    threadId: uuid().references(() => messages.id, { onDelete: 'cascade' }),
-    name: text().notNull(),
-    arguments: jsonb().$type<CommandArguments>().notNull(),
-    createdAt: createdAt(),
-  },
-  (table) => [index().on(table.botId, table.id)],
-);
-
 export const ephemeralMessages = snakeCase.table(
   'ephemeral_messages',
   {
@@ -201,8 +185,9 @@ export const ephemeralMessages = snakeCase.table(
     authorId: uuid()
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    invocationId: uuid().references(() => commandInvocations.id, { onDelete: 'set null' }),
+    callId: uuid().references((): AnyPgColumn => botCalls.id, { onDelete: 'set null' }),
     body: text().notNull(),
+    ui: jsonb().$type<JsonObject>(),
     createdAt: createdAt(),
   },
   (table) => [index().on(table.recipientId, table.channelId)],

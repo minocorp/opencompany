@@ -73,7 +73,7 @@ export function hooks(services: Services) {
       return created!.id;
     });
     void services.push.notifyMessage(messageId);
-    void services.botEvents.message(messageId);
+    void services.announce.message(messageId);
     void services.inbox.message(messageId);
     return c.json({ id: messageId }, 201);
   });

@@ -10,10 +10,12 @@ import { useEffect } from 'react';
 import { SidebarInset, SidebarProvider } from '@opencompany/ui/components/sidebar';
 import { useTimeZoneSync, useViewer } from '@/entities/session';
 import { lastWorkspace, useWorkspaceSync, workspacesQuery } from '@/entities/workspace';
+import { MessageBody } from '@/entities/message';
+import { BotFormHost, BotToolsMenu } from '@/features/bot-ui';
 import { CallHost, CallProvider } from '@/features/call';
 import { CreateIssueHost } from '@/features/create-issue';
 import { ShortcutsHost } from '@/features/keyboard-shortcuts';
-import { RichTextField } from '@/features/rich-text';
+import { RichTextField, useMessageRenderers } from '@/features/rich-text';
 import { CommandMenu } from '@/widgets/command-menu';
 import {
   isSettingsPath,
@@ -45,6 +47,7 @@ function WorkspaceLayout() {
   const navigate = useNavigate();
   const settings = isSettingsPath(useLocation({ select: ({ pathname }) => pathname }));
   useRememberAppLocation();
+  const renderers = useMessageRenderers(workspace, viewer.id);
 
   useEffect(() => lastWorkspace.set(workspace.slug), [workspace.slug]);
   useTimeZoneSync(viewer);
@@ -81,7 +84,15 @@ function WorkspaceLayout() {
             />
           )}
         />
-        <CallHost workspace={workspace} viewer={viewer} />
+        <BotFormHost
+          workspaceId={workspace.id}
+          markdown={(text) => <MessageBody body={text} {...renderers} />}
+        />
+        <CallHost
+          workspace={workspace}
+          viewer={viewer}
+          tools={(call) => <BotToolsMenu workspaceId={call.workspaceId} callId={call.id} />}
+        />
       </SidebarProvider>
     </CallProvider>
   );

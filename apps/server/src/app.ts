@@ -5,6 +5,7 @@ import { googleAuth } from './http/google-auth.ts';
 import { collaboration } from './http/collaboration.ts';
 import { avatars } from './http/avatars.ts';
 import { files } from './http/files.ts';
+import { gateway } from './http/gateway.ts';
 import { health } from './http/health.ts';
 import { hooks } from './http/hooks.ts';
 import { livekit } from './http/livekit.ts';
@@ -32,7 +33,11 @@ export function createApp(
           livekit(media, callKeeper, services.logger),
         )
       : root;
-  const app = collaboration(withCalls, sockets.upgradeWebSocket, services, origin)
+  const app = gateway(
+    collaboration(withCalls, sockets.upgradeWebSocket, services, origin),
+    sockets.upgradeWebSocket,
+    services,
+  )
     .route('/hooks', hooks(services))
     .use(sameOrigin(origin))
     .route('/health', health(services, lifecycle))

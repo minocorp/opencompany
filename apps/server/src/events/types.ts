@@ -6,8 +6,10 @@ const ChannelMember = z.object({ channelId: z.uuid(), userId: z.uuid() });
 const MessageRef = z.object({ messageId: z.uuid() });
 const EphemeralRef = z.object({ ephemeralId: z.uuid(), channelId: z.uuid() });
 const HydratedMessage = z.object({ message: Message });
+const Reaction = { emoji: z.string(), userId: z.uuid() };
 const CallRef = z.object({ callId: z.uuid() });
 const CallLinkRef = z.object({ linkId: z.uuid() });
+const Changes = z.array(z.object({ field: z.string(), from: z.json(), to: z.json() })).optional();
 
 const workspaceEvents = [
   z.object({
@@ -20,6 +22,8 @@ const workspaceEvents = [
     data: z.object({ botId: z.uuid(), name: z.string() }),
   }),
   z.object({ type: z.literal('bot.deleted'), data: z.object({ botId: z.uuid() }) }),
+  z.object({ type: z.literal('bot.updated'), data: z.object({ botId: z.uuid() }) }),
+  z.object({ type: z.literal('run.updated'), data: z.object({ runId: z.uuid() }) }),
   z.object({
     type: z.literal('member.joined'),
     data: z.object({ userId: z.uuid(), role: z.enum(['admin', 'member']), invitationId: z.uuid() }),
@@ -98,7 +102,10 @@ const workspaceEvents = [
   z.object({ type: z.literal('call_link.updated'), data: CallLinkRef }),
   z.object({ type: z.literal('call_link.deleted'), data: CallLinkRef }),
   z.object({ type: z.literal('project.created'), data: z.object({ projectId: z.uuid() }) }),
-  z.object({ type: z.literal('project.updated'), data: z.object({ projectId: z.uuid() }) }),
+  z.object({
+    type: z.literal('project.updated'),
+    data: z.object({ projectId: z.uuid(), changes: Changes }),
+  }),
   z.object({ type: z.literal('project.deleted'), data: z.object({ projectId: z.uuid() }) }),
   z.object({
     type: z.literal('project_update.created'),
@@ -125,7 +132,12 @@ const workspaceEvents = [
   }),
   z.object({
     type: z.literal('issue.updated'),
-    data: z.object({ issueId: z.uuid(), identifier: z.string(), fields: z.array(z.string()) }),
+    data: z.object({
+      issueId: z.uuid(),
+      identifier: z.string(),
+      fields: z.array(z.string()),
+      changes: Changes,
+    }),
   }),
   z.object({
     type: z.literal('issue.deleted'),
@@ -136,8 +148,10 @@ const workspaceEvents = [
 export const EventPayload = z.discriminatedUnion('type', [
   ...workspaceEvents,
   z.object({ type: z.literal('message.created'), data: MessageRef }),
-  z.object({ type: z.literal('message.updated'), data: MessageRef }),
+  z.object({ type: z.literal('message.updated'), data: MessageRef.extend({ changes: Changes }) }),
   z.object({ type: z.literal('message.deleted'), data: MessageRef }),
+  z.object({ type: z.literal('reaction.added'), data: MessageRef.extend(Reaction) }),
+  z.object({ type: z.literal('reaction.removed'), data: MessageRef.extend(Reaction) }),
 ]);
 
 export type EventPayload = z.infer<typeof EventPayload>;
@@ -148,8 +162,13 @@ export const Event = z
     z.discriminatedUnion('type', [
       ...workspaceEvents,
       z.object({ type: z.literal('message.created'), data: HydratedMessage }),
-      z.object({ type: z.literal('message.updated'), data: HydratedMessage }),
+      z.object({
+        type: z.literal('message.updated'),
+        data: HydratedMessage.extend({ changes: Changes }),
+      }),
       z.object({ type: z.literal('message.deleted'), data: HydratedMessage }),
+      z.object({ type: z.literal('reaction.added'), data: HydratedMessage.extend(Reaction) }),
+      z.object({ type: z.literal('reaction.removed'), data: HydratedMessage.extend(Reaction) }),
     ]),
   );
 

@@ -9,11 +9,13 @@ import { PreferencesSection } from './preferences-section.tsx';
 import { ProfileSection } from './profile-section.tsx';
 import { SecuritySection } from './security-section.tsx';
 import { SettingsPage } from './settings-page.tsx';
+import { TranscriptsSection } from './transcripts-section.tsx';
 
 export function GeneralSettings({ workspace }: { workspace: Workspace }) {
   return (
     <SettingsPage title="General" workspace={workspace}>
       <GeneralSection workspace={workspace} />
+      {workspace.role !== 'member' && <TranscriptsSection workspace={workspace} />}
     </SettingsPage>
   );
 }

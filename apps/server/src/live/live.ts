@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, gt, lte, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { presences } from '@opencompany/db/schema';
+import { channelMembers, channels, messages, presences } from '@opencompany/db/schema';
 import type { Channel, Database } from '@opencompany/db';
 import type { Logger } from '../lib/logger.ts';
+import { isOpen } from '../modules/channels/access.ts';
 
 const channelName = 'opencompany_live';
 const heartbeatInterval = 20_000;
@@ -21,6 +22,17 @@ export const Signal = z.discriminatedUnion('type', [
       status: z.string().nullable(),
     }),
   }),
+  z.object({
+    type: z.literal('stream'),
+    data: z.object({
+      messageId: z.uuid(),
+      channelId: z.uuid(),
+      threadId: z.uuid().nullable(),
+      body: z.string(),
+      ui: z.json().nullable(),
+      streaming: z.boolean(),
+    }),
+  }),
 ]);
 
 export type Signal = z.infer<typeof Signal>;
@@ -36,6 +48,7 @@ const Notice = z.discriminatedUnion('kind', [
     status: z.string().nullable(),
     audience: z.array(z.uuid()),
   }),
+  z.object({ kind: z.literal('stream'), workspaceId: z.uuid(), messageId: z.uuid() }),
 ]);
 
 type Notice = z.infer<typeof Notice>;
@@ -94,11 +107,58 @@ export function createLive(db: Database, channel: Channel, logger: Logger) {
     );
   }
 
+  async function deliverStream(workspaceId: string, messageId: string) {
+    const local = sinks.get(workspaceId);
+    if (!local?.size) return;
+    const [message] = await db
+      .select({
+        channelId: messages.channelId,
+        threadId: messages.threadId,
+        body: messages.body,
+        ui: messages.ui,
+        streaming: messages.streaming,
+        kind: channels.kind,
+      })
+      .from(messages)
+      .innerJoin(channels, eq(channels.id, messages.channelId))
+      .where(eq(messages.id, messageId));
+    if (!message) return;
+    const userIds = [...new Set([...local].map((sink) => sink.userId))];
+    const audience = isOpen(message.kind)
+      ? new Set(userIds)
+      : new Set(
+          (
+            await db
+              .select({ userId: channelMembers.userId })
+              .from(channelMembers)
+              .where(
+                and(
+                  eq(channelMembers.channelId, message.channelId),
+                  inArray(channelMembers.userId, userIds),
+                ),
+              )
+          ).map(({ userId }) => userId),
+        );
+    const data = {
+      messageId,
+      channelId: message.channelId,
+      threadId: message.threadId,
+      body: message.body,
+      ui: message.ui,
+      streaming: message.streaming,
+    };
+    for (const sink of local) if (audience.has(sink.userId)) sink.push({ type: 'stream', data });
+  }
+
   function receive(payload: string) {
     const notice = Notice.safeParse(JSON.parse(payload));
     if (!notice.success) return logger.warn({ payload }, 'ignored malformed live signal');
     const { data } = notice;
     if (data.kind === 'presence') return scheduleRefresh(data.workspaceId);
+    if (data.kind === 'stream')
+      return void deliverStream(data.workspaceId, data.messageId).catch((error: unknown) =>
+        logger.warn({ err: error }, 'failed to deliver a streamed message'),
+      );
     const audience = new Set(data.audience);
     for (const sink of sinks.get(data.workspaceId) ?? []) {
       if (sink.userId === data.userId || !audience.has(sink.userId)) continue;
@@ -205,6 +265,10 @@ export function createLive(db: Database, channel: Channel, logger: Logger) {
       };
 
       return { signals, close };
+    },
+
+    async stream(workspaceId: string, messageId: string) {
+      await announce({ kind: 'stream', workspaceId, messageId });
     },
 
     async typing(notice: Omit<Extract<Notice, { kind: 'typing' }>, 'kind'>) {

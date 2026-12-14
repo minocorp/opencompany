@@ -1,41 +1,38 @@
 import { useSyncExternalStore } from 'react';
 
-export type PendingInvocation = {
+export type PendingCall = {
   id: string;
   channelId: string;
   threadId: string | null;
   botId: string;
-  name: string;
+  tool: string;
   state: 'working' | 'offline' | 'silent';
   startedAt: Date;
 };
 
-const answerWindow = 30_000;
+const answerWindow = 15 * 60_000;
 
-const none: readonly PendingInvocation[] = [];
-let pending: PendingInvocation[] = [];
-const cache = new Map<string, readonly PendingInvocation[]>();
+const none: readonly PendingCall[] = [];
+let pending: PendingCall[] = [];
+const cache = new Map<string, readonly PendingCall[]>();
 const listeners = new Set<() => void>();
 
-function publish(next: PendingInvocation[]) {
+function publish(next: PendingCall[]) {
   pending = next;
   cache.clear();
   for (const listener of listeners) listener();
 }
 
-export function addInvocation(invocation: PendingInvocation) {
-  publish([...pending, invocation]);
+export function addPendingCall(call: PendingCall) {
+  publish([...pending, call]);
   window.setTimeout(() => {
-    if (pending.some(({ id, state }) => id === invocation.id && state === 'working'))
-      publish(
-        pending.map((item) => (item.id === invocation.id ? { ...item, state: 'silent' } : item)),
-      );
+    if (pending.some(({ id, state }) => id === call.id && state === 'working'))
+      publish(pending.map((item) => (item.id === call.id ? { ...item, state: 'silent' } : item)));
   }, answerWindow);
 }
 
-export function dismissInvocation(invocationId: string) {
-  if (pending.some(({ id }) => id === invocationId))
-    publish(pending.filter(({ id }) => id !== invocationId));
+export function dismissPendingCall(callId: string) {
+  if (pending.some(({ id }) => id === callId)) publish(pending.filter(({ id }) => id !== callId));
 }
 
 function snapshot(place: string) {
@@ -50,7 +47,7 @@ function snapshot(place: string) {
   return found;
 }
 
-export function usePendingInvocations(channelId: string, threadId: string | null) {
+export function usePendingCalls(channelId: string, threadId: string | null) {
   const place = `${channelId}:${threadId ?? ''}`;
   return useSyncExternalStore(
     (listener) => {

@@ -1,6 +1,12 @@
 import type { Outputs } from '@/shared/api';
 
-export type CommandOption = Outputs['commands']['list'][number]['options'][number];
+export type CommandOption = {
+  name: string;
+  description: string;
+  type: 'string' | 'number' | 'boolean' | 'user' | 'channel' | 'issue';
+  required: boolean;
+  choices: { name: string; value: string }[];
+};
 
 export type CommandValues = Record<string, string | number | boolean>;
 
@@ -18,6 +24,39 @@ export type SlashCommand = {
 export type Resolvers = {
   issueId: (identifier: string) => string | undefined;
 };
+
+type ToolSchema = Outputs['tools']['list'][number]['inputSchema'];
+
+type Property = {
+  type?: string;
+  description?: string;
+  format?: string;
+  enum?: (string | number)[];
+};
+
+const formats: Record<string, CommandOption['type']> = {
+  'opencompany.user': 'user',
+  'opencompany.channel': 'channel',
+  'opencompany.issue': 'issue',
+};
+
+export function optionsFromSchema(schema: ToolSchema): CommandOption[] {
+  const properties = (schema.properties ?? {}) as Record<string, Property>;
+  const required = new Set((schema.required ?? []) as string[]);
+  return Object.entries(properties).map(([name, property]) => ({
+    name,
+    description: property.description ?? '',
+    type:
+      (property.format ? formats[property.format] : undefined) ??
+      (property.type === 'boolean'
+        ? 'boolean'
+        : property.type === 'number' || property.type === 'integer'
+          ? 'number'
+          : 'string'),
+    required: required.has(name),
+    choices: (property.enum ?? []).map((value) => ({ name: String(value), value: String(value) })),
+  }));
+}
 
 const mentionPattern = /^<@([0-9a-f-]{36})>$/i;
 const channelPattern = /^<#([0-9a-f-]{36})>$/i;

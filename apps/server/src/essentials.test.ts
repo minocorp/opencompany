@@ -68,16 +68,23 @@ describe('chat essentials', () => {
       expect((await alice.rpc.reactions.add({ messageId, emoji: '👩🏽‍💻' })).reactions).toHaveLength(1);
     });
 
-    it('announces changes as message updates', async () => {
+    it('announces each new reaction once', async () => {
       const channelId = await room('reaction-events');
       const { id: messageId } = await alice.rpc.messages.send({ channelId, body: 'x' });
       await bob.rpc.reactions.add({ messageId, emoji: '🎉' });
       await bob.rpc.reactions.add({ messageId, emoji: '🎉' });
       const events = await alice.rpc.events.list({ workspaceId, limit: 500 });
-      const updates = events.filter(
-        (event) => event.type === 'message.updated' && event.data.message.id === messageId,
+      const added = events.filter(
+        (event) => event.type === 'reaction.added' && event.data.message.id === messageId,
       );
-      expect(updates).toHaveLength(1);
+      expect(added).toMatchObject([
+        { data: { emoji: '🎉', message: { reactions: [{ emoji: '🎉' }] } } },
+      ]);
+      expect(
+        events.some(
+          (event) => event.type === 'message.updated' && event.data.message.id === messageId,
+        ),
+      ).toBe(false);
     });
   });
 

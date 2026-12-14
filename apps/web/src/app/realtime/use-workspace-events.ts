@@ -8,8 +8,9 @@ import { handleInboxEvent } from '@/entities/inbox';
 import { handleFavoriteEvent } from '@/entities/favorite';
 import { handleIssueEvent } from '@/entities/issue';
 import { handleMemberEvent, setOnline } from '@/entities/member';
-import { handleMessageEvent } from '@/entities/message';
+import { applyStream, handleMessageEvent } from '@/entities/message';
 import { handleProjectEvent } from '@/entities/project';
+import { handleRunEvent } from '@/entities/run';
 import { handleWorkspaceEvent } from '@/entities/workspace';
 import type { EventHandler, WorkspaceEvent, WorkspaceSignal } from '@/shared/api';
 import { follow } from './follow.ts';
@@ -25,6 +26,7 @@ const handlers: EventHandler[] = [
   handleCallEvent,
   handleDocumentEvent,
   handleFavoriteEvent,
+  handleRunEvent,
   handleWorkspaceEvent,
 ];
 
@@ -44,6 +46,7 @@ export function useWorkspaceEvents(workspaceId: string, viewerId: string, onLost
     };
     const onSignal = (signal: WorkspaceSignal) => {
       if (signal.type === 'presence') setOnline(workspaceId, signal.data.online);
+      else if (signal.type === 'stream') applyStream(queryClient, signal.data);
       else
         noteTyping(
           signal.data.channelId,

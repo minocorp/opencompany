@@ -12,7 +12,8 @@ export function collaboration(
   return app.get(
     '/collaboration',
     async (c, next) => {
-      if (c.req.header('origin') !== origin) return c.text('Forbidden', 403);
+      const from = c.req.header('origin');
+      if (from !== undefined && from !== origin) return c.text('Forbidden', 403);
       return next();
     },
     upgradeWebSocket((c) => {

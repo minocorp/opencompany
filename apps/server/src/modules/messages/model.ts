@@ -1,5 +1,6 @@
 import { eq, isNull, or, sql, type AnyColumn } from 'drizzle-orm';
 import { z } from 'zod';
+import { Ui } from '@opencompany/protocol/catalog';
 import { messages } from '@opencompany/db/schema';
 
 export const Attachment = z.object({
@@ -19,7 +20,17 @@ const WebhookAuthor = z.object({
   avatarUrl: z.string().nullable(),
 });
 
-export const InvocationSummary = z.object({ id: z.uuid(), userId: z.uuid(), name: z.string() });
+export const ToolUse = z.object({
+  id: z.uuid(),
+  userId: z.uuid().nullable(),
+  tool: z.string().nullable(),
+});
+
+export const App = z.object({
+  resourceUri: z.string(),
+  toolInput: z.record(z.string(), z.json()).nullable(),
+  toolResult: z.record(z.string(), z.json()).nullable(),
+});
 
 const CallCard = z.object({
   id: z.uuid(),
@@ -37,9 +48,14 @@ export const Message = z.object({
   threadPreview: z.string().nullable(),
   authorId: z.uuid().nullable(),
   webhook: WebhookAuthor.nullable(),
-  invocation: InvocationSummary.nullable(),
+  toolUse: ToolUse.nullable(),
   call: CallCard.nullable(),
+  runId: z.uuid().nullable(),
   body: z.string(),
+  ui: Ui.nullable().catch(null),
+  app: App.nullable().catch(null),
+  streaming: z.boolean(),
+  interrupted: z.boolean(),
   replyCount: z.number().int(),
   lastReplyAt: z.date().nullable(),
   replierIds: z.array(z.uuid()),
@@ -121,15 +137,9 @@ const webhook = sql<z.infer<typeof WebhookAuthor> | null>`(
   from webhooks where webhooks.id = messages.webhook_id
 )`;
 
-export const invocationOf = (invocationId: AnyColumn) => sql<z.infer<
-  typeof InvocationSummary
-> | null>`(
-  select json_build_object(
-    'id', command_invocations.id,
-    'userId', command_invocations.user_id,
-    'name', command_invocations.name
-  )
-  from command_invocations where command_invocations.id = ${invocationId}
+export const toolUseOf = (callId: AnyColumn) => sql<z.infer<typeof ToolUse> | null>`(
+  select json_build_object('id', bot_calls.id, 'userId', bot_calls.user_id, 'tool', bot_calls.tool)
+  from bot_calls where bot_calls.id = ${callId}
 )`;
 
 type StoredCallCard = {
@@ -160,6 +170,11 @@ const call = sql<StoredCallCard | null>`(
   from calls where calls.card_message_id = messages.id
 )`;
 
+export const storedJson = <Shape>(column: { mapFromDriverValue(value: string): unknown }) =>
+  sql<Shape | null>`${column}`.mapWith((value: unknown) =>
+    value === null ? null : (column.mapFromDriverValue(value as string) as Shape),
+  );
+
 export const inChannel = or(isNull(messages.threadId), eq(messages.alsoInChannel, true));
 
 const threadPreview = sql<string | null>`case when ${messages.alsoInChannel} then (
@@ -175,9 +190,14 @@ export const messageColumns = {
   threadPreview,
   authorId: messages.authorId,
   webhook,
-  invocation: invocationOf(messages.invocationId),
+  toolUse: toolUseOf(messages.callId),
   call,
+  runId: messages.runId,
   body: messages.body,
+  ui: storedJson<Ui>(messages.ui),
+  app: storedJson<z.infer<typeof App>>(messages.app),
+  streaming: messages.streaming,
+  interrupted: messages.interrupted,
   replyCount,
   lastReplyAt,
   replierIds,

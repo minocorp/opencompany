@@ -171,9 +171,14 @@ export function createCollaboration(
     maxDebounce: 10_000,
     extensions: [sync],
 
-    async onAuthenticate({ requestHeaders, documentName, connectionConfig }) {
-      const actor = await identify(requestHeaders, db);
+    async onAuthenticate({ requestHeaders, token, documentName, connectionConfig }) {
+      const actor = await identify(
+        token ? new Headers({ authorization: `Bearer ${token}` }) : requestHeaders,
+        db,
+      );
       if (!actor || !z.uuid().safeParse(documentName).success) throw new Error('Forbidden');
+      const scopes = actor.grant?.scopes;
+      if (scopes && !scopes.includes('documents:read')) throw new Error('Forbidden');
       const [document] = await db
         .select({ id: documents.id })
         .from(documents)
@@ -183,7 +188,7 @@ export function createCollaboration(
         )
         .where(eq(documents.id, documentName));
       if (!document) throw new Error('Forbidden');
-      connectionConfig.readOnly = false;
+      connectionConfig.readOnly = scopes ? !scopes.includes('documents:write') : false;
       return { userId: actor.id };
     },
   });

@@ -60,7 +60,7 @@ function CallLink({ code }: { code: string }) {
         <CallStage
           callId={session.callId}
           title={link.title}
-          canAdmit={link.access === 'member'}
+          member={link.access === 'member'}
           onMinimize={undefined}
           onCopyLink={undefined}
         />

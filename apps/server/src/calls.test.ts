@@ -66,6 +66,7 @@ describe('calls', () => {
       const call = await alice.rpc.calls.start({ channelId: channel.id });
 
       expect(await bob.rpc.calls.join({ callId: call.id })).toEqual({
+        url: expect.any(String),
         token: `${call.id}:${bob.id}`,
       });
       expect((await webhook({ type: 'joined', callId: call.id, userId: alice.id })).status).toBe(

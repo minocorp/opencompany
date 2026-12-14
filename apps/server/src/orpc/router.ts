@@ -2,10 +2,12 @@ import type { RouterClient } from '@orpc/server';
 import { account } from '../modules/account/router.ts';
 import { apiKeys } from '../modules/api-keys/router.ts';
 import { bots } from '../modules/bots/router.ts';
+import { schedules } from '../modules/schedules/router.ts';
 import { callLinks, calls } from '../modules/calls/router.ts';
 import { categories } from '../modules/channels/categories.ts';
 import { channels } from '../modules/channels/router.ts';
-import { commands } from '../modules/commands/router.ts';
+import { tools } from '../modules/tools/router.ts';
+import { runs } from '../modules/runs/router.ts';
 import { cycles } from '../modules/cycles/router.ts';
 import { inbox } from '../modules/inbox/router.ts';
 import { ephemerals } from '../modules/ephemerals/router.ts';
@@ -36,13 +38,15 @@ export const router = {
   members,
   invitations,
   bots,
+  schedules,
   channels,
   categories,
   favorites,
   messages,
   ephemerals,
   inbox,
-  commands,
+  tools,
+  runs,
   webhooks,
   files,
   reactions,
@@ -61,4 +65,7 @@ export const router = {
   events,
 };
 
-export type ApiClient = RouterClient<typeof router>;
+export type ApiClient<CallContext extends object = Record<never, never>> = RouterClient<
+  typeof router,
+  CallContext
+>;

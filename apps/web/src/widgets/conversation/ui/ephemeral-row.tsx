@@ -4,9 +4,10 @@ import { toast } from 'sonner';
 import { Spinner } from '@opencompany/ui/components/spinner';
 import { BotBadge, MemberAvatar, UserAvatar, type Member } from '@/entities/member';
 import { ephemeralsQuery, MessageBody, MessageView, type Ephemeral } from '@/entities/message';
+import { BotUi, isRenderable } from '@/features/bot-ui';
 import { useMessageRenderers } from '@/features/rich-text';
 import { errorMessage, orpc } from '@/shared/api';
-import { dismissInvocation, type PendingInvocation } from '../model/invocations.ts';
+import { dismissPendingCall, type PendingCall } from '../model/pending-calls.ts';
 
 function BotAuthor({ member, fallback }: { member: Member | undefined; fallback: string }) {
   return (
@@ -68,55 +69,65 @@ export function EphemeralRow({
     <MessageView
       message={{ createdAt: ephemeral.createdAt, editedAt: null, deletedAt: null }}
       preface={
-        ephemeral.invocation && (
+        ephemeral.toolUse?.tool && (
           <>
-            You used <span className="font-mono">/{ephemeral.invocation.name}</span>
+            You used <span className="font-mono">/{ephemeral.toolUse.tool}</span>
           </>
         )
       }
       avatar={botAvatar(author)}
       author={<BotAuthor member={author} fallback="Bot" />}
-      body={<MessageBody body={ephemeral.body} {...renderers} />}
+      body={
+        ephemeral.ui && isRenderable(ephemeral.ui) ? (
+          <BotUi
+            ui={ephemeral.ui}
+            botId={ephemeral.authorId}
+            workspaceId={workspace.id}
+            source={{ messageId: ephemeral.id }}
+            markdown={(text) => <MessageBody body={text} {...renderers} />}
+          />
+        ) : (
+          <MessageBody body={ephemeral.body} {...renderers} />
+        )
+      }
       footer={<Privately onDismiss={() => dismiss.mutate({ ephemeralId: ephemeral.id })} />}
     />
   );
 }
 
-export function InvocationRow({
-  invocation,
+export function PendingCallRow({
+  call,
   members,
 }: {
-  invocation: PendingInvocation;
+  call: PendingCall;
   members: Map<string, Member>;
 }) {
-  const bot = members.get(invocation.botId);
+  const bot = members.get(call.botId);
   const name = bot?.name ?? 'The bot';
   const text =
-    invocation.state === 'working'
+    call.state === 'working'
       ? `${name} is working on it…`
-      : invocation.state === 'offline'
-        ? `${name} is offline. It gets the command when it’s back.`
+      : call.state === 'offline'
+        ? `${name} is offline. Try again once it’s back.`
         : `${name} didn’t respond.`;
   return (
     <MessageView
-      message={{ createdAt: invocation.startedAt, editedAt: null, deletedAt: null }}
+      message={{ createdAt: call.startedAt, editedAt: null, deletedAt: null }}
       preface={
         <>
-          You used <span className="font-mono">/{invocation.name}</span>
+          You used <span className="font-mono">/{call.tool}</span>
         </>
       }
       avatar={botAvatar(bot)}
       author={<BotAuthor member={bot} fallback="Bot" />}
       body={
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          {invocation.state === 'working' && <Spinner className="size-3.5" />}
+          {call.state === 'working' && <Spinner className="size-3.5" />}
           {text}
         </p>
       }
       footer={
-        invocation.state !== 'working' && (
-          <Privately onDismiss={() => dismissInvocation(invocation.id)} />
-        )
+        call.state !== 'working' && <Privately onDismiss={() => dismissPendingCall(call.id)} />
       }
     />
   );

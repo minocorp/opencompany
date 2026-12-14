@@ -2,10 +2,16 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { Channel } from '@/entities/channel';
 import { useMembers } from '@/entities/member';
+import { openFormFrom } from '@/features/bot-ui';
 import { openCreateIssue } from '@/features/create-issue';
 import { client, orpc } from '@/shared/api';
-import type { CommandOption, CommandValues, SlashCommand } from './commands.ts';
-import { addInvocation } from './invocations.ts';
+import {
+  optionsFromSchema,
+  type CommandOption,
+  type CommandValues,
+  type SlashCommand,
+} from './commands.ts';
+import { addPendingCall } from './pending-calls.ts';
 
 const leadingEmoji = /^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*/u;
 
@@ -29,8 +35,10 @@ export function useSlashCommands({
 }): SlashCommand[] {
   const queryClient = useQueryClient();
   const members = useMembers(workspaceId);
-  const { data: botCommands = [] } = useQuery(
-    orpc.commands.list.queryOptions({ input: { channelId: channel.id } }),
+  const { data: botTools = [] } = useQuery(
+    orpc.tools.list.queryOptions({
+      input: { workspaceId, surface: 'slash', channelId: channel.id },
+    }),
   );
   const refreshChannels = () => queryClient.invalidateQueries({ queryKey: orpc.channels.key() });
   const room = channel.kind === 'public' || channel.kind === 'private';
@@ -113,27 +121,33 @@ export function useSlashCommands({
     ),
   ].filter((command): command is SlashCommand => Boolean(command));
 
-  const fromBots = botCommands.map((command): SlashCommand => ({
-    key: `${command.botId}:${command.name}`,
-    name: command.name,
-    description: command.description,
-    options: command.options,
-    source: { kind: 'bot', botId: command.botId, botName: command.botName },
+  const fromBots = botTools.map((tool): SlashCommand => ({
+    key: `${tool.botId}:${tool.name}`,
+    name: tool.name,
+    description: tool.description,
+    options: optionsFromSchema(tool.inputSchema),
+    source: { kind: 'bot', botId: tool.botId, botName: tool.botName },
     run: async (values) => {
-      const { invocationId, reachable } = await client.commands.invoke({
-        channelId: channel.id,
-        ...(threadId && { threadId }),
-        botId: command.botId,
-        name: command.name,
+      const outcome = await client.tools.invoke({
+        botId: tool.botId,
+        tool: tool.name,
+        surface: 'slash',
         arguments: values,
+        context: { channelId: channel.id, ...(threadId && { threadId }) },
       });
-      addInvocation({
-        id: invocationId,
+      if (openFormFrom(tool.botId, outcome) || outcome.status === 'completed') return;
+      addPendingCall({
+        id: outcome.callId,
         channelId: channel.id,
         threadId,
-        botId: command.botId,
-        name: command.name,
-        state: reachable ? 'working' : 'offline',
+        botId: tool.botId,
+        tool: tool.name,
+        state:
+          outcome.status === 'deferred'
+            ? 'working'
+            : outcome.status === 'offline'
+              ? 'offline'
+              : 'silent',
         startedAt: new Date(),
       });
     },

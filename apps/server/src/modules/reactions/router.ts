@@ -43,7 +43,12 @@ export const reactions = {
           .values({ messageId: message.id, userId: context.actor.id, emoji: input.emoji })
           .onConflictDoNothing()
           .returning({ emoji: table.emoji });
-        if (added) announce(emit, channel, message.id);
+        if (added)
+          announce(emit, channel, 'reaction.added', {
+            messageId: message.id,
+            emoji: input.emoji,
+            userId: context.actor.id,
+          });
         return findMessage(tx, message.id);
       });
     }),
@@ -75,7 +80,12 @@ export const reactions = {
             ),
           )
           .returning({ emoji: table.emoji });
-        if (removed.length > 0) announce(emit, channel, message.id);
+        if (removed.length > 0)
+          announce(emit, channel, 'reaction.removed', {
+            messageId: message.id,
+            emoji: input.emoji,
+            userId: context.actor.id,
+          });
         return findMessage(tx, message.id);
       });
     }),
@@ -88,10 +98,13 @@ async function requireReactable(db: Database, messageId: string, userId: string)
   return found;
 }
 
-function announce(emit: Emit, channel: ChannelAccess, messageId: string) {
-  emit(
-    channel.workspaceId,
-    { type: 'message.updated', data: { messageId } },
-    { channelId: channel.id },
-  );
+type Reaction = { messageId: string; emoji: string; userId: string };
+
+function announce(
+  emit: Emit,
+  channel: ChannelAccess,
+  type: 'reaction.added' | 'reaction.removed',
+  data: Reaction,
+) {
+  emit(channel.workspaceId, { type, data }, { channelId: channel.id });
 }

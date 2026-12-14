@@ -138,9 +138,18 @@ export const projects = {
             .update(table)
             .set({ ...values, updatedAt: new Date() })
             .where(eq(table.id, projectId));
-          emit(project.workspaceId, { type: 'project.updated', data: { projectId } });
         }
-        return (await findProject(tx, projectId))!;
+        const after = (await findProject(tx, projectId))!;
+        const changes = Object.keys(values)
+          .map((field) => ({
+            field,
+            from: asJson(before[field as keyof typeof before]),
+            to: asJson(after[field as keyof typeof after]),
+          }))
+          .filter(({ from, to }) => JSON.stringify(from) !== JSON.stringify(to));
+        if (changes.length > 0)
+          emit(project.workspaceId, { type: 'project.updated', data: { projectId, changes } });
+        return after;
       });
     }),
 
@@ -245,3 +254,7 @@ export const projectUpdates = {
       });
     }),
 };
+
+function asJson(value: unknown): z.core.util.JSONType {
+  return value instanceof Date ? value.toISOString() : ((value ?? null) as z.core.util.JSONType);
+}

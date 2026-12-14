@@ -18,7 +18,7 @@ import { ConfirmButton } from './confirm-button.tsx';
 import { NameDialog } from './name-dialog.tsx';
 import { Section } from './section.tsx';
 
-type Bot = Outputs['bots']['list'][number];
+type Bot = Outputs['bots']['create'];
 
 export function BotsSection({ workspace }: { workspace: Workspace }) {
   const queryClient = useQueryClient();

@@ -14,6 +14,7 @@ import { useUploads } from '../model/uploads.ts';
 import { buildRows } from '../lib/rows.ts';
 import { Composer } from './composer.tsx';
 import { MessageRow, type RowContext } from './message-row.tsx';
+import { RunStrip } from './run-strip.tsx';
 import { TypingIndicator } from './typing-indicator.tsx';
 import { usePrivateRows } from './use-private-rows.tsx';
 import { useSlashAssist } from './use-slash-assist.tsx';
@@ -172,6 +173,7 @@ export function ThreadPanel({
       </div>
       {root.data && context.canPost && !root.data.deletedAt && (
         <div className="px-3 pb-1">
+          <RunStrip channelId={root.data.channelId} threadId={threadId} context={context} />
           {slash.commandForm}
           <div className={cn(slash.commandForm && 'hidden')}>
             <Composer
