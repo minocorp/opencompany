@@ -37,7 +37,7 @@ export async function createHarness() {
   };
 
   async function startInstance() {
-    const logger = pino({ level: 'silent' });
+    const logger = pino({ level: process.env.TEST_LOG_LEVEL ?? 'silent' });
     const broker = createBroker(db, channel, logger);
     await broker.start();
 

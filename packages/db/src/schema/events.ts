@@ -1,4 +1,5 @@
 import { bigint, index, jsonb, primaryKey, snakeCase, text, uuid } from 'drizzle-orm/pg-core';
+import { channels } from './chat.ts';
 import { createdAt } from './columns.ts';
 import { users } from './identity.ts';
 import { workspaces } from './workspaces.ts';
@@ -19,6 +20,7 @@ export const events = snakeCase.table(
     seq: bigint({ mode: 'number' }).notNull(),
     type: text().notNull(),
     actorId: uuid().references(() => users.id, { onDelete: 'set null' }),
+    channelId: uuid().references(() => channels.id, { onDelete: 'cascade' }),
     data: jsonb().notNull(),
     createdAt: createdAt(),
   },

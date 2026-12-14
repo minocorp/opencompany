@@ -2,7 +2,13 @@ import { and, asc, eq, inArray, or } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
-import { members as table, users, workspaces } from '@opencompany/db/schema';
+import {
+  channelMembers,
+  channels,
+  members as table,
+  users,
+  workspaces,
+} from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import type { Emit } from '../../events/log.ts';
 import { authed, human } from '../../orpc/base.ts';
@@ -181,5 +187,19 @@ async function removeMember(
   await tx
     .delete(table)
     .where(and(eq(table.workspaceId, workspaceId), eq(table.userId, target.userId)));
+  await tx
+    .delete(channelMembers)
+    .where(
+      and(
+        eq(channelMembers.userId, target.userId),
+        inArray(
+          channelMembers.channelId,
+          tx
+            .select({ id: channels.id })
+            .from(channels)
+            .where(eq(channels.workspaceId, workspaceId)),
+        ),
+      ),
+    );
   emit(workspaceId, { type: 'member.removed', data: { userId: target.userId } });
 }
