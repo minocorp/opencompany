@@ -1,7 +1,12 @@
 import { z } from 'zod';
+import { Message } from '../modules/messages/model.ts';
 import { Role } from '../modules/workspaces/access.ts';
 
-export const EventPayload = z.discriminatedUnion('type', [
+const ChannelMember = z.object({ channelId: z.uuid(), userId: z.uuid() });
+const MessageRef = z.object({ messageId: z.uuid() });
+const HydratedMessage = z.object({ message: Message });
+
+const workspaceEvents = [
   z.object({
     type: z.literal('workspace.created'),
     data: z.object({ name: z.string(), slug: z.string() }),
@@ -20,12 +25,37 @@ export const EventPayload = z.discriminatedUnion('type', [
     data: z.object({ userId: z.uuid(), from: Role, to: Role }),
   }),
   z.object({ type: z.literal('member.removed'), data: z.object({ userId: z.uuid() }) }),
+  z.object({
+    type: z.literal('channel.created'),
+    data: z.object({
+      channelId: z.uuid(),
+      kind: z.enum(['public', 'private', 'direct']),
+      name: z.string().nullable(),
+    }),
+  }),
+  z.object({ type: z.literal('channel.archived'), data: z.object({ channelId: z.uuid() }) }),
+  z.object({ type: z.literal('channel.member_joined'), data: ChannelMember }),
+  z.object({ type: z.literal('channel.member_left'), data: ChannelMember }),
+] as const;
+
+export const EventPayload = z.discriminatedUnion('type', [
+  ...workspaceEvents,
+  z.object({ type: z.literal('message.created'), data: MessageRef }),
+  z.object({ type: z.literal('message.updated'), data: MessageRef }),
+  z.object({ type: z.literal('message.deleted'), data: MessageRef }),
 ]);
 
 export type EventPayload = z.infer<typeof EventPayload>;
 
 export const Event = z
   .object({ seq: z.number().int().positive(), actorId: z.uuid().nullable(), createdAt: z.date() })
-  .and(EventPayload);
+  .and(
+    z.discriminatedUnion('type', [
+      ...workspaceEvents,
+      z.object({ type: z.literal('message.created'), data: HydratedMessage }),
+      z.object({ type: z.literal('message.updated'), data: HydratedMessage }),
+      z.object({ type: z.literal('message.deleted'), data: HydratedMessage }),
+    ]),
+  );
 
 export type Event = z.infer<typeof Event>;

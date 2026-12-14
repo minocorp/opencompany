@@ -26,7 +26,7 @@ export const events = {
     .output(z.array(Event))
     .handler(async ({ input, context }) => {
       await requireMember(context.db, input.workspaceId, context.actor.id);
-      return context.events.read(input.workspaceId, input.after, input.limit);
+      return context.events.read(input.workspaceId, context.actor.id, input.after, input.limit);
     }),
 
   subscribe: authed
@@ -45,6 +45,7 @@ export const events = {
       await authorize();
       yield* context.events.follow({
         workspaceId: input.workspaceId,
+        viewerId: context.actor.id,
         after: input.after,
         signal,
         authorize,

@@ -1,17 +1,49 @@
-import { and, asc, eq, gt, sql } from 'drizzle-orm';
-import { eventSequences, events } from '@opencompany/db/schema';
+import { and, asc, eq, exists, gt, inArray, isNull, or, sql } from 'drizzle-orm';
+import { channelMembers, channels, eventSequences, events, messages } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
+import { messageColumns, type Message } from '../modules/messages/model.ts';
 import type { Broker } from './broker.ts';
-import { Event, type EventPayload } from './types.ts';
+import { Event, EventPayload } from './types.ts';
 
-export type Emit = (workspaceId: string, event: EventPayload) => void;
+export type Emit = (workspaceId: string, event: EventPayload, channelId?: string) => void;
+
+type Pending = { workspaceId: string; event: EventPayload; channelId: string | null };
 
 export type EventLog = ReturnType<typeof createEventLog>;
 
 const pageSize = 100;
 
 export function createEventLog(db: Database, broker: Broker) {
-  async function read(workspaceId: string, after: number, limit = pageSize) {
+  function visibleTo(userId: string) {
+    return or(
+      isNull(events.channelId),
+      exists(
+        db
+          .select({ id: channels.id })
+          .from(channels)
+          .where(and(eq(channels.id, events.channelId), eq(channels.kind, 'public'))),
+      ),
+      exists(
+        db
+          .select({ id: channelMembers.channelId })
+          .from(channelMembers)
+          .where(
+            and(eq(channelMembers.channelId, events.channelId), eq(channelMembers.userId, userId)),
+          ),
+      ),
+    );
+  }
+
+  async function hydrate(messageIds: string[]) {
+    if (messageIds.length === 0) return new Map<string, Message>();
+    const rows = await db
+      .select(messageColumns)
+      .from(messages)
+      .where(inArray(messages.id, messageIds));
+    return new Map(rows.map((message) => [message.id, message]));
+  }
+
+  async function read(workspaceId: string, viewerId: string, after: number, limit = pageSize) {
     const rows = await db
       .select({
         seq: events.seq,
@@ -21,10 +53,24 @@ export function createEventLog(db: Database, broker: Broker) {
         createdAt: events.createdAt,
       })
       .from(events)
-      .where(and(eq(events.workspaceId, workspaceId), gt(events.seq, after)))
+      .where(and(eq(events.workspaceId, workspaceId), gt(events.seq, after), visibleTo(viewerId)))
       .orderBy(asc(events.seq))
       .limit(limit);
-    return rows.map((row) => Event.parse(row));
+
+    const stored = rows.map((row) => ({ ...row, payload: EventPayload.parse(row) }));
+    const messagesById = await hydrate(
+      stored.flatMap(({ payload }) =>
+        payload.type.startsWith('message.') ? [messageIdOf(payload)] : [],
+      ),
+    );
+
+    return stored.map(({ payload, ...row }) =>
+      Event.parse(
+        payload.type.startsWith('message.')
+          ? { ...row, data: { message: messagesById.get(messageIdOf(payload)) } }
+          : row,
+      ),
+    );
   }
 
   async function head(workspaceId: string) {
@@ -41,11 +87,13 @@ export function createEventLog(db: Database, broker: Broker) {
     async write<T>(actorId: string | null, work: (tx: Database, emit: Emit) => Promise<T>) {
       const committed = new Map<string, number>();
       const result = await db.transaction(async (tx) => {
-        const pending: [string, EventPayload][] = [];
-        const value = await work(tx, (workspaceId, event) => pending.push([workspaceId, event]));
-        pending.sort(([a], [b]) => a.localeCompare(b));
-        for (const [workspaceId, event] of pending) {
-          committed.set(workspaceId, await append(tx, workspaceId, actorId, event));
+        const pending: Pending[] = [];
+        const value = await work(tx, (workspaceId, event, channelId) =>
+          pending.push({ workspaceId, event, channelId: channelId ?? null }),
+        );
+        pending.sort((a, b) => a.workspaceId.localeCompare(b.workspaceId));
+        for (const entry of pending) {
+          committed.set(entry.workspaceId, await append(tx, actorId, entry));
         }
         return value;
       });
@@ -55,11 +103,12 @@ export function createEventLog(db: Database, broker: Broker) {
 
     async *follow(options: {
       workspaceId: string;
+      viewerId: string;
       after: number | undefined;
       signal: AbortSignal | undefined;
       authorize: () => Promise<void>;
     }) {
-      const { workspaceId, signal, authorize } = options;
+      const { workspaceId, viewerId, signal, authorize } = options;
       let closed = signal?.aborted ?? false;
       let pending = true;
       let wake: (() => void) | undefined;
@@ -90,7 +139,7 @@ export function createEventLog(db: Database, broker: Broker) {
 
           let page: Event[];
           do {
-            page = await read(workspaceId, cursor);
+            page = await read(workspaceId, viewerId, cursor);
             if (page.length === 0) break;
             await authorize();
             for (const event of page) {
@@ -109,9 +158,8 @@ export function createEventLog(db: Database, broker: Broker) {
 
 async function append(
   tx: Database,
-  workspaceId: string,
   actorId: string | null,
-  event: EventPayload,
+  { workspaceId, event, channelId }: Pending,
 ) {
   const [sequence] = await tx
     .insert(eventSequences)
@@ -121,8 +169,17 @@ async function append(
       set: { lastSeq: sql`${eventSequences.lastSeq} + 1` },
     })
     .returning({ seq: eventSequences.lastSeq });
-  await tx
-    .insert(events)
-    .values({ workspaceId, seq: sequence!.seq, actorId, type: event.type, data: event.data });
+  await tx.insert(events).values({
+    workspaceId,
+    seq: sequence!.seq,
+    actorId,
+    channelId,
+    type: event.type,
+    data: event.data,
+  });
   return sequence!.seq;
+}
+
+function messageIdOf(payload: EventPayload) {
+  return (payload.data as { messageId: string }).messageId;
 }
