@@ -11,10 +11,12 @@ import { useMembers } from '@/entities/member';
 import { messagesQuery, type Message } from '@/entities/message';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
+import { useToggleReaction } from '../model/reactions.ts';
 import { errorMessage, orpc } from '@/shared/api';
 import { buildRows } from '../lib/rows.ts';
 import { useMarkRead } from '../model/mark-read.ts';
 import { useOutgoing, useSendMessage } from '../model/send.ts';
+import { useUploads } from '../model/uploads.ts';
 import { ChannelHeader } from './channel-header.tsx';
 import { Composer } from './composer.tsx';
 import { MessageRow, type RowContext } from './message-row.tsx';
@@ -39,6 +41,8 @@ export function ChannelPage({
   const history = useInfiniteQuery(messagesQuery(channelId));
   const outgoing = useOutgoing(channelId, null, viewer.id);
   const sender = useSendMessage();
+  const uploads = useUploads(workspace.id);
+  const react = useToggleReaction(viewer.id);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [atBottom, setAtBottom] = useState(true);
   const join = useMutation(
@@ -88,8 +92,8 @@ export function ChannelPage({
   const label = channelLabel(current, viewer.id, nameOf);
   const canModerate = workspace.role !== 'member';
   const canPost = current.joined && !current.archivedAt;
-  const draftOf = (message: Message) =>
-    outgoing.find((item) => item.message.id === message.id)?.draft;
+  const sendingOf = (message: Message) =>
+    outgoing.find((item) => item.message.id === message.id)?.sending;
   const openThread = (id: string | null) =>
     void navigate({
       to: '/$workspace/c/$channelId',
@@ -98,6 +102,8 @@ export function ChannelPage({
     });
 
   const context: RowContext = {
+    workspaceId: workspace.id,
+    workspaceSlug: workspace.slug,
     viewerId: viewer.id,
     members: members.byId,
     canModerate,
@@ -105,13 +111,14 @@ export function ChannelPage({
     editingId,
     setEditingId,
     openThread: (id) => openThread(id),
+    react,
     retry: (message) => {
-      const draft = draftOf(message);
-      if (draft) sender.retry(draft);
+      const sending = sendingOf(message);
+      if (sending) sender.retry(sending);
     },
     discard: (message) => {
-      const draft = draftOf(message);
-      if (draft) sender.discard(draft);
+      const sending = sendingOf(message);
+      if (sending) sender.discard(sending);
     },
   };
 
@@ -129,11 +136,7 @@ export function ChannelPage({
   return (
     <div className="flex h-full min-h-0">
       <section className={cn('flex min-w-0 flex-1 flex-col', threadId && 'hidden md:flex')}>
-        <ChannelHeader
-          channel={current}
-          label={label}
-          canArchive={canModerate || current.createdBy === viewer.id}
-        />
+        <ChannelHeader channel={current} label={label} workspace={workspace} viewerId={viewer.id} />
         {history.isPending ? (
           <div className="flex flex-1 items-center justify-center">
             <Spinner />
@@ -163,8 +166,9 @@ export function ChannelPage({
               key={channelId}
               placeholder={current.kind === 'direct' ? `Message ${label}` : `Message #${label}`}
               members={members.list}
+              uploads={uploads}
               focusOnMount
-              onSubmit={(body) => sender.send(channelId, null, body)}
+              onSubmit={(body, attachments) => sender.send(channelId, null, body, attachments)}
             />
           ) : current.archivedAt ? (
             <p className="rounded-lg border bg-muted/40 p-3 text-center text-sm text-muted-foreground">

@@ -1,0 +1,58 @@
+import { client } from '@/shared/api';
+
+export type PushState = 'unsupported' | 'blocked' | 'off' | 'on';
+
+const supported = () =>
+  'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+export function registerServiceWorker() {
+  if (supported()) void navigator.serviceWorker.register('/sw.js');
+}
+
+async function currentSubscription() {
+  const registration = await navigator.serviceWorker.ready;
+  return registration.pushManager.getSubscription();
+}
+
+async function save(subscription: PushSubscription) {
+  const { endpoint, keys } = subscription.toJSON();
+  if (!endpoint || !keys?.p256dh || !keys.auth)
+    throw new Error('This browser returned an unusable subscription');
+  await client.notifications.subscribe({
+    endpoint,
+    keys: { p256dh: keys.p256dh, auth: keys.auth },
+  });
+}
+
+export async function pushState(): Promise<PushState> {
+  if (!supported()) return 'unsupported';
+  if (Notification.permission === 'denied') return 'blocked';
+  const subscription = await currentSubscription();
+  if (!subscription || Notification.permission !== 'granted') return 'off';
+  await save(subscription);
+  return 'on';
+}
+
+export async function enablePush() {
+  if ((await Notification.requestPermission()) !== 'granted')
+    throw new Error('Allow notifications for this site in your browser settings');
+  const registration = await navigator.serviceWorker.ready;
+  const { publicKey } = await client.notifications.pushKey();
+  const subscription =
+    (await registration.pushManager.getSubscription()) ??
+    (await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: publicKey,
+    }));
+  await save(subscription);
+}
+
+export async function disablePush() {
+  if (!supported()) return;
+  const subscription = await currentSubscription();
+  if (!subscription) return;
+  await client.notifications
+    .unsubscribe({ endpoint: subscription.endpoint })
+    .catch(() => undefined);
+  await subscription.unsubscribe();
+}

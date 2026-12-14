@@ -3,6 +3,7 @@ import { RPCHandler } from '@orpc/server/fetch';
 import { OpenAPIGenerator } from '@orpc/openapi';
 import { OpenAPIHandler } from '@orpc/openapi/fetch';
 import { OpenAPIReferenceHandlerPlugin } from '@orpc/openapi/plugins';
+import { RequestLimitHandlerPlugin } from '@orpc/server/plugins';
 import { identify } from '../auth/actor.ts';
 import { router } from '../orpc/router.ts';
 import type { Context } from '../orpc/base.ts';
@@ -10,8 +11,10 @@ import type { Services } from '../services.ts';
 
 type Handler = Pick<RPCHandler<Context>, 'handle'>;
 
+const formOverhead = 1024 * 1024;
+
 export function rpc(services: Services) {
-  return mount(new RPCHandler(router), '/rpc', services);
+  return mount(new RPCHandler(router, { plugins: [requestLimit(services)] }), '/rpc', services);
 }
 
 export function openApi(services: Services) {
@@ -20,9 +23,18 @@ export function openApi(services: Services) {
       base: { info: { title: 'opencompany', version: '0.0.0' } },
     });
   const handler = new OpenAPIHandler(router, {
-    plugins: [new OpenAPIReferenceHandlerPlugin({ spec, docsTitle: 'opencompany API' })],
+    plugins: [
+      requestLimit(services),
+      new OpenAPIReferenceHandlerPlugin({ spec, docsTitle: 'opencompany API' }),
+    ],
   });
   return mount(handler, '/api', services);
+}
+
+function requestLimit(services: Services) {
+  return new RequestLimitHandlerPlugin<Context>({
+    maxBodySize: services.maxUploadBytes + formOverhead,
+  });
 }
 
 function mount(handler: Handler, prefix: `/${string}`, services: Services): MiddlewareHandler {

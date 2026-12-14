@@ -1,6 +1,7 @@
 import { orpc, type Outputs } from '@/shared/api';
 
 export type Message = Outputs['messages']['get'];
+export type Attachment = Message['attachments'][number];
 
 const pageSize = 50;
 

@@ -6,6 +6,8 @@ import { createBroker } from './events/broker.ts';
 import { createEventLog } from './events/log.ts';
 import { createLifecycle } from './lifecycle.ts';
 import { createLogger } from './lib/logger.ts';
+import { createPush, pushSubject } from './notifications/push.ts';
+import { createStorage } from './storage/storage.ts';
 
 const config = loadConfig();
 const logger = createLogger(config.logLevel, !config.production);
@@ -21,6 +23,9 @@ const services = {
   events: createEventLog(database.db, broker),
   logger,
   secureCookies: config.publicUrl.protocol === 'https:',
+  storage: createStorage(config.storage),
+  push: createPush(database.db, logger, { subject: pushSubject(config.publicUrl) }),
+  maxUploadBytes: config.maxUploadBytes,
 };
 const app = createApp(services, lifecycle, config.publicUrl.origin, config.webRoot);
 

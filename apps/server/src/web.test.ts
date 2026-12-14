@@ -14,6 +14,7 @@ describe('web app', () => {
     await mkdir(join(root, 'assets'));
     await writeFile(join(root, 'index.html'), '<!doctype html><title>app</title>');
     await writeFile(join(root, 'assets', 'main-abc123.js'), 'console.log(1)');
+    await writeFile(join(root, 'sw.js'), 'self.skipWaiting()');
     const harness = await createHarness();
     ({ fetch } = await harness.startInstance(root));
   });
@@ -29,6 +30,12 @@ describe('web app', () => {
     const response = await fetch('/assets/main-abc123.js');
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toContain('immutable');
+  });
+
+  it('serves other public files without caching them', async () => {
+    const response = await fetch('/sw.js');
+    expect(await response.text()).toBe('self.skipWaiting()');
+    expect(response.headers.get('cache-control')).toBe('no-cache');
   });
 
   it('leaves unknown assets and API paths as not found', async () => {

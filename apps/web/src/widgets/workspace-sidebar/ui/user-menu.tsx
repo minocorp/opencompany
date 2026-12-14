@@ -20,6 +20,7 @@ import {
 } from '@opencompany/ui/components/sidebar';
 import { UserAvatar } from '@/entities/member';
 import type { Viewer } from '@/entities/session';
+import { disablePush, NotificationsItem } from '@/features/push-notifications';
 import { auth } from '@/shared/api';
 
 const themes = [
@@ -34,6 +35,7 @@ export function UserMenu({ viewer }: { viewer: Viewer }) {
   const navigate = useNavigate();
 
   async function signOut() {
+    await disablePush();
     await auth.signOut();
     queryClient.clear();
     await navigate({ to: '/sign-in' });
@@ -61,6 +63,8 @@ export function UserMenu({ viewer }: { viewer: Viewer }) {
                 ))}
               </DropdownMenuRadioGroup>
             </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <NotificationsItem />
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => void signOut()}>
               <LogOutIcon /> Sign out

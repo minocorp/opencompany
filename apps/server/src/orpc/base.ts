@@ -15,12 +15,12 @@ export const procedure = os.$context<Context>().use(async ({ context, path, next
   }
 });
 
-export const authed = procedure.use(({ context, next }) => {
+export const authenticated = procedure.use(({ context, next }) => {
   if (!context.actor) throw new ORPCError('UNAUTHORIZED');
   return next({ context: { actor: context.actor } });
 });
 
-export const human = authed.use(({ context, next }) => {
+export const human = authenticated.use(({ context, next }) => {
   if (context.actor.kind !== 'human')
     throw new ORPCError('FORBIDDEN', { message: 'Only humans can do this' });
   return next();

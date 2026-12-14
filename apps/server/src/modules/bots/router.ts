@@ -11,7 +11,7 @@ import {
   listApiKeys,
   revokeApiKey,
 } from '../../auth/api-keys.ts';
-import { authed } from '../../orpc/base.ts';
+import { authenticated } from '../../orpc/base.ts';
 import { requireManager, requireMember } from '../workspaces/access.ts';
 
 const Bot = z.object({
@@ -26,7 +26,7 @@ const Bot = z.object({
 const BotId = z.object({ botId: z.uuid() });
 
 export const bots = {
-  create: authed
+  create: authenticated
     .meta(
       openapi({ method: 'POST', path: '/workspaces/{workspaceId}/bots', summary: 'Create a bot' }),
     )
@@ -62,7 +62,7 @@ export const bots = {
       });
     }),
 
-  list: authed
+  list: authenticated
     .meta(openapi({ method: 'GET', path: '/workspaces/{workspaceId}/bots', summary: 'List bots' }))
     .input(z.object({ workspaceId: z.uuid() }))
     .output(z.array(Bot))
@@ -83,7 +83,7 @@ export const bots = {
         .orderBy(asc(users.name));
     }),
 
-  delete: authed
+  delete: authenticated
     .meta(openapi({ method: 'DELETE', path: '/bots/{botId}', summary: 'Delete a bot' }))
     .input(BotId)
     .handler(async ({ input, context }) => {
@@ -95,7 +95,7 @@ export const bots = {
     }),
 
   keys: {
-    create: authed
+    create: authenticated
       .meta(
         openapi({
           method: 'POST',
@@ -110,7 +110,7 @@ export const bots = {
         return createApiKey(context.db, input.botId, input.name);
       }),
 
-    list: authed
+    list: authenticated
       .meta(
         openapi({ method: 'GET', path: '/bots/{botId}/keys', summary: "List a bot's API keys" }),
       )
@@ -121,7 +121,7 @@ export const bots = {
         return listApiKeys(context.db, input.botId);
       }),
 
-    revoke: authed
+    revoke: authenticated
       .meta(
         openapi({
           method: 'DELETE',

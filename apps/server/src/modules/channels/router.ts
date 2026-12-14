@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
@@ -12,7 +12,7 @@ import {
 } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import type { Emit } from '../../events/log.ts';
-import { authed } from '../../orpc/base.ts';
+import { authenticated } from '../../orpc/base.ts';
 import { requireMember } from '../workspaces/access.ts';
 import { isManager, requireActive, requireChannel, requireJoined } from './access.ts';
 import { advanceRead, readStateColumns } from './read-state.ts';
@@ -53,7 +53,7 @@ const columns = {
 };
 
 export const channels = {
-  create: authed
+  create: authenticated
     .meta(
       openapi({
         method: 'POST',
@@ -93,7 +93,7 @@ export const channels = {
       });
     }),
 
-  openDirect: authed
+  openDirect: authenticated
     .meta(
       openapi({
         method: 'POST',
@@ -148,7 +148,7 @@ export const channels = {
       });
     }),
 
-  list: authed
+  list: authenticated
     .meta(
       openapi({
         method: 'GET',
@@ -170,7 +170,7 @@ export const channels = {
         .orderBy(asc(table.kind), asc(table.name), asc(table.id));
     }),
 
-  get: authed
+  get: authenticated
     .meta(openapi({ method: 'GET', path: '/channels/{channelId}', summary: 'Get a channel' }))
     .input(ChannelId)
     .output(Channel)
@@ -179,23 +179,34 @@ export const channels = {
       return findChannel(context.db, input.channelId, context.actor.id);
     }),
 
-  markRead: authed
+  markRead: authenticated
     .meta(
       openapi({
         method: 'POST',
         path: '/channels/{channelId}/read',
-        summary: 'Mark a channel as read up to a message',
+        summary: 'Mark a channel as read',
+        description: 'Reads up to the given message, or everything when no message is given.',
       }),
     )
-    .input(ChannelId.extend({ messageId: z.uuid() }))
+    .input(ChannelId.extend({ messageId: z.uuid().optional() }))
     .handler(async ({ input, context }) => {
       const channel = await requireChannel(context.db, input.channelId, context.actor.id);
       if (!channel.joined) throw new ORPCError('FORBIDDEN', { message: 'Join the channel first' });
       const [message] = await context.db
         .select({ id: messages.id })
         .from(messages)
-        .where(and(eq(messages.id, input.messageId), eq(messages.channelId, channel.id)));
-      if (!message) throw new ORPCError('NOT_FOUND', { message: 'Message not found' });
+        .where(
+          and(
+            eq(messages.channelId, channel.id),
+            input.messageId ? eq(messages.id, input.messageId) : isNull(messages.threadId),
+          ),
+        )
+        .orderBy(desc(messages.id))
+        .limit(1);
+      if (!message) {
+        if (input.messageId) throw new ORPCError('NOT_FOUND', { message: 'Message not found' });
+        return;
+      }
 
       await context.events.write(context.actor.id, async (tx, emit) => {
         if (!(await advanceRead(tx, channel.id, context.actor.id, message.id))) return;
@@ -224,7 +235,7 @@ export const channels = {
       });
     }),
 
-  members: authed
+  members: authenticated
     .meta(
       openapi({
         method: 'GET',
@@ -258,7 +269,7 @@ export const channels = {
         .orderBy(asc(users.name));
     }),
 
-  join: authed
+  join: authenticated
     .meta(
       openapi({
         method: 'POST',
@@ -277,7 +288,7 @@ export const channels = {
       );
     }),
 
-  addMember: authed
+  addMember: authenticated
     .meta(
       openapi({
         method: 'POST',
@@ -297,7 +308,7 @@ export const channels = {
       );
     }),
 
-  leave: authed
+  leave: authenticated
     .meta(
       openapi({ method: 'POST', path: '/channels/{channelId}/leave', summary: 'Leave a channel' }),
     )
@@ -328,7 +339,7 @@ export const channels = {
       });
     }),
 
-  archive: authed
+  archive: authenticated
     .meta(
       openapi({
         method: 'POST',

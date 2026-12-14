@@ -5,6 +5,7 @@ import { Button } from '@opencompany/ui/components/button';
 import { Spinner } from '@opencompany/ui/components/spinner';
 import { messageQuery, repliesQuery } from '@/entities/message';
 import { useOutgoing, useSendMessage } from '../model/send.ts';
+import { useUploads } from '../model/uploads.ts';
 import { buildRows } from '../lib/rows.ts';
 import { Composer } from './composer.tsx';
 import { MessageRow, type RowContext } from './message-row.tsx';
@@ -21,6 +22,7 @@ export function ThreadPanel({
   const root = useQuery(messageQuery(threadId));
   const replies = useInfiniteQuery(repliesQuery(threadId));
   const { send } = useSendMessage();
+  const uploads = useUploads(context.workspaceId);
   const outgoing = useOutgoing(root.data?.channelId ?? '', threadId, context.viewerId);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -101,8 +103,9 @@ export function ThreadPanel({
             key={threadId}
             placeholder="Reply…"
             members={[...context.members.values()]}
+            uploads={uploads}
             focusOnMount
-            onSubmit={(body) => send(root.data.channelId, threadId, body)}
+            onSubmit={(body, attachments) => send(root.data.channelId, threadId, body, attachments)}
           />
         </div>
       )}

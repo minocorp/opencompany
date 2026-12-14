@@ -12,3 +12,8 @@
   pointer-events: none;
   color: var(--muted-foreground);
 }
+
+::highlight(search-match) {
+  background-color: color-mix(in oklch, var(--color-yellow-400) 45%, transparent);
+  color: inherit;
+}

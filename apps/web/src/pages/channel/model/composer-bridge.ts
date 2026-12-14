@@ -6,6 +6,7 @@ type Handlers = {
   members: Member[];
   submit: () => void;
   cancel: (() => void) | undefined;
+  attach: ((files: File[]) => void) | undefined;
   showMenu: (menu: MentionMenuState | null) => void;
 };
 
@@ -14,6 +15,7 @@ export class ComposerBridge {
     members: [],
     submit: () => {},
     cancel: undefined,
+    attach: undefined,
     showMenu: () => {},
   };
 
@@ -38,6 +40,12 @@ export class ComposerBridge {
 
   submit() {
     this.handlers.submit();
+  }
+
+  attach(files: File[]) {
+    if (!this.handlers.attach || files.length === 0) return false;
+    this.handlers.attach(files);
+    return true;
   }
 
   cancel() {

@@ -5,11 +5,12 @@
       "ignoreDependencies": ["pino-pretty"]
     },
     "packages/ui": {
-      "ignoreDependencies": ["@typescript/typescript6"]
+      "ignoreDependencies": ["@typescript/typescript6", "emojibase-data"]
     },
     "apps/web": {
       "ignore": ["src/app/route-tree.gen.ts"],
-      "entry": ["steiger.config.ts"]
+      "entry": ["steiger.config.ts", "public/sw.js"],
+      "ignoreDependencies": ["emojibase-data"]
     }
   }
 }

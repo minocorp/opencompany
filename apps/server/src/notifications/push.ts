@@ -1,0 +1,114 @@
+import { and, eq, inArray } from 'drizzle-orm';
+import { generateVAPIDKeys, sendNotification, WebPushError, type VapidKeys } from 'web-push';
+import { z } from 'zod';
+import { pushSubscriptions, settings } from '@opencompany/db/schema';
+import type { Database } from '@opencompany/db';
+import type { Logger } from '../lib/logger.ts';
+import { recipientsOf, type Delivery } from './recipients.ts';
+
+export type Push = ReturnType<typeof createPush>;
+
+type Send = typeof sendNotification;
+
+const VapidSetting = z.object({ publicKey: z.string(), privateKey: z.string() });
+const vapidSetting = 'vapid_keys';
+const day = 60 * 60 * 24;
+const goneStatuses = new Set([404, 410]);
+
+export function pushSubject(publicUrl: URL) {
+  return publicUrl.protocol === 'https:' ? publicUrl.origin : `mailto:push@${publicUrl.hostname}`;
+}
+
+export function createPush(
+  db: Database,
+  logger: Logger,
+  { subject, send = sendNotification }: { subject: string; send?: Send },
+) {
+  let keys: Promise<VapidKeys> | undefined;
+
+  function vapidKeys() {
+    keys ??= loadVapidKeys(db).catch((error: unknown) => {
+      keys = undefined;
+      throw error;
+    });
+    return keys;
+  }
+
+  async function deliver({ userIds, notification }: Delivery) {
+    if (userIds.length === 0) return;
+    const [subscriptions, { publicKey, privateKey }] = await Promise.all([
+      db.select().from(pushSubscriptions).where(inArray(pushSubscriptions.userId, userIds)),
+      vapidKeys(),
+    ]);
+    const payload = JSON.stringify(notification);
+    await Promise.all(
+      subscriptions.map(async ({ endpoint, p256dh, auth }) => {
+        try {
+          await send({ endpoint, keys: { p256dh, auth } }, payload, {
+            vapidDetails: { subject, publicKey, privateKey },
+            TTL: day,
+            urgency: 'high',
+          });
+        } catch (error) {
+          if (error instanceof WebPushError && goneStatuses.has(error.statusCode)) {
+            await db.delete(pushSubscriptions).where(eq(pushSubscriptions.endpoint, endpoint));
+            return;
+          }
+          logger.warn({ err: error, endpoint }, 'push delivery failed');
+        }
+      }),
+    );
+  }
+
+  return {
+    async publicKey() {
+      return (await vapidKeys()).publicKey;
+    },
+
+    async subscribe(
+      userId: string,
+      subscription: { endpoint: string; p256dh: string; auth: string },
+    ) {
+      await db
+        .insert(pushSubscriptions)
+        .values({ userId, ...subscription })
+        .onConflictDoUpdate({
+          target: pushSubscriptions.endpoint,
+          set: { userId, p256dh: subscription.p256dh, auth: subscription.auth },
+        });
+    },
+
+    async unsubscribe(userId: string, endpoint: string) {
+      await db
+        .delete(pushSubscriptions)
+        .where(and(eq(pushSubscriptions.userId, userId), eq(pushSubscriptions.endpoint, endpoint)));
+    },
+
+    async notifyMessage(messageId: string) {
+      try {
+        const delivery = await recipientsOf(db, messageId);
+        if (delivery) await deliver(delivery);
+      } catch (error) {
+        logger.error({ err: error, messageId }, 'push notification failed');
+      }
+    },
+  };
+}
+
+async function loadVapidKeys(db: Database): Promise<VapidKeys> {
+  const stored = await readVapidKeys(db);
+  if (stored) return stored;
+  await db
+    .insert(settings)
+    .values({ name: vapidSetting, value: JSON.stringify(generateVAPIDKeys()) })
+    .onConflictDoNothing();
+  return (await readVapidKeys(db))!;
+}
+
+async function readVapidKeys(db: Database) {
+  const [row] = await db
+    .select({ value: settings.value })
+    .from(settings)
+    .where(eq(settings.name, vapidSetting));
+  return row && VapidSetting.parse(JSON.parse(row.value));
+}

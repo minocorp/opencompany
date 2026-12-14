@@ -4,40 +4,52 @@ import {
   useQueryClient,
   type Mutation,
 } from '@tanstack/react-query';
-import { mentionedIds, storeMessage, type Message } from '@/entities/message';
-import { orpc, type Inputs } from '@/shared/api';
+import { mentionedIds, storeMessage, type Attachment, type Message } from '@/entities/message';
+import { client, orpc, type Inputs } from '@/shared/api';
 import { uuidv7 } from '@/shared/lib';
 
-type Draft = Inputs['messages']['send'];
+type Draft = Inputs['messages']['send'] & { id: string };
 
-export type Outgoing = { message: Message; state: 'pending' | 'failed'; draft: Draft };
+type Sending = { draft: Draft; attachments: Attachment[] };
+
+export type Outgoing = { message: Message; state: 'pending' | 'failed'; sending: Sending };
 
 const sendKey = orpc.messages.send.mutationKey();
 
 export function useSendMessage() {
   const queryClient = useQueryClient();
-  const { mutate } = useMutation(
-    orpc.messages.send.mutationOptions({
-      retry: 2,
-      onSuccess: (message) => storeMessage(queryClient, message),
-    }),
-  );
+  const { mutate } = useMutation({
+    mutationKey: sendKey,
+    mutationFn: ({ draft }: Sending) => client.messages.send(draft),
+    retry: 2,
+    onSuccess: (message) => storeMessage(queryClient, message),
+  });
 
   function forget(id: string) {
     const cache = queryClient.getMutationCache();
     for (const mutation of cache.findAll({ mutationKey: sendKey })) {
-      if ((mutation.state.variables as Draft | undefined)?.id === id) cache.remove(mutation);
+      if ((mutation.state.variables as Sending | undefined)?.draft.id === id)
+        cache.remove(mutation);
     }
   }
 
   return {
-    send: (channelId: string, threadId: string | null, body: string) =>
-      mutate({ id: uuidv7(), channelId, body, ...(threadId ? { threadId } : {}) }),
-    retry: (draft: Draft) => {
-      forget(draft.id!);
-      mutate(draft);
+    send: (channelId: string, threadId: string | null, body: string, attachments: Attachment[]) =>
+      mutate({
+        draft: {
+          id: uuidv7(),
+          channelId,
+          body,
+          fileIds: attachments.map(({ id }) => id),
+          ...(threadId ? { threadId } : {}),
+        },
+        attachments,
+      }),
+    retry: (sending: Sending) => {
+      forget(sending.draft.id);
+      mutate(sending);
     },
-    discard: (draft: Draft) => forget(draft.id!),
+    discard: (sending: Sending) => forget(sending.draft.id),
   };
 }
 
@@ -46,7 +58,7 @@ export function useOutgoing(channelId: string, threadId: string | null, authorId
     filters: {
       mutationKey: sendKey,
       predicate: (mutation: Mutation) => {
-        const draft = mutation.state.variables as Draft | undefined;
+        const draft = (mutation.state.variables as Sending | undefined)?.draft;
         return (
           mutation.state.status !== 'success' &&
           draft?.channelId === channelId &&
@@ -55,18 +67,21 @@ export function useOutgoing(channelId: string, threadId: string | null, authorId
       },
     },
     select: (mutation): Outgoing => {
-      const draft = mutation.state.variables as Draft;
+      const sending = mutation.state.variables as Sending;
+      const body = sending.draft.body ?? '';
       return {
-        draft,
+        sending,
         state: mutation.state.status === 'error' ? 'failed' : 'pending',
         message: {
-          id: draft.id!,
-          channelId: draft.channelId,
-          threadId: draft.threadId ?? null,
+          id: sending.draft.id,
+          channelId: sending.draft.channelId,
+          threadId: sending.draft.threadId ?? null,
           authorId,
-          body: draft.body,
+          body,
           replyCount: 0,
-          mentions: mentionedIds(draft.body),
+          mentions: mentionedIds(body),
+          attachments: sending.attachments,
+          reactions: [],
           editedAt: null,
           deletedAt: null,
           createdAt: new Date(mutation.state.submittedAt),

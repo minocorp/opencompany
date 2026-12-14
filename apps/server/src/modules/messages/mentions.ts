@@ -7,7 +7,7 @@ const limit = 50;
 
 type Channel = { id: string; workspaceId: string; kind: 'public' | 'private' | 'direct' };
 
-function parseMentions(body: string) {
+export function parseMentions(body: string) {
   const ids = new Set<string>();
   for (const [, id] of body.matchAll(pattern)) {
     ids.add(id!.toLowerCase());

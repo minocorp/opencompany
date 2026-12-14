@@ -5,5 +5,5 @@ export function errorCode(error: unknown) {
 }
 
 export function errorMessage(error: unknown) {
-  return error instanceof ORPCError && error.message ? error.message : 'Something went wrong';
+  return error instanceof Error && error.message ? error.message : 'Something went wrong';
 }

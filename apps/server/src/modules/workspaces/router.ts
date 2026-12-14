@@ -3,13 +3,14 @@ import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { members, workspaces as table } from '@opencompany/db/schema';
-import { authed, human } from '../../orpc/base.ts';
+import { authenticated, human } from '../../orpc/base.ts';
 import { Role } from './access.ts';
 
 const reservedSlugs = new Set([
   'api',
   'assets',
   'auth',
+  'files',
   'health',
   'invite',
   'mcp',
@@ -54,7 +55,7 @@ export const workspaces = {
       }),
     ),
 
-  list: authed
+  list: authenticated
     .meta(openapi({ method: 'GET', path: '/workspaces', summary: 'List your workspaces' }))
     .output(z.array(Workspace))
     .handler(({ context }) =>

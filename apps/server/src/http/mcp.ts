@@ -6,9 +6,13 @@ import { Actor, identify } from '../auth/actor.ts';
 import { router } from '../orpc/router.ts';
 import type { Services } from '../services.ts';
 
+const multipartOnly = new Set(['files.upload']);
+
 export function mcp(services: Services): Handler {
   const registrar = new McpRegistrar(router, {
-    filter: (procedure) => !getAsyncIteratorObjectSchemasDetails(procedure['~orpc'].outputSchemas),
+    filter: (procedure, path) =>
+      !getAsyncIteratorObjectSchemasDetails(procedure['~orpc'].outputSchemas) &&
+      !multipartOnly.has(path.join('.')),
   });
 
   const handler = createMcpHandler(async ({ authInfo }) => {

@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from '@tanstack/react-router';
-import { AtSignIcon, CompassIcon, PlusIcon, SettingsIcon } from 'lucide-react';
-import { useState } from 'react';
-import { cn } from '@opencompany/ui/lib/utils';
+import { Link, useMatchRoute, useNavigate, useParams } from '@tanstack/react-router';
+import { AtSignIcon, CompassIcon, PlusIcon, SearchIcon, SettingsIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Kbd } from '@opencompany/ui/components/kbd';
 import {
   Sidebar,
   SidebarContent,
@@ -16,20 +16,26 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from '@opencompany/ui/components/sidebar';
-import { ChannelIcon, channelLabel, channelsQuery, type Channel } from '@/entities/channel';
+import { channelLabel, channelsQuery, type Channel } from '@/entities/channel';
 import { useMembers } from '@/entities/member';
 import { mentionsQuery } from '@/entities/mention';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
+import { modifierKey } from '@/shared/lib';
 import { CreateChannelDialog } from '@/features/create-channel';
 import { BrowseChannelsDialog } from './browse-channels-dialog.tsx';
+import { ChannelItem } from './channel-item.tsx';
 import { NewDirectDialog } from './new-direct-dialog.tsx';
 import { UserMenu } from './user-menu.tsx';
 import { WorkspaceSwitcher } from './workspace-switcher.tsx';
 
 export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; viewer: Viewer }) {
   const navigate = useNavigate();
+  const matchRoute = useMatchRoute();
+  const { setOpenMobile } = useSidebar();
+  const closeMobile = () => setOpenMobile(false);
   const { channelId } = useParams({ strict: false });
   const { data: channels = [] } = useQuery(channelsQuery(workspace.id));
   const { data: unreadMentions = [] } = useQuery(mentionsQuery(workspace.id, 'unread'));
@@ -41,24 +47,28 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
   const rooms = joined.filter((channel) => channel.kind !== 'direct');
   const directs = joined.filter((channel) => channel.kind === 'direct');
   const nameOf = (userId: string) => members.byId.get(userId)?.name ?? 'Unknown';
+  const params = { workspace: workspace.slug };
+
+  useEffect(() => {
+    const openSearch = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey)) return;
+      event.preventDefault();
+      void navigate({ to: '/$workspace/search', params: { workspace: workspace.slug } });
+    };
+    window.addEventListener('keydown', openSearch);
+    return () => window.removeEventListener('keydown', openSearch);
+  }, [navigate, workspace.slug]);
 
   const item = (channel: Channel) => (
-    <SidebarMenuItem key={channel.id}>
-      <SidebarMenuButton
-        isActive={channel.id === channelId}
-        render={
-          <Link
-            to="/$workspace/c/$channelId"
-            params={{ workspace: workspace.slug, channelId: channel.id }}
-          />
-        }
-        className={cn(channel.unreadCount > 0 && 'font-semibold text-sidebar-foreground')}
-      >
-        <ChannelIcon channel={channel} />
-        <span className="truncate">{channelLabel(channel, viewer.id, nameOf)}</span>
-      </SidebarMenuButton>
-      {channel.mentionCount > 0 && <SidebarMenuBadge>{channel.mentionCount}</SidebarMenuBadge>}
-    </SidebarMenuItem>
+    <ChannelItem
+      key={channel.id}
+      channel={channel}
+      label={channelLabel(channel, viewer.id, nameOf)}
+      active={channel.id === channelId}
+      workspace={workspace}
+      viewerId={viewer.id}
+      onNavigate={closeMobile}
+    />
   );
 
   return (
@@ -71,7 +81,19 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
-                render={<Link to="/$workspace/mentions" params={{ workspace: workspace.slug }} />}
+                isActive={Boolean(matchRoute({ to: '/$workspace/search', params }))}
+                render={<Link to="/$workspace/search" params={params} />}
+                onClick={closeMobile}
+              >
+                <SearchIcon /> Search
+                <Kbd className="ml-auto [@media(hover:none)]:hidden">{modifierKey}K</Kbd>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                isActive={Boolean(matchRoute({ to: '/$workspace/mentions', params }))}
+                render={<Link to="/$workspace/mentions" params={params} />}
+                onClick={closeMobile}
               >
                 <AtSignIcon /> Mentions
               </SidebarMenuButton>
@@ -86,7 +108,9 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton
-                render={<Link to="/$workspace/settings" params={{ workspace: workspace.slug }} />}
+                isActive={Boolean(matchRoute({ to: '/$workspace/settings', params }))}
+                render={<Link to="/$workspace/settings" params={params} />}
+                onClick={closeMobile}
               >
                 <SettingsIcon /> Settings
               </SidebarMenuButton>
@@ -119,12 +143,13 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
         workspaceId={workspace.id}
         open={dialog === 'create'}
         onOpenChange={close}
-        onCreated={(channel) =>
+        onCreated={(channel) => {
+          closeMobile();
           void navigate({
             to: '/$workspace/c/$channelId',
             params: { workspace: workspace.slug, channelId: channel.id },
-          })
-        }
+          });
+        }}
       />
       <BrowseChannelsDialog workspace={workspace} open={dialog === 'browse'} onOpenChange={close} />
       <NewDirectDialog

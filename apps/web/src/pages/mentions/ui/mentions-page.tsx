@@ -10,14 +10,13 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@opencompany/ui/components/empty';
-import { cn } from '@opencompany/ui/lib/utils';
-import { channelLabel, channelsQuery } from '@/entities/channel';
-import { UserAvatar, useMembers } from '@/entities/member';
+import { channelPlace, channelsQuery } from '@/entities/channel';
+import { useMembers } from '@/entities/member';
 import { mentionsQuery, type Mention } from '@/entities/mention';
-import { MessageBody, MessageView } from '@/entities/message';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { orpc } from '@/shared/api';
+import { MessagePreview } from '@/widgets/message-preview';
 import { PageHeader } from '@/widgets/page-header';
 
 export function MentionsPage({ workspace, viewer }: { workspace: Workspace; viewer: Viewer }) {
@@ -82,43 +81,21 @@ export function MentionsPage({ workspace, viewer }: { workspace: Workspace; view
           </Empty>
         )}
         {mentions.map((mention) => {
-          const { message } = mention;
-          const channel = channels.find((item) => item.id === message.channelId);
-          const author = message.authorId ? members.byId.get(message.authorId) : undefined;
+          const channel = channels.find((item) => item.id === mention.message.channelId);
           return (
-            <button
-              key={message.id}
-              type="button"
-              className={cn(
-                'block w-full text-left',
-                !mention.readAt && 'border-l-2 border-primary',
-              )}
-              onClick={() => void open(mention)}
-            >
-              <p className="px-4 pt-2 text-xs text-muted-foreground">
-                {channel ? channelLabel(channel, viewer.id, nameOf) : 'Channel'}
-                {message.threadId && ' · thread'}
-              </p>
-              <MessageView
-                message={message}
-                avatar={
-                  <UserAvatar
-                    name={author?.name ?? '?'}
-                    kind={author?.kind ?? 'human'}
-                    className="size-8"
-                  />
-                }
-                author={author?.name ?? 'Unknown'}
-                body={
-                  <MessageBody
-                    body={message.body}
-                    mention={(userId) => (
-                      <span className="font-medium text-primary">@{nameOf(userId)}</span>
-                    )}
-                  />
-                }
-              />
-            </button>
+            <MessagePreview
+              key={mention.message.id}
+              message={mention.message}
+              members={members.byId}
+              unread={!mention.readAt}
+              onOpen={() => void open(mention)}
+              place={
+                <>
+                  {channel ? channelPlace(channel, viewer.id, nameOf) : 'Channel'}
+                  {mention.message.threadId && ' · thread'}
+                </>
+              }
+            />
           );
         })}
       </div>

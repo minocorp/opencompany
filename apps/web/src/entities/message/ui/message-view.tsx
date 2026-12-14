@@ -29,8 +29,9 @@ export function MessageView({
   );
   return (
     <div
+      tabIndex={-1}
       className={cn(
-        'group/message relative flex gap-3 px-4 hover:bg-muted/40',
+        'group/message relative flex gap-3 px-4 outline-none hover:bg-muted/40 focus-within:bg-muted/40',
         compact ? 'py-0.5' : 'pt-2 pb-0.5',
         state === 'pending' && 'opacity-60',
       )}
@@ -63,7 +64,7 @@ export function MessageView({
         {footer}
       </div>
       {actions && !message.deletedAt && (
-        <div className="absolute -top-3 right-4 hidden rounded-md border bg-background shadow-sm group-hover/message:flex">
+        <div className="absolute -top-3 right-4 hidden rounded-md border bg-background shadow-sm group-focus-within/message:flex group-hover/message:flex has-data-popup-open:flex">
           {actions}
         </div>
       )}
