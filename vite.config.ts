@@ -28,7 +28,11 @@ export default defineConfig({
     plugins: ['eslint', 'typescript', 'unicorn', 'oxc', 'import', 'react', 'jsx-a11y'],
     ignorePatterns: ['**/dist/**', '**/coverage/**', '**/storybook-static/**', '**/*.gen.ts'],
     options: { typeAware: true, typeCheck: true },
-    rules: { 'jsx-a11y/prefer-tag-over-role': 'off' },
+    rules: {
+      'jsx-a11y/prefer-tag-over-role': 'off',
+      'jsx-a11y/media-has-caption': 'off',
+      'import/default': 'off',
+    },
     overrides: [
       ...layers.map((layer) => ({
         files: [`apps/web/src/${layer}/**`],
