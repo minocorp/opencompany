@@ -22,11 +22,14 @@ export default defineConfig({
     alias: { '@': `${import.meta.dirname}/src` },
   },
   server: {
-    proxy: Object.fromEntries(
-      ['/rpc', '/api', '/auth', '/files', '/avatars', '/mcp', '/health'].map((path) => [
-        path,
-        server,
-      ]),
-    ),
+    proxy: {
+      ...Object.fromEntries(
+        ['/rpc', '/api', '/auth', '/files', '/avatars', '/mcp', '/health'].map((path) => [
+          path,
+          server,
+        ]),
+      ),
+      '/collaboration': { target: server, ws: true },
+    },
   },
 });

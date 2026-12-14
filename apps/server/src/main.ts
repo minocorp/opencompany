@@ -1,6 +1,7 @@
 import { serve } from '@hono/node-server';
 import { connect, migrate } from '@opencompany/db';
 import { createApp } from './app.ts';
+import { createCollaboration } from './collaboration/collaboration.ts';
 import { loadConfig } from './config.ts';
 import { createBroker } from './events/broker.ts';
 import { createEventLog } from './events/log.ts';
@@ -22,11 +23,14 @@ const live = createLive(database.db, database.channel, logger);
 await live.start();
 const storage = createStorage(config.storage);
 const janitor = createJanitor(database.db, storage, logger);
+const collaboration = createCollaboration(database.db, database.channel, logger);
+await collaboration.start();
 janitor.start();
 
 const lifecycle = createLifecycle();
 const services = {
   db: database.db,
+  collaboration,
   events: createEventLog(database.db, broker),
   logger,
   live,
@@ -35,15 +39,22 @@ const services = {
   push: createPush(database.db, logger, { subject: pushSubject(config.publicUrl) }),
   maxUploadBytes: config.maxUploadBytes,
 };
-const app = createApp(services, lifecycle, config.publicUrl.origin, config.webRoot);
+const { app, injectWebSocket } = createApp(
+  services,
+  lifecycle,
+  config.publicUrl.origin,
+  config.webRoot,
+);
 
 const server = serve({ fetch: app.fetch, port: config.port }, ({ port }) => {
   logger.info({ port }, 'listening');
 });
+injectWebSocket(server);
 
 lifecycle.onShutdown(() => broker.stop());
 lifecycle.onShutdown(() => live.stop());
 lifecycle.onShutdown(() => janitor.stop());
+lifecycle.onShutdown(() => collaboration.stop());
 lifecycle.onShutdown(() => new Promise<void>((resolve) => server.close(() => resolve())));
 lifecycle.onShutdown(database.close);
 

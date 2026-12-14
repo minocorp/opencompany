@@ -276,30 +276,42 @@ importers:
       '@aws-sdk/s3-request-presigner':
         specifier: 3.1189.0
         version: 3.1189.0
+      '@hocuspocus/server':
+        specifier: 4.10.0
+        version: 4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       '@hono/node-server':
         specifier: 2.1.11
         version: 2.1.11(hono@5.0.2)
+      '@hono/node-ws':
+        specifier: 1.3.2
+        version: 1.3.2(@hono/node-server@2.1.11(hono@5.0.2))(hono@5.0.2)
       '@modelcontextprotocol/server':
         specifier: 2.5.0
         version: 2.5.0
       '@opencompany/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@opencompany/editor':
+        specifier: workspace:*
+        version: link:../../packages/editor
       '@orpc/contract':
         specifier: 2.0.0-beta.55
         version: 2.0.0-beta.55
       '@orpc/mcp':
         specifier: 2.0.0-beta.55
-        version: 2.0.0-beta.55(@modelcontextprotocol/server@2.5.0)
+        version: 2.0.0-beta.55(@modelcontextprotocol/server@2.5.0)(crossws@0.4.17)
       '@orpc/openapi':
         specifier: 2.0.0-beta.55
-        version: 2.0.0-beta.55
+        version: 2.0.0-beta.55(crossws@0.4.17)
       '@orpc/server':
         specifier: 2.0.0-beta.55
-        version: 2.0.0-beta.55
+        version: 2.0.0-beta.55(crossws@0.4.17)
       drizzle-orm:
         specifier: 'catalog:'
         version: 1.0.0-rc.6(@electric-sql/pglite@0.6.3)(@opentelemetry/api@1.9.1)(postgres@4.3.0)(zod@4.6.7)
+      fractional-indexing:
+        specifier: 4.0.0
+        version: 4.0.0
       hono:
         specifier: 5.0.2
         version: 5.0.2
@@ -312,6 +324,12 @@ importers:
       web-push:
         specifier: 4.0.0
         version: 4.0.0
+      y-protocols:
+        specifier: 1.0.7
+        version: 1.0.7(yjs@13.6.33)
+      yjs:
+        specifier: 13.6.33
+        version: 13.6.33
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -331,6 +349,9 @@ importers:
       '@types/web-push':
         specifier: 3.6.4
         version: 3.6.4
+      '@types/ws':
+        specifier: 8.18.2
+        version: 8.18.2
       pino-pretty:
         specifier: 13.2.0
         version: 13.2.0
@@ -340,6 +361,15 @@ importers:
       '@dnd-kit/core':
         specifier: 6.3.1
         version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@floating-ui/dom':
+        specifier: 1.8.0
+        version: 1.8.0
+      '@hocuspocus/provider':
+        specifier: 4.10.0
+        version: 4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
+      '@opencompany/editor':
+        specifier: workspace:*
+        version: link:../../packages/editor
       '@opencompany/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -348,7 +378,7 @@ importers:
         version: 2.0.0-beta.55
       '@orpc/tanstack-query':
         specifier: 2.0.0-beta.55
-        version: 2.0.0-beta.55(@tanstack/query-core@5.108.7)
+        version: 2.0.0-beta.55(@tanstack/query-core@5.108.7)(crossws@0.4.17)
       '@tanstack/react-form':
         specifier: 1.33.6
         version: 1.33.6(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -361,6 +391,12 @@ importers:
       '@tiptap/core':
         specifier: 3.35.2
         version: 3.35.2(@tiptap/pm@3.35.2)
+      '@tiptap/extension-collaboration':
+        specifier: 3.35.2
+        version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)(@tiptap/y-tiptap@3.3.2(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.3)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(yjs@13.6.33)
+      '@tiptap/extension-collaboration-caret':
+        specifier: 3.35.2
+        version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)(@tiptap/y-tiptap@3.3.2(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.3)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))
       '@tiptap/extension-mention':
         specifier: 3.35.2
         version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)(@tiptap/suggestion@3.35.2(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2))
@@ -376,6 +412,9 @@ importers:
       '@tiptap/starter-kit':
         specifier: 3.35.2
         version: 3.35.2
+      '@tiptap/suggestion':
+        specifier: 3.35.2
+        version: 3.35.2(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
       lucide-react:
         specifier: 'catalog:'
         version: 1.91.0(@types/react@19.3.3)(react@19.3.1)
@@ -400,6 +439,9 @@ importers:
       virtua:
         specifier: 0.56.0
         version: 0.56.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      yjs:
+        specifier: 13.6.33
+        version: 13.6.33
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -450,6 +492,43 @@ importers:
       drizzle-kit:
         specifier: 'catalog:'
         version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@electric-sql/pglite@0.6.3)(@opentelemetry/api@1.9.1)(postgres@4.3.0)(zod@4.6.7))
+
+  packages/editor:
+    dependencies:
+      '@tiptap/core':
+        specifier: 3.35.2
+        version: 3.35.2(@tiptap/pm@3.35.2)
+      '@tiptap/extension-image':
+        specifier: 3.35.2
+        version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))
+      '@tiptap/extension-list':
+        specifier: 3.35.2
+        version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
+      '@tiptap/extension-mention':
+        specifier: 3.35.2
+        version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)(@tiptap/suggestion@3.35.2(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2))
+      '@tiptap/extension-table':
+        specifier: 3.35.2
+        version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
+      '@tiptap/markdown':
+        specifier: 3.35.2
+        version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
+      '@tiptap/pm':
+        specifier: 3.35.2
+        version: 3.35.2
+      '@tiptap/starter-kit':
+        specifier: 3.35.2
+        version: 3.35.2
+      '@tiptap/y-tiptap':
+        specifier: 3.3.2
+        version: 3.3.2(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.3)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
+      yjs:
+        specifier: 13.6.33
+        version: 13.6.33
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
 
   packages/ui:
     dependencies:
@@ -1016,11 +1095,34 @@ packages:
   '@fontsource-variable/geist@5.3.1':
     resolution: {integrity: sha512-s87HOQJ5W0CjbcUleorSPFCZHs/P8i/a3Pl/OWU6U0LAKJAY01HuwVe2JRshu0agZCQnuf8SYDZDp0RuBWN38w==}
 
+  '@hocuspocus/common@4.10.0':
+    resolution: {integrity: sha512-+26YOMJmwVi4Fp/k6KINVGewrFyMDfPWh/dT6Z6WkIPlPMLqb23R4BzubeZE1Jk8nhOx+P8zVt0p9aWIpSTX3A==}
+
+  '@hocuspocus/provider@4.10.0':
+    resolution: {integrity: sha512-1n8pthy4b5owKGmpDzns9R63KTM7L26mBZdqzzzfs4wkHWp9yYJcNiLypDww94/Zwgq2lmaReIwWB6KIgYc71Q==}
+    peerDependencies:
+      y-protocols: ^1.0.6
+      yjs: ^13.6.8
+
+  '@hocuspocus/server@4.10.0':
+    resolution: {integrity: sha512-zO6kDa6B2AGlLmL4G6NBm7joix1Jxp1gKqW0b4nBNf9B4AxLXnFW3uY1gF6Y5n7XzC12AxLsZrqh5NN1Y7PqWA==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      y-protocols: ^1.0.6
+      yjs: ^13.6.8
+
   '@hono/node-server@2.1.11':
     resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
     engines: {node: '>=20'}
     peerDependencies:
       hono: ^4 || ^5.0.0-0
+
+  '@hono/node-ws@1.3.2':
+    resolution: {integrity: sha512-+AmbA68lcspwOTzqTTZlehv0uT5Uc0CPKzTjEOa57LFDz2uyj77Tof1DKu1Eiri2WO1ig4WA1vayExdYDtu5Lg==}
+    engines: {node: '>=18.14.1'}
+    peerDependencies:
+      '@hono/node-server': ^2.1.6
+      hono: ^4.6.0
 
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
@@ -1040,6 +1142,9 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@lifeomic/attempt@3.1.0':
+    resolution: {integrity: sha512-QZqem4QuAnAyzfz+Gj5/+SLxqwCAw2qmt7732ZXodr6VDWGeYLG6w1i/vYLa55JQM9wRuBKLmXmiZ2P0LtE5rw==}
 
   '@mdx-js/react@3.1.1':
     resolution: {integrity: sha512-f++rKLQgUVYDAtECQ6fn/is15GkEH9+nZPM3MS0RcxVqoTfawHvDlSCH7JbMhAM6uJ32v3eXLvLmLvjGu7PTQw==}
@@ -2420,6 +2525,21 @@ packages:
     peerDependencies:
       '@tiptap/core': 3.35.2
 
+  '@tiptap/extension-collaboration-caret@3.35.2':
+    resolution: {integrity: sha512-gNzp9iudbuqCJmeiE7c6AYFFBeuL0vGARh+6ZRAAeCzcZZBqzQkOWvEPXn7Ko1oVC1l3JfAgsp3xIc3N5jUSMA==}
+    peerDependencies:
+      '@tiptap/core': 3.35.2
+      '@tiptap/pm': 3.35.2
+      '@tiptap/y-tiptap': ^3.0.7
+
+  '@tiptap/extension-collaboration@3.35.2':
+    resolution: {integrity: sha512-LOhyiWTujljqX1XN4YUibioJjNmEicNsvoZ8N5MlmnNCmW7hF9mFLsOgz/O0ABtbbDEERT835gJgUqqQgn6Okg==}
+    peerDependencies:
+      '@tiptap/core': 3.35.2
+      '@tiptap/pm': 3.35.2
+      '@tiptap/y-tiptap': ^3.0.7
+      yjs: ^13
+
   '@tiptap/extension-document@3.35.2':
     resolution: {integrity: sha512-6AcnXLNrpYuW/xe3JBlbznfnEO8T2gkmkFXm8e8v2MLFIgfE6f8IoRJ0/LGTU7HhePKdlTIdzENSZ1Q1qhjKyg==}
     peerDependencies:
@@ -2457,6 +2577,11 @@ packages:
     peerDependencies:
       '@tiptap/core': 3.35.2
       '@tiptap/pm': 3.35.2
+
+  '@tiptap/extension-image@3.35.2':
+    resolution: {integrity: sha512-hVquKEgsKPaRU+ySu+GoEH6FYZrQ5BjT7TXQiWQWuSXFYg4G19wKUj9y4FyH0VrefUQ9HVoUphCLUdIZPGLvrw==}
+    peerDependencies:
+      '@tiptap/core': 3.35.2
 
   '@tiptap/extension-italic@3.35.2':
     resolution: {integrity: sha512-YwYqP23v/5+vwvIqWndu50RiU/ICBSuR0J+UAi+U8PxthqVXxOgDwF4Bq6DoyfnRrP8ijHSD79ph7NgQ5NX1KQ==}
@@ -2507,6 +2632,12 @@ packages:
     peerDependencies:
       '@tiptap/core': 3.35.2
 
+  '@tiptap/extension-table@3.35.2':
+    resolution: {integrity: sha512-90RMDL/+15hW5smau5AJhe+CTa1qsZOujJSUcD1fbadLX7sM2zUVW+u/IpPo3eR/0PN9GOZsjRNK4QiNlSfvQA==}
+    peerDependencies:
+      '@tiptap/core': 3.35.2
+      '@tiptap/pm': 3.35.2
+
   '@tiptap/extension-text@3.35.2':
     resolution: {integrity: sha512-b9aehUvpjOidl0OmzIMmoGQt1NSEBCtfHE553b6t19Z0WWUI5UGhUyeVz7FSqK02w446nb+e5V9ukA4fd1QXew==}
     peerDependencies:
@@ -2519,6 +2650,12 @@ packages:
 
   '@tiptap/extensions@3.35.2':
     resolution: {integrity: sha512-0xxjrKEPoSA6O7vzeSYQ8Li/+fephjdDDrtU9jj5OglcWx9MSk9fx6YlCeVE993C1Cj0RAtangP/eWrlwyYnRg==}
+    peerDependencies:
+      '@tiptap/core': 3.35.2
+      '@tiptap/pm': 3.35.2
+
+  '@tiptap/markdown@3.35.2':
+    resolution: {integrity: sha512-SVkICp9iYMAU3nnpIQwAkbdrUH7frj2b8TCOXlAW1BkY3lYkWwrSKMixNYrFtrXjhAsjKtBHcAm1P6tFGSEZyQ==}
     peerDependencies:
       '@tiptap/core': 3.35.2
       '@tiptap/pm': 3.35.2
@@ -2545,6 +2682,15 @@ packages:
       '@floating-ui/dom': ^1.0.0
       '@tiptap/core': 3.35.2
       '@tiptap/pm': 3.35.2
+
+  '@tiptap/y-tiptap@3.3.2':
+    resolution: {integrity: sha512-OF9nvOp/9lD1SlIOQO83bC5M6rmOUYpB7p+GYpO5SCYMj+ojTL8GPaRpfArZ/B3RPrTmq6cOCOx8Wo8vpb8eRg==}
+    peerDependencies:
+      prosemirror-model: ^1.7.1
+      prosemirror-state: ^1.2.3
+      prosemirror-view: ^1.9.10
+      y-protocols: ^1.0.1
+      yjs: ^13.6.13
 
   '@ts-morph/common@0.29.1':
     resolution: {integrity: sha512-P6hGYQ+taPsxmoY4svs0uFNiaLdOPDE+F5FqTBwoA76x8HmEggQXbEhSo78ZsyrGzUxbQfdr/5P7lHYUHF0r2Q==}
@@ -2659,6 +2805,9 @@ packages:
 
   '@types/web-push@3.6.4':
     resolution: {integrity: sha512-GnJmSr40H3RAnj0s34FNTcJi1hmWFV5KXugE0mYWnYhgTAHLJ/dJKAwDmvPJYMke0RplY2XE9LnM4hqSqKIjhQ==}
+
+  '@types/ws@8.18.2':
+    resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
 
   '@typescript/typescript-aix-ppc64@7.0.2':
     resolution: {integrity: sha512-MTKKkWB7p/0E9xi1d1tHtZ5PiLkGEMIq88pK2CubZjOsLtYTLqhgIgi6zepFa+9GHZ6h05NMCkQxGKiPXMxXtQ==}
@@ -3056,6 +3205,9 @@ packages:
     resolution: {integrity: sha512-FvWoWYfSCM6kRxCSH+MGLHIKKGRL6A6AW7Zek2O32REPQRdg131428uRTKMBYAeRd3XXAaHDS60Wpri7CdKDrA==}
     engines: {node: '>=4'}
 
+  async-mutex@0.5.0:
+    resolution: {integrity: sha512-1A94B18jkJ3DYq284ohPxoXbfTA5HsQ7/Mf4DEhcyLx3Bz27Rh59iScbB6EPiP+B+joue6YCxcMXSbFC1tZKwA==}
+
   atomic-sleep@1.0.0:
     resolution: {integrity: sha512-kNOjDqAh7px0XWNI+4QbzoiR/nTkHAWNud2uvnJquD1/x5a7EQZMJT0AczqK0Qn67oY/TTQ1LbUKajZpp3I9tQ==}
     engines: {node: '>=8.0.0'}
@@ -3223,6 +3375,14 @@ packages:
   cross-spawn@7.1.2:
     resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
+
+  crossws@0.4.17:
+    resolution: {integrity: sha512-YG2kyfafNXKmu7e6k64yrj6whrw7m5sBIsOSXOlJ/72X3TQWRQuw8DhvXFDcBk8HF77PnTSygnm7xpYCTnFpow==}
+    peerDependencies:
+      srvx: '>=0.11.5'
+    peerDependenciesMeta:
+      srvx:
+        optional: true
 
   csstype@3.2.4:
     resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
@@ -3626,6 +3786,10 @@ packages:
     engines: {node: ^20.12.0 || >=22}
     hasBin: true
 
+  fractional-indexing@4.0.0:
+    resolution: {integrity: sha512-Nr2P1Yyaj2sy1Qdt/wI3GcByxrUdbSKg5+cGvw8f18hT2SkQt6V72iOjBpk7IO3UkzBsdlGRs2a4z6dLrJprgw==}
+    engines: {node: ^14.13.1 || >=16.0.0}
+
   frimousse@0.4.0:
     resolution: {integrity: sha512-wA/1Xt9UTk51wYNpy+EvHKPUA4jdm4NuEFzSNNZxqT0Nxrj4RFwYByjRMuaq4qSLOco/ikDCpLKesB8W1w2q+Q==}
     peerDependencies:
@@ -3852,6 +4016,9 @@ packages:
     resolution: {integrity: sha512-6B3tLtFqtQS4ekarvLVMZ+X+VlvQekbe4taUkf/rhVO3d/h0M2rfARm/pXLcPEsjjMsFgrFgSrhQIxcSVrBz8w==}
     engines: {node: '>=18'}
 
+  isomorphic.js@0.2.5:
+    resolution: {integrity: sha512-PIeMbHqMt4DnUP3MA/Flc0HElYjMXArsw1qwJZcm9sqR8mq3l8NYizFMty0pWwE/tzIGH3EKK5+jes5mAr85yw==}
+
   jiti@2.7.0:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
@@ -3906,6 +4073,11 @@ packages:
   knip@6.55.0:
     resolution: {integrity: sha512-in9W70/o85y4Ogy060DARmwvzVkvqfurrVX0yOyOFyMV2qlqVXIAt9GumiG5pIH1WfK5ZjUZllLNQ253N5HxXQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
+    hasBin: true
+
+  lib0@0.2.121:
+    resolution: {integrity: sha512-w86wgI9XTeaTaqkl7SRAKE18in8zsPsYXmAEZZddCNj2LiqPk8x76w8ukr6Y4SroVdPJ35Bq2JqG+rJW3GR+tQ==}
+    engines: {node: '>=16'}
     hasBin: true
 
   lightningcss-android-arm64@1.33.0:
@@ -4020,6 +4192,11 @@ packages:
 
   markdown-table@3.1.0:
     resolution: {integrity: sha512-xpeSCdM+B+6P3ncfgaB7FoDbtJ30xAe6Z18TGT7AgXJsHqCElCICZovQqdRMm7kHgpTyYv36EupqewoFFSB8vw==}
+
+  marked@17.0.6:
+    resolution: {integrity: sha512-gB0gkNafnonOw0obSTEGZTT86IuhILt2Wfx0mWH/1Au83kybTayroZ/V6nS25mN7u8ASy+5fMhgB3XPNrOZdmA==}
+    engines: {node: '>= 20'}
+    hasBin: true
 
   mdast-util-find-and-replace@3.0.5:
     resolution: {integrity: sha512-of3wZLEBWpK8mSYy8wmKnwyxfUKjhCkXxGLz45DVBqfcahTP37LscCK+0oAZh+ReZ5OunPDkB2zdGMIxrojLhw==}
@@ -5171,6 +5348,12 @@ packages:
     resolution: {integrity: sha512-c16PKLIRxBYpR3jSWsdS7SFp0COm5SOQdiFjY818dYFHJbMGuLBszpF07LBWmOS1uzrHa9VGdynsEgoeKy0oOQ==}
     engines: {node: '>=20'}
 
+  y-protocols@1.0.7:
+    resolution: {integrity: sha512-YSVsLoXxO67J6eE/nV4AtFtT3QEotZf5sK5BHxFBXso7VDUT3Tx07IfA6hsu5Q5OmBdMkQVmFZ9QOA7fikWvnw==}
+    engines: {node: '>=16.0.0', npm: '>=8.0.0'}
+    peerDependencies:
+      yjs: ^13.0.0
+
   y18n@5.0.8:
     resolution: {integrity: sha512-0pfFzegeDWJHJIAmTLRP2DwHjdF5s7jo9tuztdQxAhINCdvS+3nGINqPd00AphqJR/0LhANUS6/+7SCb98YOfA==}
     engines: {node: '>=10'}
@@ -5190,6 +5373,10 @@ packages:
   yargs@17.7.3:
     resolution: {integrity: sha512-GZtjxm/J/4TSxuL3FNYjCmLktBTnIw/rVmKSIyKeYAZpmJB2ig9VauCC5xsa82GNKVKDAqpOn3KVzNt0zmrU0g==}
     engines: {node: '>=12'}
+
+  yjs@13.6.33:
+    resolution: {integrity: sha512-q/UYvr1gOk4XII+Cu1CW2dINjYqJJFifTzogEaIARznrvX7uOlHsdTEXcnOBMuIsrCGEEKdNxi74kyMLZlKVfw==}
+    engines: {node: '>=16.0.0', npm: '>=8.0.0'}
 
   yocto-spinner@1.2.2:
     resolution: {integrity: sha512-DODGl1wJjA/s5pnJFKau9lIYHT81lnhob1i3e1TjxZRxEhWRKl74nTbWE6H5KlkViQQTo/Z29YFdxzTZAMY3ng==}
@@ -5801,9 +5988,42 @@ snapshots:
 
   '@fontsource-variable/geist@5.3.1': {}
 
+  '@hocuspocus/common@4.10.0':
+    dependencies:
+      lib0: 0.2.121
+
+  '@hocuspocus/provider@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)':
+    dependencies:
+      '@hocuspocus/common': 4.10.0
+      '@lifeomic/attempt': 3.1.0
+      lib0: 0.2.121
+      y-protocols: 1.0.7(yjs@13.6.33)
+      yjs: 13.6.33
+
+  '@hocuspocus/server@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)':
+    dependencies:
+      '@hocuspocus/common': 4.10.0
+      async-mutex: 0.5.0
+      crossws: 0.4.17
+      kleur: 4.1.5
+      lib0: 0.2.121
+      y-protocols: 1.0.7(yjs@13.6.33)
+      yjs: 13.6.33
+    transitivePeerDependencies:
+      - srvx
+
   '@hono/node-server@2.1.11(hono@5.0.2)':
     dependencies:
       hono: 5.0.2
+
+  '@hono/node-ws@1.3.2(@hono/node-server@2.1.11(hono@5.0.2))(hono@5.0.2)':
+    dependencies:
+      '@hono/node-server': 2.1.11(hono@5.0.2)
+      hono: 5.0.2
+      ws: 8.23.2
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
@@ -5825,6 +6045,8 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@lifeomic/attempt@3.1.0': {}
 
   '@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1)':
     dependencies:
@@ -5902,26 +6124,26 @@ snapshots:
       '@orpc/shared': 2.0.0-beta.55
       '@standard-schema/spec': 1.1.0
 
-  '@orpc/json-schema@2.0.0-beta.55':
+  '@orpc/json-schema@2.0.0-beta.55(crossws@0.4.17)':
     dependencies:
       '@openapi-spec/types': 0.11.0
       '@orpc/client': 2.0.0-beta.55
       '@orpc/contract': 2.0.0-beta.55
-      '@orpc/server': 2.0.0-beta.55
+      '@orpc/server': 2.0.0-beta.55(crossws@0.4.17)
       '@orpc/shared': 2.0.0-beta.55
       '@standard-schema/spec': 1.1.0
     transitivePeerDependencies:
       - crossws
       - fastify
 
-  '@orpc/mcp@2.0.0-beta.55(@modelcontextprotocol/server@2.5.0)':
+  '@orpc/mcp@2.0.0-beta.55(@modelcontextprotocol/server@2.5.0)(crossws@0.4.17)':
     dependencies:
       '@modelcontextprotocol/server': 2.5.0
       '@orpc/client': 2.0.0-beta.55
       '@orpc/contract': 2.0.0-beta.55
-      '@orpc/json-schema': 2.0.0-beta.55
-      '@orpc/openapi': 2.0.0-beta.55
-      '@orpc/server': 2.0.0-beta.55
+      '@orpc/json-schema': 2.0.0-beta.55(crossws@0.4.17)
+      '@orpc/openapi': 2.0.0-beta.55(crossws@0.4.17)
+      '@orpc/server': 2.0.0-beta.55(crossws@0.4.17)
       '@orpc/shared': 2.0.0-beta.55
       '@standard-server/core': 0.16.0
     transitivePeerDependencies:
@@ -5931,15 +6153,15 @@ snapshots:
       - fastify
       - swagger-ui
 
-  '@orpc/openapi@2.0.0-beta.55':
+  '@orpc/openapi@2.0.0-beta.55(crossws@0.4.17)':
     dependencies:
       '@openapi-spec/downgrader': 0.11.0
       '@openapi-spec/router': 0.11.0
       '@openapi-spec/types': 0.11.0
       '@orpc/client': 2.0.0-beta.55
       '@orpc/contract': 2.0.0-beta.55
-      '@orpc/json-schema': 2.0.0-beta.55
-      '@orpc/server': 2.0.0-beta.55
+      '@orpc/json-schema': 2.0.0-beta.55(crossws@0.4.17)
+      '@orpc/server': 2.0.0-beta.55(crossws@0.4.17)
       '@orpc/shared': 2.0.0-beta.55
       '@standard-server/core': 0.16.0
       '@standard-server/fetch': 0.16.0
@@ -5947,7 +6169,7 @@ snapshots:
       - crossws
       - fastify
 
-  '@orpc/server@2.0.0-beta.55':
+  '@orpc/server@2.0.0-beta.55(crossws@0.4.17)':
     dependencies:
       '@orpc/client': 2.0.0-beta.55
       '@orpc/contract': 2.0.0-beta.55
@@ -5959,17 +6181,19 @@ snapshots:
       '@standard-server/node': 0.16.0
       '@standard-server/peer': 0.16.0
       cookie: 2.0.2
+    optionalDependencies:
+      crossws: 0.4.17
 
   '@orpc/shared@2.0.0-beta.55':
     dependencies:
       '@standard-server/shared': 0.16.0
       type-fest: 5.10.0
 
-  '@orpc/tanstack-query@2.0.0-beta.55(@tanstack/query-core@5.108.7)':
+  '@orpc/tanstack-query@2.0.0-beta.55(@tanstack/query-core@5.108.7)(crossws@0.4.17)':
     dependencies:
       '@orpc/client': 2.0.0-beta.55
       '@orpc/contract': 2.0.0-beta.55
-      '@orpc/openapi': 2.0.0-beta.55
+      '@orpc/openapi': 2.0.0-beta.55(crossws@0.4.17)
       '@orpc/shared': 2.0.0-beta.55
       '@tanstack/query-core': 5.108.7
     transitivePeerDependencies:
@@ -6895,6 +7119,19 @@ snapshots:
     dependencies:
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
 
+  '@tiptap/extension-collaboration-caret@3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)(@tiptap/y-tiptap@3.3.2(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.3)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))':
+    dependencies:
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
+      '@tiptap/pm': 3.35.2
+      '@tiptap/y-tiptap': 3.3.2(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.3)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
+
+  '@tiptap/extension-collaboration@3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)(@tiptap/y-tiptap@3.3.2(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.3)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(yjs@13.6.33)':
+    dependencies:
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
+      '@tiptap/pm': 3.35.2
+      '@tiptap/y-tiptap': 3.3.2(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.3)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
+      yjs: 13.6.33
+
   '@tiptap/extension-document@3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))':
     dependencies:
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
@@ -6926,6 +7163,10 @@ snapshots:
     dependencies:
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
       '@tiptap/pm': 3.35.2
+
+  '@tiptap/extension-image@3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))':
+    dependencies:
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
 
   '@tiptap/extension-italic@3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))':
     dependencies:
@@ -6968,6 +7209,11 @@ snapshots:
     dependencies:
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
 
+  '@tiptap/extension-table@3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)':
+    dependencies:
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
+      '@tiptap/pm': 3.35.2
+
   '@tiptap/extension-text@3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))':
     dependencies:
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
@@ -6980,6 +7226,12 @@ snapshots:
     dependencies:
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
       '@tiptap/pm': 3.35.2
+
+  '@tiptap/markdown@3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)':
+    dependencies:
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
+      '@tiptap/pm': 3.35.2
+      marked: 17.0.6
 
   '@tiptap/pm@3.35.2':
     dependencies:
@@ -7046,6 +7298,16 @@ snapshots:
       '@floating-ui/dom': 1.8.0
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
       '@tiptap/pm': 3.35.2
+
+  '@tiptap/y-tiptap@3.3.2(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.3)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)':
+    dependencies:
+      lib0: 0.2.121
+      prosemirror-model: 1.25.13
+      prosemirror-state: 1.4.4
+      prosemirror-transform: 1.13.0
+      prosemirror-view: 1.44.3
+      y-protocols: 1.0.7(yjs@13.6.33)
+      yjs: 13.6.33
 
   '@ts-morph/common@0.29.1':
     dependencies:
@@ -7134,6 +7396,10 @@ snapshots:
   '@types/validate-npm-package-name@4.0.2': {}
 
   '@types/web-push@3.6.4':
+    dependencies:
+      '@types/node': 26.6.12
+
+  '@types/ws@8.18.2':
     dependencies:
       '@types/node': 26.6.12
 
@@ -7438,6 +7704,10 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
+  async-mutex@0.5.0:
+    dependencies:
+      tslib: 2.9.1
+
   atomic-sleep@1.0.0: {}
 
   atomically@1.7.0: {}
@@ -7588,6 +7858,8 @@ snapshots:
       path-key: 3.1.1
       shebang-command: 2.0.0
       which: 2.0.2
+
+  crossws@0.4.17: {}
 
   csstype@3.2.4: {}
 
@@ -7827,6 +8099,8 @@ snapshots:
     transitivePeerDependencies:
       - '@clack/prompts'
 
+  fractional-indexing@4.0.0: {}
+
   frimousse@0.4.0(react@19.3.1)(typescript@7.0.2):
     dependencies:
       react: 19.3.1
@@ -8007,6 +8281,8 @@ snapshots:
 
   isexe@3.1.5: {}
 
+  isomorphic.js@0.2.5: {}
+
   jiti@2.7.0: {}
 
   jose@6.3.1: {}
@@ -8063,6 +8339,10 @@ snapshots:
       yaml: 2.9.1
     transitivePeerDependencies:
       - '@clack/prompts'
+
+  lib0@0.2.121:
+    dependencies:
+      isomorphic.js: 0.2.5
 
   lightningcss-android-arm64@1.33.0:
     optional: true
@@ -8148,6 +8428,8 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.6.0
 
   markdown-table@3.1.0: {}
+
+  marked@17.0.6: {}
 
   mdast-util-find-and-replace@3.0.5:
     dependencies:
@@ -9616,6 +9898,11 @@ snapshots:
       is-wsl: 3.1.1
       powershell-utils: 0.2.1
 
+  y-protocols@1.0.7(yjs@13.6.33):
+    dependencies:
+      lib0: 0.2.121
+      yjs: 13.6.33
+
   y18n@5.0.8: {}
 
   yallist@3.1.1: {}
@@ -9633,6 +9920,10 @@ snapshots:
       string-width: 4.2.3
       y18n: 5.0.8
       yargs-parser: 21.1.1
+
+  yjs@13.6.33:
+    dependencies:
+      lib0: 0.2.121
 
   yocto-spinner@1.2.2:
     dependencies:

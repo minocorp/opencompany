@@ -22,6 +22,7 @@ import { Route as AuthedWorkspaceMentionsRouteImport } from './routes/_authed/$w
 import { Route as AuthedWorkspaceSearchRouteImport } from './routes/_authed/$workspace/search'
 import { Route as AuthedWorkspaceSettingsRouteImport } from './routes/_authed/$workspace/settings'
 import { Route as AuthedWorkspaceCChannelIdRouteImport } from './routes/_authed/$workspace/c.$channelId'
+import { Route as AuthedWorkspaceDocDocumentIdRouteImport } from './routes/_authed/$workspace/doc.$documentId'
 import { Route as AuthedWorkspaceIssueIdentifierRouteImport } from './routes/_authed/$workspace/issue.$identifier'
 import { Route as AuthedWorkspaceTeamTeamKeyRouteImport } from './routes/_authed/$workspace/team.$teamKey'
 
@@ -90,6 +91,12 @@ const AuthedWorkspaceCChannelIdRoute =
     path: '/c/$channelId',
     getParentRoute: () => AuthedWorkspaceRouteRoute,
   } as any)
+const AuthedWorkspaceDocDocumentIdRoute =
+  AuthedWorkspaceDocDocumentIdRouteImport.update({
+    id: '/doc/$documentId',
+    path: '/doc/$documentId',
+    getParentRoute: () => AuthedWorkspaceRouteRoute,
+  } as any)
 const AuthedWorkspaceIssueIdentifierRoute =
   AuthedWorkspaceIssueIdentifierRouteImport.update({
     id: '/issue/$identifier',
@@ -116,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/$workspace/settings': typeof AuthedWorkspaceSettingsRoute
   '/$workspace/': typeof AuthedWorkspaceIndexRoute
   '/$workspace/c/$channelId': typeof AuthedWorkspaceCChannelIdRoute
+  '/$workspace/doc/$documentId': typeof AuthedWorkspaceDocDocumentIdRoute
   '/$workspace/issue/$identifier': typeof AuthedWorkspaceIssueIdentifierRoute
   '/$workspace/team/$teamKey': typeof AuthedWorkspaceTeamTeamKeyRoute
 }
@@ -131,6 +139,7 @@ export interface FileRoutesByTo {
   '/$workspace/settings': typeof AuthedWorkspaceSettingsRoute
   '/$workspace': typeof AuthedWorkspaceIndexRoute
   '/$workspace/c/$channelId': typeof AuthedWorkspaceCChannelIdRoute
+  '/$workspace/doc/$documentId': typeof AuthedWorkspaceDocDocumentIdRoute
   '/$workspace/issue/$identifier': typeof AuthedWorkspaceIssueIdentifierRoute
   '/$workspace/team/$teamKey': typeof AuthedWorkspaceTeamTeamKeyRoute
 }
@@ -149,6 +158,7 @@ export interface FileRoutesById {
   '/_authed/$workspace/settings': typeof AuthedWorkspaceSettingsRoute
   '/_authed/$workspace/': typeof AuthedWorkspaceIndexRoute
   '/_authed/$workspace/c/$channelId': typeof AuthedWorkspaceCChannelIdRoute
+  '/_authed/$workspace/doc/$documentId': typeof AuthedWorkspaceDocDocumentIdRoute
   '/_authed/$workspace/issue/$identifier': typeof AuthedWorkspaceIssueIdentifierRoute
   '/_authed/$workspace/team/$teamKey': typeof AuthedWorkspaceTeamTeamKeyRoute
 }
@@ -167,6 +177,7 @@ export interface FileRouteTypes {
     | '/$workspace/settings'
     | '/$workspace/'
     | '/$workspace/c/$channelId'
+    | '/$workspace/doc/$documentId'
     | '/$workspace/issue/$identifier'
     | '/$workspace/team/$teamKey'
   fileRoutesByTo: FileRoutesByTo
@@ -182,6 +193,7 @@ export interface FileRouteTypes {
     | '/$workspace/settings'
     | '/$workspace'
     | '/$workspace/c/$channelId'
+    | '/$workspace/doc/$documentId'
     | '/$workspace/issue/$identifier'
     | '/$workspace/team/$teamKey'
   id:
@@ -199,6 +211,7 @@ export interface FileRouteTypes {
     | '/_authed/$workspace/settings'
     | '/_authed/$workspace/'
     | '/_authed/$workspace/c/$channelId'
+    | '/_authed/$workspace/doc/$documentId'
     | '/_authed/$workspace/issue/$identifier'
     | '/_authed/$workspace/team/$teamKey'
   fileRoutesById: FileRoutesById
@@ -303,6 +316,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWorkspaceCChannelIdRouteImport
       parentRoute: typeof AuthedWorkspaceRouteRoute
     }
+    '/_authed/$workspace/doc/$documentId': {
+      id: '/_authed/$workspace/doc/$documentId'
+      path: '/doc/$documentId'
+      fullPath: '/$workspace/doc/$documentId'
+      preLoaderRoute: typeof AuthedWorkspaceDocDocumentIdRouteImport
+      parentRoute: typeof AuthedWorkspaceRouteRoute
+    }
     '/_authed/$workspace/issue/$identifier': {
       id: '/_authed/$workspace/issue/$identifier'
       path: '/issue/$identifier'
@@ -327,6 +347,7 @@ interface AuthedWorkspaceRouteRouteChildren {
   AuthedWorkspaceSettingsRoute: typeof AuthedWorkspaceSettingsRoute
   AuthedWorkspaceIndexRoute: typeof AuthedWorkspaceIndexRoute
   AuthedWorkspaceCChannelIdRoute: typeof AuthedWorkspaceCChannelIdRoute
+  AuthedWorkspaceDocDocumentIdRoute: typeof AuthedWorkspaceDocDocumentIdRoute
   AuthedWorkspaceIssueIdentifierRoute: typeof AuthedWorkspaceIssueIdentifierRoute
   AuthedWorkspaceTeamTeamKeyRoute: typeof AuthedWorkspaceTeamTeamKeyRoute
 }
@@ -338,6 +359,7 @@ const AuthedWorkspaceRouteRouteChildren: AuthedWorkspaceRouteRouteChildren = {
   AuthedWorkspaceSettingsRoute: AuthedWorkspaceSettingsRoute,
   AuthedWorkspaceIndexRoute: AuthedWorkspaceIndexRoute,
   AuthedWorkspaceCChannelIdRoute: AuthedWorkspaceCChannelIdRoute,
+  AuthedWorkspaceDocDocumentIdRoute: AuthedWorkspaceDocDocumentIdRoute,
   AuthedWorkspaceIssueIdentifierRoute: AuthedWorkspaceIssueIdentifierRoute,
   AuthedWorkspaceTeamTeamKeyRoute: AuthedWorkspaceTeamTeamKeyRoute,
 }

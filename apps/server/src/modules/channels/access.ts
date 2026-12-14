@@ -7,7 +7,11 @@ export type ChannelAccess = Awaited<ReturnType<typeof requireChannel>>;
 
 type Kind = (typeof channels.kind.enumValues)[number];
 
-export const openKinds: Kind[] = ['public', 'issue'];
+export const attachedKinds: Kind[] = ['issue', 'document'];
+
+export const isAttached = (kind: Kind) => attachedKinds.includes(kind);
+
+export const openKinds: Kind[] = ['public', ...attachedKinds];
 
 export const isOpen = (kind: Kind) => openKinds.includes(kind);
 
@@ -42,7 +46,7 @@ export function requireActive(channel: ChannelAccess) {
 
 export function requireJoined(channel: ChannelAccess) {
   requireActive(channel);
-  if (channel.kind !== 'issue' && !channel.joined)
+  if (!isAttached(channel.kind) && !channel.joined)
     throw new ORPCError('FORBIDDEN', { message: 'Join the channel first' });
 }
 

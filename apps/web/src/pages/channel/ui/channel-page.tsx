@@ -62,6 +62,15 @@ export function ChannelPage({
         replace
       />
     );
+  if (current.kind === 'document' && current.name)
+    return (
+      <Navigate
+        to="/$workspace/doc/$documentId"
+        params={{ workspace: workspace.slug, documentId: current.name }}
+        search={{ comments: 'open' }}
+        replace
+      />
+    );
   const nameOf = (userId: string) => members.byId.get(userId)?.name ?? 'Unknown';
   const label = channelLabel(current, viewer.id, nameOf);
   const direct = current.kind === 'direct';

@@ -1,4 +1,17 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
@@ -14,13 +27,21 @@ import type { Database } from '@opencompany/db';
 import type { Emit } from '../../events/log.ts';
 import { authenticated } from '../../orpc/base.ts';
 import { requireMember } from '../workspaces/access.ts';
-import { isManager, requireActive, requireChannel, requireJoined } from './access.ts';
+import {
+  attachedKinds,
+  isAttached,
+  isManager,
+  requireActive,
+  requireChannel,
+  requireJoined,
+  type ChannelAccess,
+} from './access.ts';
 import { advanceRead, readStateColumns } from './read-state.ts';
 
 const Channel = z.object({
   id: z.uuid(),
   workspaceId: z.uuid(),
-  kind: z.enum(['public', 'private', 'direct', 'issue']),
+  kind: z.enum(['public', 'private', 'direct', 'issue', 'document']),
   name: z.string().nullable(),
   topic: z.string(),
   createdBy: z.uuid().nullable(),
@@ -169,7 +190,7 @@ export const channels = {
         .where(
           and(
             eq(table.workspaceId, input.workspaceId),
-            ne(table.kind, 'issue'),
+            notInArray(table.kind, attachedKinds),
             or(eq(table.kind, 'public'), isNotNull(channelMembers.userId)),
           ),
         )
@@ -305,7 +326,7 @@ export const channels = {
     .input(ChannelId.extend({ userId: z.uuid() }))
     .handler(async ({ input, context }) => {
       const channel = await requireChannel(context.db, input.channelId, context.actor.id);
-      requireNotIssue(channel);
+      requireStandalone(channel);
       if (channel.kind === 'direct')
         throw new ORPCError('BAD_REQUEST', { message: 'Open a new direct conversation instead' });
       requireJoined(channel);
@@ -322,7 +343,7 @@ export const channels = {
     .input(ChannelId)
     .handler(async ({ input, context }) => {
       const channel = await requireChannel(context.db, input.channelId, context.actor.id);
-      requireNotIssue(channel);
+      requireStandalone(channel);
       if (channel.kind === 'direct')
         throw new ORPCError('BAD_REQUEST', { message: 'Direct conversations cannot be left' });
       await context.events.write(context.actor.id, async (tx, emit) => {
@@ -361,7 +382,7 @@ export const channels = {
     .output(Channel)
     .handler(async ({ input, context }) => {
       const channel = await requireChannel(context.db, input.channelId, context.actor.id);
-      requireNotIssue(channel);
+      requireStandalone(channel);
       if (channel.kind === 'direct')
         throw new ORPCError('BAD_REQUEST', { message: 'Direct conversations have no settings' });
       requireJoined(channel);
@@ -462,7 +483,7 @@ export const channels = {
     .input(ChannelId)
     .handler(async ({ input, context }) => {
       const channel = await requireChannel(context.db, input.channelId, context.actor.id);
-      requireNotIssue(channel);
+      requireStandalone(channel);
       if (channel.kind === 'direct')
         throw new ORPCError('BAD_REQUEST', { message: 'Direct conversations cannot be archived' });
       if (channel.createdBy !== context.actor.id && !isManager(channel)) {
@@ -484,9 +505,9 @@ export const channels = {
 
 type ChannelRef = { id: string; workspaceId: string };
 
-function requireNotIssue(channel: { kind: string }) {
-  if (channel.kind === 'issue')
-    throw new ORPCError('BAD_REQUEST', { message: 'Issue discussions follow their issue' });
+function requireStandalone(channel: ChannelAccess) {
+  if (isAttached(channel.kind))
+    throw new ORPCError('BAD_REQUEST', { message: 'Comments follow the item they belong to' });
 }
 
 function selectChannels(db: Database, viewerId: string) {

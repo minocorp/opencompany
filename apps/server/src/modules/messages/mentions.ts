@@ -1,12 +1,12 @@
 import { and, eq, inArray, ne, notInArray } from 'drizzle-orm';
 import { channelMembers, members, mentions } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
-import { isOpen } from '../channels/access.ts';
+import { isOpen, type ChannelAccess } from '../channels/access.ts';
 
 const pattern = /<@([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})>/gi;
 const limit = 50;
 
-type Channel = { id: string; workspaceId: string; kind: 'public' | 'private' | 'direct' | 'issue' };
+type Channel = Pick<ChannelAccess, 'id' | 'workspaceId' | 'kind'>;
 
 export function parseMentions(body: string) {
   const ids = new Set<string>();

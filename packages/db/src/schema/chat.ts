@@ -16,7 +16,13 @@ import { createdAt, id, updatedAt } from './columns.ts';
 import { users } from './identity.ts';
 import { workspaces } from './workspaces.ts';
 
-export const channelKind = pgEnum('channel_kind', ['public', 'private', 'direct', 'issue']);
+export const channelKind = pgEnum('channel_kind', [
+  'public',
+  'private',
+  'direct',
+  'issue',
+  'document',
+]);
 
 export const channels = snakeCase.table(
   'channels',

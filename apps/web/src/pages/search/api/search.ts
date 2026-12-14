@@ -9,3 +9,8 @@ export const searchQuery = (workspaceId: string, query: string) =>
     getNextPageParam: (page) => (page.length === pageSize ? page.at(-1)!.id : undefined),
     enabled: query.length > 0,
   });
+
+export const pageSearchQuery = (workspaceId: string, query: string) => ({
+  ...orpc.documents.search.queryOptions({ input: { workspaceId, query, limit: 5 } }),
+  enabled: query.length > 0,
+});

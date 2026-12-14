@@ -1,5 +1,5 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { SearchIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@opencompany/ui/components/button';
@@ -17,6 +17,7 @@ import {
 } from '@opencompany/ui/components/input-group';
 import { Spinner } from '@opencompany/ui/components/spinner';
 import { ChannelPlace } from '@/entities/channel';
+import { DocumentIcon, documentTitle, useDocumentPlace } from '@/entities/document';
 import { useMembers } from '@/entities/member';
 import type { Message } from '@/entities/message';
 import type { Viewer } from '@/entities/session';
@@ -24,7 +25,7 @@ import type { Workspace } from '@/entities/workspace';
 import { formatDate } from '@/shared/lib';
 import { MessagePreview } from '@/widgets/message-preview';
 import { PageHeader } from '@/widgets/page-header';
-import { searchQuery } from '../api/search.ts';
+import { pageSearchQuery, searchQuery } from '../api/search.ts';
 import { useHighlight } from '../lib/highlight.ts';
 
 const typingDelay = 250;
@@ -41,10 +42,13 @@ export function SearchPage({
   const navigate = useNavigate();
   const [draft, setDraft] = useState(query);
   const members = useMembers(workspace.id);
+  const documentPlace = useDocumentPlace(workspace.id);
   const results = useInfiniteQuery(searchQuery(workspace.id, query));
   const list = useRef<HTMLDivElement>(null);
+  const pages = useQuery(pageSearchQuery(workspace.id, query));
   const messages = results.data?.pages.flat() ?? [];
-  useHighlight(list, query, results.data);
+  const matchedPages = pages.data ?? [];
+  useHighlight(list, query, [results.data, pages.data]);
 
   useEffect(() => {
     const next = draft.trim();
@@ -79,8 +83,8 @@ export function SearchPage({
             <SearchIcon />
           </InputGroupAddon>
           <InputGroupInput
-            aria-label="Search messages"
-            placeholder="Search messages"
+            aria-label="Search messages and pages"
+            placeholder="Search messages and pages"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             ref={(input) => input?.focus()}
@@ -94,17 +98,18 @@ export function SearchPage({
               <EmptyMedia variant="icon">
                 <SearchIcon />
               </EmptyMedia>
-              <EmptyTitle>Search messages</EmptyTitle>
+              <EmptyTitle>Search messages and pages</EmptyTitle>
               <EmptyDescription>
-                Find messages in every channel you can see. Every word you type must match.
+                Find messages in every channel you can see and every page in the workspace. Every
+                word you type must match.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
-        ) : results.isPending ? (
+        ) : results.isPending || pages.isPending ? (
           <div className="flex justify-center p-6">
             <Spinner />
           </div>
-        ) : messages.length === 0 ? (
+        ) : messages.length === 0 && matchedPages.length === 0 ? (
           <Empty>
             <EmptyHeader>
               <EmptyTitle>No results</EmptyTitle>
@@ -113,6 +118,34 @@ export function SearchPage({
           </Empty>
         ) : (
           <>
+            {matchedPages.length > 0 && (
+              <section aria-label="Pages" className="mx-auto grid max-w-3xl gap-0.5 px-2 pb-2">
+                <h2 className="px-2 py-1 text-xs font-medium text-muted-foreground">Pages</h2>
+                {matchedPages.map((page) => (
+                  <Link
+                    key={page.id}
+                    to="/$workspace/doc/$documentId"
+                    params={{ workspace: workspace.slug, documentId: page.id }}
+                    className="grid gap-0.5 rounded-md px-2 py-1.5 hover:bg-muted/50"
+                  >
+                    <span className="flex items-center gap-2 text-sm font-medium">
+                      <DocumentIcon document={page} />
+                      <span className="truncate">{documentTitle(page)}</span>
+                    </span>
+                    {page.snippet && (
+                      <span className="line-clamp-2 pl-6 text-sm text-muted-foreground">
+                        {page.snippet}
+                      </span>
+                    )}
+                  </Link>
+                ))}
+                {messages.length > 0 && (
+                  <h2 className="border-t px-2 pt-3 pb-1 text-xs font-medium text-muted-foreground">
+                    Messages
+                  </h2>
+                )}
+              </section>
+            )}
             {messages.map((message) => {
               return (
                 <MessagePreview
@@ -127,6 +160,7 @@ export function SearchPage({
                         workspaceId={workspace.id}
                         viewerId={viewer.id}
                         nameOf={nameOf}
+                        attachedPlace={documentPlace}
                       />
                       {message.threadId && ' · thread'} · {formatDate(message.createdAt)}
                     </>

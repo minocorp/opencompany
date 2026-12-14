@@ -16,5 +16,6 @@ export function channelPlace(
   nameOf: (userId: string) => string,
 ) {
   const label = channelLabel(channel, viewerId, nameOf);
+  if (channel.kind === 'document') return 'Page comments';
   return channel.kind === 'direct' || channel.kind === 'issue' ? label : `#${label}`;
 }
