@@ -17,6 +17,7 @@ import { createCycleClock } from './modules/cycles/clock.ts';
 import { createCallKeeper } from './modules/calls/keeper.ts';
 import { createMedia } from './modules/calls/media.ts';
 import { createMailer } from './mail/mailer.ts';
+import { createGoogle } from './auth/google.ts';
 
 const config = loadConfig();
 const logger = createLogger(config.logLevel, !config.production);
@@ -65,6 +66,12 @@ const services = {
   maxUploadBytes: config.maxUploadBytes,
   mailer: config.mail ? createMailer(config.mail, logger) : null,
   signUpMode: config.signUpMode,
+  google: config.google
+    ? createGoogle({
+        ...config.google,
+        redirectUri: new URL('/auth/google/callback', config.publicUrl).href,
+      })
+    : null,
 };
 const { app, injectWebSocket } = createApp(
   services,

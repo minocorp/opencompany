@@ -1,0 +1,247 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7fd5acd9-ba18-46e6-b492-dd8ce063d856",
+  "prevIds": ["987cd9b1-8c94-4ca8-8f53-65dd10a57105"],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "identity_provider"],
+      "writes": [
+        "s|enum|public.identity_provider",
+        "n|enum|public.identity_provider",
+        "e|enum|public.identity_provider",
+        "n|type|public.identity_provider"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "user_identities"],
+      "writes": [
+        "s|tbl|public.user_identities",
+        "n|tbl|public.user_identities",
+        "e|tbl|public.user_identities",
+        "n|rel|public.user_identities",
+        "n|type|public.user_identities",
+        "n|rel|public.user_identities_pkey",
+        "n|rel|public.user_identities_provider_subject_unique",
+        "n|rel|public.user_identities_user_id_provider_unique"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.identity_provider"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "users", "email_verified_at"],
+      "writes": [
+        "s|col|public.users.email_verified_at",
+        "n|col|public.users.email_verified_at",
+        "e|col|public.users.email_verified_at"
+      ],
+      "reads": ["n|tbl|public.users", "n|sch|public"]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "user_identities"],
+      "writes": [
+        "s|fk|public.user_identities.user_identities_user_id_users_id_fkey",
+        "n|fk|public.user_identities.user_identities_user_id_users_id_fkey",
+        "e|fk|public.user_identities.user_identities_user_id_users_id_fkey",
+        "n|con|public.user_identities.user_identities_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.user_identities",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.user_identities.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "user_identities",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "identity_provider",
+        "values": ["google"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_identities",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_identities",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_identities",
+        "name": "provider",
+        "type": "identity_provider",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_identities",
+        "name": "subject",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_identities",
+        "name": "email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_identities",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "email_verified_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_identities",
+        "name": "user_identities_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_identities",
+        "name": "user_identities_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_identities",
+        "name": "user_identities_provider_subject_unique",
+        "nameExplicit": false,
+        "columns": ["provider", "subject"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_identities",
+        "name": "user_identities_user_id_provider_unique",
+        "nameExplicit": false,
+        "columns": ["user_id", "provider"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

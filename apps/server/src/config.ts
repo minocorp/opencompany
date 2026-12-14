@@ -17,6 +17,8 @@ const Env = z.object({
   SMTP_URL: z.url().optional(),
   MAIL_FROM: z.string().min(3).optional(),
   SIGN_UP: z.enum(['open', 'invite']).default('open'),
+  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
@@ -41,6 +43,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       : { kind: 'disk' as const, directory: parsed.STORAGE_DIR },
     maxUploadBytes: parsed.MAX_UPLOAD_MB * 1024 * 1024,
     signUpMode: parsed.SIGN_UP,
+    google:
+      parsed.GOOGLE_CLIENT_ID && parsed.GOOGLE_CLIENT_SECRET
+        ? { clientId: parsed.GOOGLE_CLIENT_ID, clientSecret: parsed.GOOGLE_CLIENT_SECRET }
+        : null,
     mail: parsed.SMTP_URL
       ? {
           url: parsed.SMTP_URL,

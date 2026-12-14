@@ -6,6 +6,7 @@ import { auth, AuthError } from '@/shared/api';
 import { useAppForm } from '@/shared/form';
 import { safeRedirect } from '@/shared/lib';
 import { AuthLayout } from './auth-layout.tsx';
+import { GoogleOption } from './google-option.tsx';
 
 const Schema = z.object({
   name: z.string().trim().min(1, 'Enter your name').max(100),
@@ -55,6 +56,7 @@ export function SignUpPage({ redirect }: { redirect: string | undefined }) {
         </span>
       }
     >
+      <GoogleOption redirect={redirect} />
       <form
         className="grid gap-4"
         onSubmit={(event) => {

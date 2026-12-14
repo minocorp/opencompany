@@ -59,10 +59,16 @@ export function PreferenceSettings({ workspace }: { workspace: Workspace }) {
   );
 }
 
-export function SecuritySettings({ workspace }: { workspace: Workspace }) {
+export function SecuritySettings({
+  workspace,
+  error,
+}: {
+  workspace: Workspace;
+  error: string | undefined;
+}) {
   return (
     <SettingsPage title="Security" workspace={workspace}>
-      <SecuritySection />
+      <SecuritySection error={error} />
     </SettingsPage>
   );
 }

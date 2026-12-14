@@ -24,6 +24,8 @@ import { createInbox } from '../notifications/inbox.ts';
 import { createCycleClock } from '../modules/cycles/clock.ts';
 import { createCallKeeper } from '../modules/calls/keeper.ts';
 import { createFakeMedia } from './media.ts';
+import type { ExternalIdentity, IdentityProvider } from '../auth/google.ts';
+import { generateToken } from '../auth/token.ts';
 
 export const origin = 'http://localhost';
 
@@ -42,6 +44,21 @@ export async function createHarness() {
   const pushed: Pushed[] = [];
   const mails: Sent[] = [];
   const mailer = { send: async (mail: Sent) => void mails.push(mail) };
+  const googleAccounts = new Map<string, ExternalIdentity>();
+  const google: IdentityProvider = {
+    async start() {
+      const checks = { state: generateToken(), nonce: generateToken(), verifier: generateToken() };
+      const url = new URL('https://accounts.google.test/authorize');
+      url.searchParams.set('state', checks.state);
+      return { url, checks };
+    },
+    async finish(callbackUrl, checks) {
+      if (callbackUrl.searchParams.get('state') !== checks.state) throw new Error('state mismatch');
+      const identity = googleAccounts.get(callbackUrl.searchParams.get('code') ?? '');
+      if (!identity) throw new Error('unknown code');
+      return identity;
+    },
+  };
   const received: { url: string; headers: Headers; body: string }[] = [];
   const receive = async (url: string, init: RequestInit) => {
     received.push({ url, headers: new Headers(init.headers), body: init.body as string });
@@ -70,7 +87,8 @@ export async function createHarness() {
   async function startInstance({
     webRoot,
     signUpMode = 'open',
-  }: { webRoot?: string; signUpMode?: 'open' | 'invite' } = {}) {
+    google: offersGoogle = true,
+  }: { webRoot?: string; signUpMode?: 'open' | 'invite'; google?: boolean } = {}) {
     const logger = pino({ level: process.env.TEST_LOG_LEVEL ?? 'silent' });
     const broker = createBroker(db, channel, logger);
     await broker.start();
@@ -108,6 +126,7 @@ export async function createHarness() {
       maxUploadBytes: 1024 * 1024,
       mailer,
       signUpMode,
+      google: offersGoogle ? google : null,
     };
     const { app } = createApp(services, lifecycle, origin, webRoot);
 
@@ -159,7 +178,16 @@ export async function createHarness() {
 
   const janitor = createJanitor(db, storage, pino({ level: 'silent' }));
 
-  return { db, pushed, received, mails, janitor, startInstance, ...(await startInstance()) };
+  return {
+    db,
+    pushed,
+    received,
+    mails,
+    googleAccounts,
+    janitor,
+    startInstance,
+    ...(await startInstance()),
+  };
 }
 
 export async function nextEvent<Item extends object>(stream: AsyncIterator<Item>) {

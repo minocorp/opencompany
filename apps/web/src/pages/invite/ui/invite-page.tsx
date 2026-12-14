@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { Button } from '@opencompany/ui/components/button';
+import { Button, buttonVariants } from '@opencompany/ui/components/button';
 import {
   Card,
   CardContent,
@@ -13,8 +13,9 @@ import {
 import { Spinner } from '@opencompany/ui/components/spinner';
 import { viewerQuery } from '@/entities/session';
 import { workspacesQuery } from '@/entities/workspace';
-import { errorCode, errorMessage, orpc } from '@/shared/api';
+import { authOptionsQuery, errorCode, errorMessage, googleSignInHref, orpc } from '@/shared/api';
 import { formatDate } from '@/shared/lib';
+import { GoogleMark } from '@/shared/ui';
 
 export function InvitePage({ token }: { token: string }) {
   const navigate = useNavigate();
@@ -22,6 +23,7 @@ export function InvitePage({ token }: { token: string }) {
   const viewer = useQuery(viewerQuery());
   const preview = useQuery(orpc.invitations.preview.queryOptions({ input: { token } }));
   const accept = useMutation(orpc.invitations.accept.mutationOptions());
+  const { data: options } = useQuery(authOptionsQuery());
   const redirect = `/invite/${token}`;
 
   async function join(slug: string) {
@@ -69,6 +71,15 @@ export function InvitePage({ token }: { token: string }) {
                 </Button>
               ) : (
                 <>
+                  {options?.google && (
+                    <a
+                      href={googleSignInHref({ redirect })}
+                      className={buttonVariants({ variant: 'outline', className: 'w-full' })}
+                    >
+                      <GoogleMark className="size-4" />
+                      Continue with Google
+                    </a>
+                  )}
                   <Button className="w-full" render={<Link to="/sign-up" search={{ redirect }} />}>
                     Create an account to join
                   </Button>

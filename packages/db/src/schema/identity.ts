@@ -8,6 +8,7 @@ import {
   snakeCase,
   text,
   timestamp,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { createdAt, id, updatedAt } from './columns.ts';
@@ -24,6 +25,7 @@ export const users = snakeCase.table(
     name: text().notNull(),
     email: text().unique(),
     passwordHash: text(),
+    emailVerifiedAt: timestamp({ withTimezone: true }),
     avatar: jsonb().$type<StoredImage>(),
     statusEmoji: text(),
     statusText: text(),
@@ -55,6 +57,26 @@ export const sessions = snakeCase.table(
     createdAt: createdAt(),
   },
   (table) => [index().on(table.userId)],
+);
+
+export const identityProvider = pgEnum('identity_provider', ['google']);
+
+export const userIdentities = snakeCase.table(
+  'user_identities',
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    provider: identityProvider().notNull(),
+    subject: text().notNull(),
+    email: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique().on(table.provider, table.subject),
+    unique().on(table.userId, table.provider),
+  ],
 );
 
 export const passwordResets = snakeCase.table(

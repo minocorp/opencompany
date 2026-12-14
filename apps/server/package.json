@@ -34,6 +34,7 @@
     "hono": "5.0.2",
     "livekit-server-sdk": "2.20.2",
     "nodemailer": "10.6.6",
+    "openid-client": "6.9.1",
     "pino": "10.4.0",
     "postgres": "catalog:",
     "web-push": "4.0.0",

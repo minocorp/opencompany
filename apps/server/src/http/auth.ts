@@ -1,13 +1,15 @@
-import { Hono, type Context } from 'hono';
-import { and, count, eq, gt, isNull, sql } from 'drizzle-orm';
+import { Hono } from 'hono';
+import { and, eq, gt, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { invitations, passwordResets, sessions, users } from '@opencompany/db/schema';
+import { passwordResets, sessions, users } from '@opencompany/db/schema';
 import { sessionCookie } from '../auth/cookie.ts';
 import { hashPassword, verifyPassword } from '../auth/password.ts';
-import { createSession, deleteSession, guestLifetime } from '../auth/sessions.ts';
+import { mayJoin } from '../auth/join.ts';
+import { deleteSession, guestLifetime } from '../auth/sessions.ts';
 import { generateToken, hashToken } from '../auth/token.ts';
 import { passwordResetMail } from '../mail/templates.ts';
 import type { Services } from '../services.ts';
+import { startSession } from './start-session.ts';
 
 const Email = z.email().trim().toLowerCase();
 const Password = z.string().min(10).max(256);
@@ -26,35 +28,9 @@ const Reset = z.object({ token: z.string().min(1).max(200), password: Password }
 const resetLifetime = 60 * 60 * 1000;
 const resetCooldown = 60 * 1000;
 
-export function auth({ db, secureCookies, mailer, signUpMode, publicUrl, logger }: Services) {
+export function auth(services: Services) {
+  const { db, secureCookies, mailer, signUpMode, publicUrl, logger, google } = services;
   const decoyHash = hashPassword(generateToken());
-
-  async function startSession(c: Context, userId: string, duration?: number) {
-    const { token, expiresAt } = await createSession(db, userId, {
-      userAgent: c.req.header('user-agent'),
-      ...(duration !== undefined && { duration }),
-    });
-    return { 'Set-Cookie': sessionCookie.set(token, expiresAt, secureCookies) };
-  }
-
-  async function mayJoin(invitation: string | undefined) {
-    if (signUpMode === 'open') return true;
-    if (invitation) {
-      const [pending] = await db
-        .select({ id: invitations.id })
-        .from(invitations)
-        .where(
-          and(
-            eq(invitations.tokenHash, hashToken(invitation)),
-            isNull(invitations.acceptedAt),
-            gt(invitations.expiresAt, sql`now()`),
-          ),
-        );
-      if (pending) return true;
-    }
-    const [people] = await db.select({ total: count() }).from(users).where(eq(users.kind, 'human'));
-    return people?.total === 0;
-  }
 
   async function createReset(email: string) {
     const [user] = await db
@@ -84,14 +60,17 @@ export function auth({ db, secureCookies, mailer, signUpMode, publicUrl, logger 
   }
 
   return new Hono()
-    .get('/options', (c) => c.json({ signUp: signUpMode, passwordReset: mailer !== null }))
+    .get('/options', (c) =>
+      c.json({ signUp: signUpMode, passwordReset: mailer !== null, google: google !== null }),
+    )
     .post('/sign-up', async (c) => {
       const input = SignUp.safeParse(await c.req.json().catch(() => null));
       if (!input.success)
         return c.json({ error: 'invalid_input', issues: input.error.issues }, 400);
 
       const { name, email, password, invitation } = input.data;
-      if (!(await mayJoin(invitation))) return c.json({ error: 'invitation_required' }, 403);
+      if (!(await mayJoin(db, signUpMode, invitation)))
+        return c.json({ error: 'invitation_required' }, 403);
       const [user] = await db
         .insert(users)
         .values({ kind: 'human', name, email, passwordHash: await hashPassword(password) })
@@ -99,7 +78,7 @@ export function auth({ db, secureCookies, mailer, signUpMode, publicUrl, logger 
         .returning({ id: users.id, name: users.name, email: users.email });
       if (!user) return c.json({ error: 'email_taken' }, 409);
 
-      return c.json(user, 201, await startSession(c, user.id));
+      return c.json(user, 201, await startSession(services, c, user.id));
     })
     .post('/sign-in', async (c) => {
       const input = SignIn.safeParse(await c.req.json().catch(() => null));
@@ -116,7 +95,7 @@ export function auth({ db, secureCookies, mailer, signUpMode, publicUrl, logger 
       return c.json(
         { id: user.id, name: user.name, email: user.email },
         200,
-        await startSession(c, user.id),
+        await startSession(services, c, user.id),
       );
     })
     .post('/password-reset', async (c) => {
@@ -148,13 +127,16 @@ export function auth({ db, secureCookies, mailer, signUpMode, publicUrl, logger 
           )
           .returning({ userId: passwordResets.userId });
         if (!reset) return null;
-        await tx.update(users).set({ passwordHash }).where(eq(users.id, reset.userId));
+        await tx
+          .update(users)
+          .set({ passwordHash, emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())` })
+          .where(eq(users.id, reset.userId));
         await tx.delete(passwordResets).where(eq(passwordResets.userId, reset.userId));
         await tx.delete(sessions).where(eq(sessions.userId, reset.userId));
         return reset.userId;
       });
       if (!userId) return c.json({ error: 'invalid_token' }, 400);
-      return c.body(null, 204, await startSession(c, userId));
+      return c.body(null, 204, await startSession(services, c, userId));
     })
     .post('/guest', async (c) => {
       const input = Guest.safeParse(await c.req.json().catch(() => null));
@@ -165,7 +147,7 @@ export function auth({ db, secureCookies, mailer, signUpMode, publicUrl, logger 
         .insert(users)
         .values({ kind: 'guest', name: input.data.name })
         .returning({ id: users.id, name: users.name });
-      return c.json(guest!, 201, await startSession(c, guest!.id, guestLifetime));
+      return c.json(guest!, 201, await startSession(services, c, guest!.id, guestLifetime));
     })
     .post('/sign-out', async (c) => {
       const token = sessionCookie.read(c.req.raw.headers);

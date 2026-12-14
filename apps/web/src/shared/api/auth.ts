@@ -18,7 +18,21 @@ async function post(path: string, body?: unknown) {
   throw new AuthError(error ?? 'unknown');
 }
 
-export type AuthOptions = { signUp: 'open' | 'invite'; passwordReset: boolean };
+export type AuthOptions = { signUp: 'open' | 'invite'; passwordReset: boolean; google: boolean };
+
+export function googleSignInHref({
+  redirect,
+  intent,
+}: {
+  redirect?: string | undefined;
+  intent?: 'link';
+}) {
+  const query = new URLSearchParams({
+    ...(redirect && { redirect }),
+    ...(intent && { intent }),
+  }).toString();
+  return query ? `/auth/google?${query}` : '/auth/google';
+}
 
 export const authOptionsQuery = () => ({
   queryKey: ['auth-options'],

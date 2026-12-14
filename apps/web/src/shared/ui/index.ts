@@ -11,3 +11,4 @@ export { PhotoField } from './photo-field.tsx';
 export { CopyField } from './copy-field.tsx';
 export { ProgressRing } from './progress-ring.tsx';
 export { DateField } from './date-field.tsx';
+export { GoogleMark } from './google-mark.tsx';
