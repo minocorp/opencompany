@@ -1,3 +1,4 @@
+import type { RouterClient } from '@orpc/server';
 import { apiKeys } from '../modules/api-keys/router.ts';
 import { bots } from '../modules/bots/router.ts';
 import { channels } from '../modules/channels/router.ts';
@@ -22,4 +23,4 @@ export const router = {
   events,
 };
 
-export type Router = typeof router;
+export type ApiClient = RouterClient<typeof router>;

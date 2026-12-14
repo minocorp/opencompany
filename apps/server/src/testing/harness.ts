@@ -2,7 +2,6 @@ import { PGlite } from '@electric-sql/pglite';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { createORPCClient } from '@orpc/client';
 import { RPCLink } from '@orpc/client/fetch';
-import type { RouterClient } from '@orpc/server';
 import { migrate, type Channel } from '@opencompany/db';
 import { drizzle } from 'drizzle-orm/pglite';
 import { pino } from 'pino';
@@ -10,7 +9,7 @@ import { createApp } from '../app.ts';
 import { createBroker } from '../events/broker.ts';
 import { createEventLog } from '../events/log.ts';
 import { createLifecycle } from '../lifecycle.ts';
-import type { Router } from '../orpc/router.ts';
+import type { ApiClient } from '../orpc/router.ts';
 
 export const origin = 'http://localhost';
 
@@ -36,7 +35,7 @@ export async function createHarness() {
     },
   };
 
-  async function startInstance() {
+  async function startInstance(webRoot?: string) {
     const logger = pino({ level: process.env.TEST_LOG_LEVEL ?? 'silent' });
     const broker = createBroker(db, channel, logger);
     await broker.start();
@@ -45,7 +44,7 @@ export async function createHarness() {
     lifecycle.onShutdown(() => broker.stop());
 
     const services = { db, events: createEventLog(db, broker), logger, secureCookies: false };
-    const app = createApp(services, lifecycle, origin);
+    const app = createApp(services, lifecycle, origin, webRoot);
 
     const fetch = async (input: string | URL | Request, init?: RequestInit) =>
       app.fetch(
@@ -54,7 +53,7 @@ export async function createHarness() {
           : new Request(new URL(input, origin), init),
       );
 
-    const client = (headers: Record<string, string>): RouterClient<Router> =>
+    const client = (headers: Record<string, string>): ApiClient =>
       createORPCClient(new RPCLink({ origin, url: '/rpc', fetch, headers }));
 
     async function signUp(email: string) {

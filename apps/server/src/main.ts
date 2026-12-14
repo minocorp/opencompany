@@ -22,7 +22,7 @@ const services = {
   logger,
   secureCookies: config.publicUrl.protocol === 'https:',
 };
-const app = createApp(services, lifecycle, config.publicUrl.origin);
+const app = createApp(services, lifecycle, config.publicUrl.origin, config.webRoot);
 
 const server = serve({ fetch: app.fetch, port: config.port }, ({ port }) => {
   logger.info({ port }, 'listening');
