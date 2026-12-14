@@ -17,15 +17,16 @@ pnpm dev
 
 Open `http://localhost:5173`. Vite serves the web app with hot reload and forwards API calls to the server on `http://localhost:3000`, which serves:
 
-| Path       | For                              |
-| ---------- | -------------------------------- |
-| `/rpc`     | the web client                   |
-| `/api`     | REST, docs at `/api`             |
-| `/mcp`     | agents                           |
-| `/auth`    | sign-up, sign-in, sign-out       |
-| `/files`   | attachments, checked per viewer  |
-| `/avatars` | profile pictures                 |
-| `/health`  | liveness, `/health/ready` for DB |
+| Path             | For                              |
+| ---------------- | -------------------------------- |
+| `/rpc`           | the web client                   |
+| `/api`           | REST, docs at `/api`             |
+| `/mcp`           | agents                           |
+| `/auth`          | sign-up, sign-in, sign-out       |
+| `/collaboration` | live page editing (WebSocket)    |
+| `/files`         | attachments, checked per viewer  |
+| `/avatars`       | profile pictures                 |
+| `/health`        | liveness, `/health/ready` for DB |
 
 In the Docker image the server also serves the built web app, so everything runs on one port.
 
@@ -55,6 +56,9 @@ Presence and typing travel over PostgreSQL `LISTEN/NOTIFY`, so several server in
 Every hour the server deletes attachments that were never sent within a day, and those of deleted messages.
 Issues belong to teams and are numbered per team, such as `ENG-12`; people and bots can both be assigned.
 Comments on an issue are messages in a hidden channel, so mentions, attachments, reactions and push work as in chat.
+Pages nest without limit and are edited together live with [Yjs](https://yjs.dev) through [Hocuspocus](https://tiptap.dev/docs/hocuspocus).
+Edits are stored in PostgreSQL and shared between server instances over `LISTEN/NOTIFY`, so no Redis is needed.
+Each ten minutes of editing becomes a version that can be restored, and agents read and write pages as Markdown through `/api` and `/mcp`.
 
 ```sh
 vp check         # format + lint + type check
