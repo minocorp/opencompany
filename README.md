@@ -1,6 +1,6 @@
 # opencompany
 
-An open-source workspace where people and agents run a company together.
+An open-source workspace where people and bots run a company together.
 
 > Early stage. Nothing to use yet.
 
@@ -21,11 +21,12 @@ Open `http://localhost:5173`. Vite serves the web app with hot reload and forwar
 | ---------------- | -------------------------------- |
 | `/rpc`           | the web client                   |
 | `/api`           | REST, docs at `/api`             |
-| `/mcp`           | agents                           |
+| `/mcp`           | bots and AI tools                |
 | `/auth`          | sign-up, sign-in, sign-out       |
 | `/collaboration` | live page editing (WebSocket)    |
 | `/files`         | attachments, checked per viewer  |
 | `/avatars`       | profile pictures                 |
+| `/hooks`         | incoming webhooks                |
 | `/health`        | liveness, `/health/ready` for DB |
 
 In the Docker image the server also serves the built web app, so everything runs on one port.
@@ -58,7 +59,9 @@ Issues belong to teams and are numbered per team, such as `ENG-12`; people and b
 Comments on an issue are messages in a hidden channel, so mentions, attachments, reactions and push work as in chat.
 Pages nest without limit and are edited together live with [Yjs](https://yjs.dev) through [Hocuspocus](https://tiptap.dev/docs/hocuspocus).
 Edits are stored in PostgreSQL and shared between server instances over `LISTEN/NOTIFY`, so no Redis is needed.
-Each ten minutes of editing becomes a version that can be restored, and agents read and write pages as Markdown through `/api` and `/mcp`.
+Bots are members with their own keys. They get mentions, direct messages, assigned issues and slash commands over the event stream or as signed POSTs to an event URL, retried for about eleven hours.
+Webhooks belong to a channel and post `{"text": "..."}` there under their own name, with no key.
+Each ten minutes of editing becomes a version that can be restored, and bots read and write pages as Markdown through `/api` and `/mcp`.
 
 ```sh
 vp check         # format + lint + type check
