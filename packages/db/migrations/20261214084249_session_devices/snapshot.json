@@ -1,0 +1,63 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ae461a8c-6570-4b7f-8134-a2f14a4ace32",
+  "prevIds": ["763f4884-0c9c-4d61-94c3-11501eee4b01"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "sessions", "user_agent"],
+      "writes": [
+        "s|col|public.sessions.user_agent",
+        "n|col|public.sessions.user_agent",
+        "e|col|public.sessions.user_agent"
+      ],
+      "reads": ["n|tbl|public.sessions", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "sessions", "last_seen_at"],
+      "writes": [
+        "s|col|public.sessions.last_seen_at",
+        "n|col|public.sessions.last_seen_at",
+        "e|col|public.sessions.last_seen_at"
+      ],
+      "reads": ["n|tbl|public.sessions", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sessions",
+        "name": "user_agent",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sessions",
+        "name": "last_seen_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

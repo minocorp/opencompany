@@ -12,6 +12,6 @@ export function useTimeZoneSync(viewer: Viewer) {
   );
   useEffect(() => {
     const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (local && local !== viewer.timeZone) mutate({ timeZone: local });
-  }, [viewer.timeZone, mutate]);
+    if (viewer.timeZoneAutomatic && local && local !== viewer.timeZone) mutate({ timeZone: local });
+  }, [viewer.timeZone, viewer.timeZoneAutomatic, mutate]);
 }

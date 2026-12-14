@@ -284,7 +284,7 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
       </SidebarContent>
       <SidebarFooter>
         <CallBar workspace={workspace} viewer={viewer} />
-        <UserMenu viewer={viewer} workspaceId={workspace.id} />
+        <UserMenu viewer={viewer} workspaceId={workspace.id} workspaceSlug={workspace.slug} />
       </SidebarFooter>
       <CreateChannelDialog
         key={creating?.categoryId ?? 'none'}

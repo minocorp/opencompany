@@ -24,6 +24,7 @@ export function OptionPicker<Value extends string | number | null>({
   placeholder,
   multiple = false,
   align = 'start',
+  className = 'w-60',
 }: {
   trigger: ReactElement;
   options: PickerOption<Value>[];
@@ -32,12 +33,13 @@ export function OptionPicker<Value extends string | number | null>({
   placeholder: string;
   multiple?: boolean;
   align?: 'start' | 'center' | 'end';
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger render={trigger} />
-      <PopoverContent align={align} className="w-60 p-0">
+      <PopoverContent align={align} className={`${className} p-0`}>
         <Command>
           <CommandInput placeholder={placeholder} />
           <CommandList>

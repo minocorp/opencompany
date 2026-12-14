@@ -159,6 +159,7 @@ describe('app', () => {
         avatarId: null,
         status: null,
         timeZone: null,
+        timeZoneAutomatic: true,
       });
       expect(await asBot(token).workspaces.list()).toEqual([
         expect.objectContaining({ role: 'member' }),

@@ -17,16 +17,17 @@ export const Actor = z.object({
   email: z.email().nullable(),
 });
 
-export type Actor = z.infer<typeof Actor>;
+export type Actor = z.infer<typeof Actor> & { sessionId: string | null };
 
 export type MemberActor = Actor & { kind: z.infer<typeof MemberKind> };
 
 export async function identify(headers: Headers, db: Database): Promise<Actor | null> {
   const bearer = bearerToken(headers);
-  if (bearer) return toActor(await validateApiKey(db, bearer));
+  if (bearer) return toActor(await validateApiKey(db, bearer), null);
 
-  const session = sessionCookie.read(headers);
-  return session ? toActor(await validateSession(db, session)) : null;
+  const token = sessionCookie.read(headers);
+  const session = token ? await validateSession(db, token) : null;
+  return session && toActor(session.user, session.sessionId);
 }
 
 function bearerToken(headers: Headers) {
@@ -34,6 +35,6 @@ function bearerToken(headers: Headers) {
   return scheme?.toLowerCase() === 'bearer' && token ? token : null;
 }
 
-function toActor(user: Actor | null) {
-  return user && { id: user.id, kind: user.kind, name: user.name, email: user.email };
+function toActor(user: Omit<Actor, 'sessionId'> | null, sessionId: string | null): Actor | null {
+  return user && { id: user.id, kind: user.kind, name: user.name, email: user.email, sessionId };
 }

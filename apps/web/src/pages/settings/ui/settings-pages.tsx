@@ -1,33 +1,68 @@
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
-import { useDocumentTitle } from '@/shared/lib';
 import { ApiKeysSection } from './api-keys-section.tsx';
 import { BotsSection } from './bots-section.tsx';
 import { GeneralSection } from './general-section.tsx';
 import { InvitationsSection } from './invitations-section.tsx';
 import { MembersSection } from './members-section.tsx';
+import { PreferencesSection } from './preferences-section.tsx';
+import { ProfileSection } from './profile-section.tsx';
+import { SecuritySection } from './security-section.tsx';
+import { SettingsPage } from './settings-page.tsx';
 
 export function GeneralSettings({ workspace }: { workspace: Workspace }) {
-  useDocumentTitle('General settings', workspace.name);
-  return <GeneralSection workspace={workspace} />;
+  return (
+    <SettingsPage title="General" workspace={workspace}>
+      <GeneralSection workspace={workspace} />
+    </SettingsPage>
+  );
 }
 
 export function MemberSettings({ workspace, viewer }: { workspace: Workspace; viewer: Viewer }) {
-  useDocumentTitle('Members', workspace.name);
   return (
-    <>
+    <SettingsPage title="Members" workspace={workspace}>
       <MembersSection workspace={workspace} viewer={viewer} />
       {workspace.role !== 'member' && <InvitationsSection workspace={workspace} />}
-    </>
+    </SettingsPage>
   );
 }
 
 export function BotSettings({ workspace }: { workspace: Workspace }) {
-  useDocumentTitle('Bots', workspace.name);
-  return <BotsSection workspace={workspace} />;
+  return (
+    <SettingsPage title="Bots" workspace={workspace}>
+      <BotsSection workspace={workspace} />
+    </SettingsPage>
+  );
 }
 
 export function ApiKeySettings({ workspace }: { workspace: Workspace }) {
-  useDocumentTitle('API keys', workspace.name);
-  return <ApiKeysSection />;
+  return (
+    <SettingsPage title="API keys" workspace={workspace}>
+      <ApiKeysSection />
+    </SettingsPage>
+  );
+}
+
+export function ProfileSettings({ workspace, viewer }: { workspace: Workspace; viewer: Viewer }) {
+  return (
+    <SettingsPage title="Profile" workspace={workspace}>
+      <ProfileSection key={viewer.name} viewer={viewer} />
+    </SettingsPage>
+  );
+}
+
+export function PreferenceSettings({ workspace }: { workspace: Workspace }) {
+  return (
+    <SettingsPage title="Preferences" workspace={workspace}>
+      <PreferencesSection />
+    </SettingsPage>
+  );
+}
+
+export function SecuritySettings({ workspace }: { workspace: Workspace }) {
+  return (
+    <SettingsPage title="Security" workspace={workspace}>
+      <SecuritySection />
+    </SettingsPage>
+  );
 }

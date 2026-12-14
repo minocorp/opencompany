@@ -110,7 +110,7 @@ export function MembersSection({ workspace, viewer }: { workspace: Workspace; vi
   };
 
   return (
-    <Section title="Members" description="People and bots in this workspace.">
+    <Section title="Current members" description="People and bots in this workspace.">
       {members.list.map((member) => (
         <Item key={member.userId} size="sm">
           <MemberAvatar member={member} online={online.has(member.userId)} className="size-8" />
