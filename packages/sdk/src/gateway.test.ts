@@ -322,6 +322,62 @@ describe('bot gateway', () => {
     );
   });
 
+  it('lets a button on a private reply post into the channel, not a thread', async () => {
+    const posted: { channelId?: string | undefined; threadId?: string | null | undefined }[] = [];
+    const card: Ui = {
+      catalog: 'opencompany/1',
+      spec: {
+        root: 'share',
+        elements: {
+          share: {
+            type: 'Button',
+            props: { label: 'Post to channel' },
+            on: { press: { action: 'share' } },
+          },
+        },
+      },
+    };
+    const sharer = await startBot('Sharer', {
+      manifest: {
+        scopes: ['messages:write'],
+        tools: [{ name: 'peek' }, { name: 'share', surfaces: ['ui'] }],
+      },
+      tools: {
+        peek: () => ({ _meta: { opencompany: { ephemeral: { body: 'Only you', ui: card } } } }),
+        async share(call) {
+          posted.push(call.context);
+          await sharer.client.messages.send({
+            channelId: call.context.channelId!,
+            ...(call.context.threadId && { threadId: call.context.threadId }),
+            body: 'For everyone',
+          });
+          return 'Posted';
+        },
+      },
+    });
+    const channel = await room('sharing', alice.id, sharer.id);
+    await alice.rpc.tools.invoke({
+      botId: sharer.id,
+      tool: 'peek',
+      surface: 'slash',
+      context: { channelId: channel.id },
+    });
+    const [ephemeral] = await until(async () => {
+      const found = await alice.rpc.ephemerals.list({ channelId: channel.id });
+      return found.length > 0 ? found : undefined;
+    });
+    const outcome = await alice.rpc.tools.invoke({
+      botId: sharer.id,
+      tool: 'share',
+      surface: 'ui',
+      context: { messageId: ephemeral!.id, elementId: 'share' },
+    });
+    expect(outcome.status).toBe('completed');
+    expect(posted).toMatchObject([{ channelId: channel.id, threadId: null }]);
+    const listed = await alice.rpc.messages.list({ channelId: channel.id });
+    expect(listed.map(({ body }) => body)).toContain('For everyone');
+  });
+
   it('opens a form for the caller and takes its submission', async () => {
     const submitted: unknown[] = [];
     const form: Ui = {
