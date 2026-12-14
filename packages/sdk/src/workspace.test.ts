@@ -1,14 +1,8 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { auditLogs, calls as callsTable, events, messages } from '@opencompany/db/schema';
-import {
-  createClient,
-  openDocument,
-  serve,
-  type CallInvitation,
-  type Event,
-  type Tools,
-} from './index.ts';
+import { serve, type CallInvitation, type Event, type Tools } from './bot.ts';
+import { createClient, openDocument } from './index.ts';
 import { contentOf } from '@opencompany/editor';
 import { createHarness } from '@opencompany/server/testing';
 

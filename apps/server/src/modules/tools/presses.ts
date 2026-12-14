@@ -74,7 +74,7 @@ async function findPressable(db: Database, source: Source, userId: string): Prom
     })
     .from(messages)
     .where(eq(messages.id, messageId));
-  if (message && !message.deletedAt) return message;
+  if (message && !message.deletedAt) return { ...message, threadId: message.threadId ?? messageId };
   const [ephemeral] = await db
     .select({
       channelId: ephemeralMessages.channelId,
@@ -98,7 +98,7 @@ export async function checkPress(db: Database, press: Press) {
   const place = {
     workspaceId: channel.workspaceId,
     channelId: found.channelId,
-    threadId: found.threadId ?? ('messageId' in press.source ? press.source.messageId : null),
+    threadId: found.threadId,
     onceKey: null as string | null,
   };
   if (press.surface === 'app') {
