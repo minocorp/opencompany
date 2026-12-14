@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { Navigate, useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@opencompany/ui/components/empty';
@@ -53,6 +53,15 @@ export function ChannelPage({
   }
 
   const current = channel.data;
+  if (current.kind === 'issue' && current.name)
+    return (
+      <Navigate
+        to="/$workspace/issue/$identifier"
+        params={{ workspace: workspace.slug, identifier: current.name }}
+        search={threadId ? { thread: threadId } : {}}
+        replace
+      />
+    );
   const nameOf = (userId: string) => members.byId.get(userId)?.name ?? 'Unknown';
   const label = channelLabel(current, viewer.id, nameOf);
   const direct = current.kind === 'direct';

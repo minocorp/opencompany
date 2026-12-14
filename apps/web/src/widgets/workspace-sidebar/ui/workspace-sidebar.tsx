@@ -1,6 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useMatchRoute, useNavigate, useParams } from '@tanstack/react-router';
-import { AtSignIcon, CompassIcon, PlusIcon, SearchIcon, SettingsIcon } from 'lucide-react';
+import {
+  AtSignIcon,
+  CircleUserRoundIcon,
+  CompassIcon,
+  PlusIcon,
+  SearchIcon,
+  SettingsIcon,
+  SquarePenIcon,
+  UsersRoundIcon,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Kbd } from '@opencompany/ui/components/kbd';
 import {
@@ -19,14 +28,17 @@ import {
   useSidebar,
 } from '@opencompany/ui/components/sidebar';
 import { channelLabel, channelsQuery, type Channel } from '@/entities/channel';
+import { teamsQuery } from '@/entities/issue';
 import { useMembers, useOnline } from '@/entities/member';
 import { mentionsQuery } from '@/entities/mention';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { modifierKey } from '@/shared/lib';
 import { CreateChannelDialog } from '@/features/create-channel';
+import { openCreateIssue } from '@/features/create-issue';
 import { BrowseChannelsDialog } from './browse-channels-dialog.tsx';
 import { ChannelItem } from './channel-item.tsx';
+import { CreateTeamDialog } from './create-team-dialog.tsx';
 import { NewDirectDialog } from './new-direct-dialog.tsx';
 import { UserMenu } from './user-menu.tsx';
 import { WorkspaceSwitcher } from './workspace-switcher.tsx';
@@ -36,12 +48,13 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
   const matchRoute = useMatchRoute();
   const { setOpenMobile } = useSidebar();
   const closeMobile = () => setOpenMobile(false);
-  const { channelId } = useParams({ strict: false });
+  const { channelId, teamKey } = useParams({ strict: false });
+  const { data: teams = [] } = useQuery(teamsQuery(workspace.id));
   const { data: channels = [] } = useQuery(channelsQuery(workspace.id));
   const { data: unreadMentions = [] } = useQuery(mentionsQuery(workspace.id, 'unread'));
   const members = useMembers(workspace.id);
   const online = useOnline(workspace.id);
-  const [dialog, setDialog] = useState<'create' | 'browse' | 'direct' | null>(null);
+  const [dialog, setDialog] = useState<'create' | 'browse' | 'direct' | 'team' | null>(null);
   const close = (open: boolean) => !open && setDialog(null);
 
   const joined = channels.filter((channel) => channel.joined && !channel.archivedAt);
@@ -93,6 +106,17 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
+                onClick={() => {
+                  closeMobile();
+                  openCreateIssue();
+                }}
+              >
+                <SquarePenIcon /> New issue
+                <Kbd className="ml-auto [@media(hover:none)]:hidden">C</Kbd>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
                 isActive={Boolean(matchRoute({ to: '/$workspace/search', params }))}
                 render={<Link to="/$workspace/search" params={params} />}
                 onClick={closeMobile}
@@ -130,6 +154,41 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
           </SidebarMenu>
         </SidebarGroup>
         <SidebarGroup>
+          <SidebarGroupLabel>Issues</SidebarGroupLabel>
+          <SidebarGroupAction title="Create team" onClick={() => setDialog('team')}>
+            <PlusIcon />
+          </SidebarGroupAction>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  isActive={Boolean(matchRoute({ to: '/$workspace/issues', params }))}
+                  render={<Link to="/$workspace/issues" params={params} />}
+                  onClick={closeMobile}
+                >
+                  <CircleUserRoundIcon /> My issues
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              {teams.map((team) => (
+                <SidebarMenuItem key={team.id}>
+                  <SidebarMenuButton
+                    isActive={team.key === teamKey?.toUpperCase()}
+                    render={
+                      <Link
+                        to="/$workspace/team/$teamKey"
+                        params={{ workspace: workspace.slug, teamKey: team.key }}
+                      />
+                    }
+                    onClick={closeMobile}
+                  >
+                    <UsersRoundIcon /> <span className="truncate">{team.name}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
           <SidebarGroupLabel>Channels</SidebarGroupLabel>
           <SidebarGroupAction title="Create channel" onClick={() => setDialog('create')}>
             <PlusIcon />
@@ -164,6 +223,18 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
         }}
       />
       <BrowseChannelsDialog workspace={workspace} open={dialog === 'browse'} onOpenChange={close} />
+      <CreateTeamDialog
+        workspaceId={workspace.id}
+        open={dialog === 'team'}
+        onOpenChange={close}
+        onCreated={(team) => {
+          closeMobile();
+          void navigate({
+            to: '/$workspace/team/$teamKey',
+            params: { workspace: workspace.slug, teamKey: team.key },
+          });
+        }}
+      />
       <NewDirectDialog
         workspace={workspace}
         viewerId={viewer.id}

@@ -18,6 +18,7 @@ import {
   storeMessage,
   type Message,
 } from '@/entities/message';
+import { IssueReference } from '@/entities/issue';
 import { errorMessage, orpc } from '@/shared/api';
 import { ContextMenuActions, EmojiPopover } from '@/shared/ui';
 import type { Delivery } from '../lib/rows.ts';
@@ -152,6 +153,12 @@ export function MessageRow({
                       <span className="rounded bg-primary/10 px-0.5 font-medium text-primary">
                         @{nameOf(userId)}
                       </span>
+                    )}
+                    reference={(identifier) => (
+                      <IssueReference
+                        workspace={{ id: context.workspaceId, slug: context.workspaceSlug }}
+                        identifier={identifier}
+                      />
                     )}
                   />
                 )}

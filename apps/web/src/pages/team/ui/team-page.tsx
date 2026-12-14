@@ -1,0 +1,188 @@
+import { useQuery } from '@tanstack/react-query';
+import { KanbanIcon, ListIcon, PlusIcon, SignalIcon, TagIcon } from 'lucide-react';
+import { Button } from '@opencompany/ui/components/button';
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@opencompany/ui/components/empty';
+import { Spinner } from '@opencompany/ui/components/spinner';
+import {
+  issuesQuery,
+  labelsQuery,
+  priorities,
+  priorityLabel,
+  PriorityIcon,
+  StatusIcon,
+  teamsQuery,
+} from '@/entities/issue';
+import { MemberPicker } from '@/entities/member';
+import type { Workspace } from '@/entities/workspace';
+import { openCreateIssue } from '@/features/create-issue';
+import { OptionPicker } from '@/shared/ui';
+import { IssueList } from '@/widgets/issue-list';
+import { PageHeader } from '@/widgets/page-header';
+import { storedView, storeView } from '../model/view.ts';
+import { IssueBoard } from './issue-board.tsx';
+
+type TeamView = {
+  view?: 'board' | 'list' | undefined;
+  assignee?: string | undefined;
+  label?: string | undefined;
+  priority?: number | undefined;
+};
+
+export function TeamPage({
+  workspace,
+  teamKey,
+  search,
+  onSearchChange,
+}: {
+  workspace: Workspace;
+  teamKey: string;
+  search: TeamView;
+  onSearchChange: (changes: TeamView) => void;
+}) {
+  const teams = useQuery(teamsQuery(workspace.id));
+  const team = teams.data?.find(({ key }) => key === teamKey);
+  const { data: labels = [] } = useQuery(labelsQuery(workspace.id));
+  const issues = useQuery({
+    ...issuesQuery(workspace.id, {
+      teamId: team?.id,
+      assigneeId: search.assignee,
+      labelId: search.label,
+      priority: search.priority,
+    }),
+    enabled: Boolean(team),
+  });
+  const labelsById = new Map(labels.map((label) => [label.id, label]));
+
+  if (teams.isPending)
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Spinner />
+      </div>
+    );
+  if (!team)
+    return (
+      <Empty className="h-full">
+        <EmptyHeader>
+          <EmptyTitle>Team not found</EmptyTitle>
+          <EmptyDescription>There is no team with the key {teamKey}.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+
+  const view = search.view ?? storedView(team.id);
+  const create = (statusId?: string) =>
+    openCreateIssue({ teamId: team.id, ...(statusId && { statusId }) });
+  const list = issues.data ?? [];
+  const label = labels.find(({ id }) => id === search.label);
+
+  return (
+    <div className="flex h-full flex-col">
+      <PageHeader title={team.name} description={team.key}>
+        <div className="flex gap-1">
+          {(
+            [
+              { value: 'list', label: 'List', icon: ListIcon },
+              { value: 'board', label: 'Board', icon: KanbanIcon },
+            ] as const
+          ).map(({ value, label: name, icon: Icon }) => (
+            <Button
+              key={value}
+              size="icon-sm"
+              variant={view === value ? 'secondary' : 'ghost'}
+              aria-label={name}
+              title={name}
+              aria-pressed={view === value}
+              onClick={() => {
+                storeView(team.id, value);
+                onSearchChange({ view: value });
+              }}
+            >
+              <Icon />
+            </Button>
+          ))}
+          <Button size="sm" variant="outline" onClick={() => create()}>
+            <PlusIcon /> New issue
+          </Button>
+        </div>
+      </PageHeader>
+      <div className="flex shrink-0 flex-wrap items-center gap-1 border-b px-3 py-1.5 [&>*]:w-auto">
+        <MemberPicker
+          workspaceId={workspace.id}
+          value={search.assignee ?? null}
+          onChange={(assignee) => onSearchChange({ assignee: assignee ?? undefined })}
+          emptyLabel="Any assignee"
+          placeholder="Filter by assignee…"
+        />
+        <OptionPicker<string | null>
+          placeholder="Filter by label…"
+          trigger={
+            <Button variant="ghost" size="sm" className="h-8 gap-2 px-2 font-normal">
+              <TagIcon className="size-4 text-muted-foreground" />
+              <span className={label ? '' : 'text-muted-foreground'}>
+                {label?.name ?? 'Any label'}
+              </span>
+            </Button>
+          }
+          options={[
+            { value: null, label: 'Any label' },
+            ...labels.map(({ id, name }) => ({ value: id, label: name })),
+          ]}
+          selected={(labelId) => labelId === (search.label ?? null)}
+          onSelect={(labelId) => onSearchChange({ label: labelId ?? undefined })}
+        />
+        <OptionPicker<number | null>
+          placeholder="Filter by priority…"
+          trigger={
+            <Button variant="ghost" size="sm" className="h-8 gap-2 px-2 font-normal">
+              {search.priority === undefined ? (
+                <SignalIcon className="size-4 text-muted-foreground" />
+              ) : (
+                <PriorityIcon priority={search.priority} decorative />
+              )}
+              <span className={search.priority === undefined ? 'text-muted-foreground' : ''}>
+                {search.priority === undefined ? 'Any priority' : priorityLabel(search.priority)}
+              </span>
+            </Button>
+          }
+          options={[
+            { value: null, label: 'Any priority' },
+            ...priorities.map(({ value, label: name }) => ({
+              value,
+              label: name,
+              icon: <PriorityIcon priority={value} decorative />,
+            })),
+          ]}
+          selected={(priority) => priority === (search.priority ?? null)}
+          onSelect={(priority) => onSearchChange({ priority: priority ?? undefined })}
+        />
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {issues.isPending ? (
+          <div className="flex h-full items-center justify-center">
+            <Spinner />
+          </div>
+        ) : view === 'board' ? (
+          <IssueBoard
+            team={team}
+            issues={list}
+            labels={labelsById}
+            workspace={workspace}
+            onCreate={create}
+          />
+        ) : (
+          <IssueList
+            workspace={workspace}
+            groups={team.statuses.map((status) => ({
+              key: status.id,
+              title: status.name,
+              icon: <StatusIcon status={status} />,
+              issues: list.filter((issue) => issue.statusId === status.id),
+              onCreate: () => create(status.id),
+              collapsed: status.category === 'completed' || status.category === 'canceled',
+            }))}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

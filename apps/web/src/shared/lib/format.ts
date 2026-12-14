@@ -22,3 +22,18 @@ export function formatBytes(bytes: number) {
   const value = bytes / 1024 ** exponent;
   return `${value.toFixed(exponent === 0 || value >= 10 ? 0 : 1)} ${units[exponent]}`;
 }
+
+const dueThisYear = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+const dueOtherYear = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+
+export function formatDueDate(value: string) {
+  const [year, month, dayOfMonth] = value.split('-').map(Number) as [number, number, number];
+  const due = new Date(year, month - 1, dayOfMonth);
+  return (year === new Date().getFullYear() ? dueThisYear : dueOtherYear).format(due);
+}
+
+export function isOverdue(value: string) {
+  const today = new Date();
+  const local = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  return value < local;
+}

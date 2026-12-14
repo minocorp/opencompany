@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent } from 'react';
 import { handleChannelEvent, noteTyping } from '@/entities/channel';
+import { handleIssueEvent } from '@/entities/issue';
 import { handleMemberEvent, setOnline } from '@/entities/member';
 import { handleMentionEvent } from '@/entities/mention';
 import { handleMessageEvent } from '@/entities/message';
@@ -12,6 +13,7 @@ const handlers: EventHandler[] = [
   handleChannelEvent,
   handleMemberEvent,
   handleMentionEvent,
+  handleIssueEvent,
 ];
 
 export function useWorkspaceEvents(workspaceId: string, viewerId: string, onLost: () => void) {
