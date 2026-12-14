@@ -2,11 +2,13 @@ import { useSyncExternalStore } from 'react';
 
 const visibleFor = 6000;
 
-type Typist = { userId: string; place: string; until: number };
+type Typist = { userId: string; status: string | null; place: string; until: number };
 
-const nobody: readonly string[] = [];
+export type Typing = { userId: string; status: string | null };
+
+const nobody: readonly Typing[] = [];
 let typists: Typist[] = [];
-const cache = new Map<string, readonly string[]>();
+const cache = new Map<string, readonly Typing[]>();
 const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -26,11 +28,16 @@ function update(next: Typist[]) {
   for (const listener of listeners) listener();
 }
 
-export function noteTyping(channelId: string, threadId: string | null, userId: string) {
+export function noteTyping(
+  channelId: string,
+  threadId: string | null,
+  userId: string,
+  status: string | null,
+) {
   const place = placeOf(channelId, threadId);
   update([
     ...typists.filter((typist) => typist.userId !== userId || typist.place !== place),
-    { userId, place, until: Date.now() + visibleFor },
+    { userId, status, place, until: Date.now() + visibleFor },
   ]);
 }
 
@@ -46,13 +53,15 @@ function subscribe(listener: () => void) {
 }
 
 function snapshot(place: string) {
-  let userIds = cache.get(place);
-  if (!userIds) {
-    const found = typists.filter((typist) => typist.place === place).map(({ userId }) => userId);
-    userIds = found.length > 0 ? found : nobody;
-    cache.set(place, userIds);
+  let typing = cache.get(place);
+  if (!typing) {
+    const found = typists
+      .filter((typist) => typist.place === place)
+      .map(({ userId, status }) => ({ userId, status }));
+    typing = found.length > 0 ? found : nobody;
+    cache.set(place, typing);
   }
-  return userIds;
+  return typing;
 }
 
 export function useTyping(channelId: string, threadId: string | null) {

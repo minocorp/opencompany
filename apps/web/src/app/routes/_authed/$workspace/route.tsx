@@ -2,9 +2,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, notFound, Outlet, useNavigate } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { SidebarInset, SidebarProvider } from '@opencompany/ui/components/sidebar';
-import { useViewer } from '@/entities/session';
-import { lastWorkspace, workspacesQuery } from '@/entities/workspace';
+import { useTimeZoneSync, useViewer } from '@/entities/session';
+import { lastWorkspace, useWorkspaceSync, workspacesQuery } from '@/entities/workspace';
 import { CreateIssueHost } from '@/features/create-issue';
+import { ShortcutsHost } from '@/features/keyboard-shortcuts';
+import { RichTextField } from '@/features/rich-text';
+import { CommandMenu } from '@/widgets/command-menu';
 import { WorkspaceSidebar } from '@/widgets/workspace-sidebar';
 import { useWorkspaceEvents } from '../../../realtime/index.ts';
 
@@ -30,6 +33,8 @@ function WorkspaceLayout() {
   const navigate = useNavigate();
 
   useEffect(() => lastWorkspace.set(workspace.slug), [workspace.slug]);
+  useTimeZoneSync(viewer);
+  useWorkspaceSync(workspace);
 
   useWorkspaceEvents(workspace.id, viewer.id, () => {
     void queryClient.invalidateQueries({ queryKey: workspacesQuery().queryKey });
@@ -42,7 +47,21 @@ function WorkspaceLayout() {
       <SidebarInset className="min-h-0 overflow-hidden">
         <Outlet />
       </SidebarInset>
-      <CreateIssueHost workspace={workspace} />
+      <CommandMenu workspace={workspace} viewer={viewer} />
+      <ShortcutsHost />
+      <CreateIssueHost
+        workspace={workspace}
+        renderDescription={(field) => (
+          <RichTextField
+            {...field}
+            workspace={workspace}
+            viewerId={viewer.id}
+            label="Description"
+            placeholder="Add a description…"
+            className="min-h-24"
+          />
+        )}
+      />
     </SidebarProvider>
   );
 }

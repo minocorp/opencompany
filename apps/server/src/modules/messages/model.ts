@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { eq, isNull, or, sql, type AnyColumn } from 'drizzle-orm';
 import { z } from 'zod';
 import { messages } from '@opencompany/db/schema';
 
@@ -13,13 +13,27 @@ export const Attachment = z.object({
 
 const Reaction = z.object({ emoji: z.string(), userIds: z.array(z.uuid()) });
 
+const WebhookAuthor = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  avatarUrl: z.string().nullable(),
+});
+
+export const InvocationSummary = z.object({ id: z.uuid(), userId: z.uuid(), name: z.string() });
+
 export const Message = z.object({
   id: z.uuid(),
   channelId: z.uuid(),
   threadId: z.uuid().nullable(),
+  alsoInChannel: z.boolean(),
+  threadPreview: z.string().nullable(),
   authorId: z.uuid().nullable(),
+  webhook: WebhookAuthor.nullable(),
+  invocation: InvocationSummary.nullable(),
   body: z.string(),
   replyCount: z.number().int(),
+  lastReplyAt: z.date().nullable(),
+  replierIds: z.array(z.uuid()),
   mentions: z.array(z.uuid()),
   attachments: z.array(Attachment),
   reactions: z.array(Reaction),
@@ -34,6 +48,26 @@ const replyCount = sql<number>`(
   select count(*) from messages as replies
   where replies.thread_id = messages.id and replies.deleted_at is null
 )`.mapWith(Number);
+
+const lastReplyAt = sql<Date | null>`(
+  select max(replies.created_at) from messages as replies
+  where replies.thread_id = messages.id and replies.deleted_at is null
+)`.mapWith(messages.createdAt);
+
+const replierIds = sql<string[]>`coalesce(
+  (
+    select array_agg(recent.author_id order by recent.last_at desc)
+    from (
+      select replies.author_id, max(replies.created_at) as last_at
+      from messages as replies
+      where replies.thread_id = messages.id and replies.deleted_at is null and replies.author_id is not null
+      group by replies.author_id
+      order by last_at desc
+      limit 3
+    ) as recent
+  ),
+  '{}'
+)`;
 
 const mentioned = sql<string[]>`coalesce(
   (select array_agg(mentions.user_id order by mentions.user_id) from mentions where mentions.message_id = messages.id),
@@ -66,13 +100,49 @@ const reactions = sql<z.infer<typeof Reaction>[]>`coalesce(
   '[]'
 )`;
 
+const webhook = sql<z.infer<typeof WebhookAuthor> | null>`(
+  select json_build_object(
+    'id', webhooks.id,
+    'name', coalesce(messages.webhook_sender->>'name', webhooks.name),
+    'avatarUrl', coalesce(
+      messages.webhook_sender->>'avatarUrl',
+      '/avatars/webhooks/' || webhooks.id || '/' || (webhooks.avatar->>'id')
+    )
+  )
+  from webhooks where webhooks.id = messages.webhook_id
+)`;
+
+export const invocationOf = (invocationId: AnyColumn) => sql<z.infer<
+  typeof InvocationSummary
+> | null>`(
+  select json_build_object(
+    'id', command_invocations.id,
+    'userId', command_invocations.user_id,
+    'name', command_invocations.name
+  )
+  from command_invocations where command_invocations.id = ${invocationId}
+)`;
+
+export const inChannel = or(isNull(messages.threadId), eq(messages.alsoInChannel, true));
+
+const threadPreview = sql<string | null>`case when ${messages.alsoInChannel} then (
+  select left(roots.body, 200) from messages as roots
+  where roots.id = messages.thread_id and roots.deleted_at is null
+) end`;
+
 export const messageColumns = {
   id: messages.id,
   channelId: messages.channelId,
   threadId: messages.threadId,
+  alsoInChannel: messages.alsoInChannel,
+  threadPreview,
   authorId: messages.authorId,
+  webhook,
+  invocation: invocationOf(messages.invocationId),
   body: messages.body,
   replyCount,
+  lastReplyAt,
+  replierIds,
   mentions: mentioned,
   attachments,
   reactions,

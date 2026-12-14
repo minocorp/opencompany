@@ -2,14 +2,15 @@ import { and, asc, desc, eq, gt, inArray, isNull, lt } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
-import { files, mentions, messages as table } from '@opencompany/db/schema';
+import { channelMembers, files, mentions, messages as table } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import { authenticated } from '../../orpc/base.ts';
 import { isManager, requireActive, requireChannel, requireJoined } from '../channels/access.ts';
 import { advanceRead } from '../channels/read-state.ts';
+import { requireOwnInvocation } from '../ephemerals/router.ts';
 import { syncMentions } from './mentions.ts';
-import { findMessage, requireMessage } from './access.ts';
-import { Message, messageColumns } from './model.ts';
+import { findMessage, requireMessage, requireThreadRoot } from './access.ts';
+import { inChannel, Message, messageColumns } from './model.ts';
 
 const Body = z.string().trim().max(40_000);
 const FileIds = z
@@ -37,10 +38,16 @@ export const messages = {
           body: Body.default(''),
           fileIds: FileIds.default([]),
           threadId: z.uuid().optional(),
+          alsoInChannel: z.boolean().default(false),
+          invocationId: z.uuid().optional(),
         })
         .refine(
           (input) => input.body || input.fileIds.length > 0,
           'Write a message or attach a file',
+        )
+        .refine(
+          (input) => !input.alsoInChannel || input.threadId,
+          'Only thread replies can also go to the channel',
         ),
     )
     .output(Message)
@@ -48,6 +55,8 @@ export const messages = {
       const channel = await requireChannel(context.db, input.channelId, context.actor.id);
       requireJoined(channel);
       if (input.threadId) await requireThreadRoot(context.db, input.threadId, channel.id);
+      if (input.invocationId)
+        await requireOwnInvocation(context.db, input.invocationId, context.actor.id, channel.id);
 
       const sent = { ...input, authorId: context.actor.id, threadId: input.threadId ?? null };
       if (input.id) {
@@ -66,7 +75,9 @@ export const messages = {
             id: input.id,
             channelId: channel.id,
             threadId: input.threadId,
+            alsoInChannel: input.alsoInChannel,
             authorId: context.actor.id,
+            invocationId: input.invocationId,
             body: input.body,
           })
           .onConflictDoNothing({ target: table.id })
@@ -81,7 +92,13 @@ export const messages = {
           uploaderId: context.actor.id,
           workspaceId: channel.workspaceId,
         });
-        if (!input.threadId) await advanceRead(tx, channel.id, context.actor.id, created.id);
+        if (!input.threadId || input.alsoInChannel)
+          await advanceRead(tx, channel.id, context.actor.id, created.id);
+        if (channel.kind === 'direct')
+          await tx
+            .update(channelMembers)
+            .set({ hidden: false })
+            .where(and(eq(channelMembers.channelId, channel.id), eq(channelMembers.hidden, true)));
         await syncMentions(
           tx,
           { id: created.id, authorId: context.actor.id, body: input.body },
@@ -94,7 +111,11 @@ export const messages = {
         );
         return { message: await findMessage(tx, created.id), fresh: true };
       });
-      if (fresh) void context.push.notifyMessage(message.id);
+      if (fresh) {
+        void context.push.notifyMessage(message.id);
+        void context.botEvents.message(message.id);
+        void context.inbox.message(message.id);
+      }
       return message;
     }),
 
@@ -116,7 +137,7 @@ export const messages = {
         .where(
           and(
             eq(table.channelId, input.channelId),
-            isNull(table.threadId),
+            inChannel,
             input.before ? lt(table.id, input.before) : undefined,
           ),
         )
@@ -278,19 +299,4 @@ async function hasAttachments(db: Database, messageId: string) {
     .where(eq(files.messageId, messageId))
     .limit(1);
   return file !== undefined;
-}
-
-async function requireThreadRoot(db: Database, threadId: string, channelId: string) {
-  const [root] = await db
-    .select({ id: table.id })
-    .from(table)
-    .where(
-      and(
-        eq(table.id, threadId),
-        eq(table.channelId, channelId),
-        isNull(table.threadId),
-        isNull(table.deletedAt),
-      ),
-    );
-  if (!root) throw new ORPCError('NOT_FOUND', { message: 'Thread not found' });
 }

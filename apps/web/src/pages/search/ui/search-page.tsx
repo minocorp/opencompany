@@ -19,10 +19,10 @@ import { Spinner } from '@opencompany/ui/components/spinner';
 import { ChannelPlace } from '@/entities/channel';
 import { DocumentIcon, documentTitle, useDocumentPlace } from '@/entities/document';
 import { useMembers } from '@/entities/member';
-import type { Message } from '@/entities/message';
+import { messageSearch, type Message } from '@/entities/message';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
-import { formatDate } from '@/shared/lib';
+import { formatDate, useDocumentTitle } from '@/shared/lib';
 import { MessagePreview } from '@/widgets/message-preview';
 import { PageHeader } from '@/widgets/page-header';
 import { pageSearchQuery, searchQuery } from '../api/search.ts';
@@ -39,6 +39,7 @@ export function SearchPage({
   viewer: Viewer;
   query: string;
 }) {
+  useDocumentTitle(query ? `Search: ${query}` : 'Search', workspace.name);
   const navigate = useNavigate();
   const [draft, setDraft] = useState(query);
   const members = useMembers(workspace.id);
@@ -71,7 +72,7 @@ export function SearchPage({
     void navigate({
       to: '/$workspace/c/$channelId',
       params: { workspace: workspace.slug, channelId: message.channelId },
-      search: message.threadId ? { thread: message.threadId } : {},
+      search: messageSearch(message),
     });
 
   return (

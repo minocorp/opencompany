@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@opencompany/ui/lib/utils';
-import { MemberAvatar, StatusEmoji, UserAvatar, type Member } from '@/entities/member';
+import { BotBadge, MemberAvatar, StatusEmoji, UserAvatar, type Member } from '@/entities/member';
 import { MessageAttachments, MessageBody, MessageView, type Message } from '@/entities/message';
 
 export function MessagePreview({
@@ -30,7 +30,14 @@ export function MessagePreview({
       <MessageView
         message={message}
         avatar={
-          author ? (
+          message.webhook ? (
+            <UserAvatar
+              name={message.webhook.name}
+              kind="bot"
+              src={message.webhook.avatarUrl ?? undefined}
+              className="size-8"
+            />
+          ) : author ? (
             <MemberAvatar member={author} className="size-8" />
           ) : (
             <UserAvatar name="?" kind="human" className="size-8" />
@@ -38,7 +45,8 @@ export function MessagePreview({
         }
         author={
           <span className="inline-flex items-center gap-1">
-            {author?.name ?? 'Unknown'}
+            {message.webhook?.name ?? author?.name ?? 'Unknown'}
+            {(message.webhook || author?.kind === 'bot') && <BotBadge />}
             {author && <StatusEmoji status={author.status} />}
           </span>
         }

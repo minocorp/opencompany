@@ -2,10 +2,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent } from 'react';
 import { handleChannelEvent, noteTyping } from '@/entities/channel';
 import { handleDocumentEvent } from '@/entities/document';
+import { handleInboxEvent } from '@/entities/inbox';
+import { handleFavoriteEvent } from '@/entities/favorite';
 import { handleIssueEvent } from '@/entities/issue';
 import { handleMemberEvent, setOnline } from '@/entities/member';
-import { handleMentionEvent } from '@/entities/mention';
 import { handleMessageEvent } from '@/entities/message';
+import { handleWorkspaceEvent } from '@/entities/workspace';
 import type { EventHandler, WorkspaceEvent, WorkspaceSignal } from '@/shared/api';
 import { follow } from './follow.ts';
 
@@ -13,9 +15,11 @@ const handlers: EventHandler[] = [
   handleMessageEvent,
   handleChannelEvent,
   handleMemberEvent,
-  handleMentionEvent,
+  handleInboxEvent,
   handleIssueEvent,
   handleDocumentEvent,
+  handleFavoriteEvent,
+  handleWorkspaceEvent,
 ];
 
 export function useWorkspaceEvents(workspaceId: string, viewerId: string, onLost: () => void) {
@@ -34,7 +38,13 @@ export function useWorkspaceEvents(workspaceId: string, viewerId: string, onLost
     };
     const onSignal = (signal: WorkspaceSignal) => {
       if (signal.type === 'presence') setOnline(workspaceId, signal.data.online);
-      else noteTyping(signal.data.channelId, signal.data.threadId, signal.data.userId);
+      else
+        noteTyping(
+          signal.data.channelId,
+          signal.data.threadId,
+          signal.data.userId,
+          signal.data.status,
+        );
     };
     void follow({
       workspaceId,

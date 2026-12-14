@@ -9,3 +9,11 @@ export function mentionedIds(body: string) {
 export function plainText(body: string, nameOf: (userId: string) => string) {
   return body.replaceAll(mentionPattern, (_, id: string) => `@${nameOf(id.toLowerCase())}`);
 }
+
+export function previewText(body: string, nameOf: (userId: string) => string) {
+  return plainText(body, nameOf)
+    .replaceAll(/\*\*|__|~~|`/g, '')
+    .replaceAll(/^[#>\-*\s]+/gm, '')
+    .replaceAll(/\s+/g, ' ')
+    .trim();
+}

@@ -26,24 +26,28 @@ import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { openCreateIssue } from '@/features/create-issue';
 import { errorMessage, orpc } from '@/shared/api';
-import { copyText } from '@/shared/lib';
+import { copyText, useDocumentTitle } from '@/shared/lib';
 import { DropdownMenuActions, menuActions } from '@/shared/ui';
 import { Conversation } from '@/widgets/conversation';
 import { PageHeader } from '@/widgets/page-header';
+import { useIssueActivity } from './issue-activity.tsx';
 import { IssueDescription } from './issue-description.tsx';
 import { IssueProperties } from './issue-properties.tsx';
 import { IssueTitle } from './issue-title.tsx';
+import { FavoriteButton } from '@/features/favorite';
 
 export function IssuePage({
   workspace,
   viewer,
   identifier,
   threadId,
+  messageId,
 }: {
   workspace: Workspace;
   viewer: Viewer;
   identifier: string;
   threadId: string | undefined;
+  messageId: string | undefined;
 }) {
   const navigate = useNavigate();
   const issue = useQuery(issueQuery(workspace.id, identifier));
@@ -53,6 +57,11 @@ export function IssuePage({
     enabled: Boolean(issue.data),
   });
   const team = teams?.find(({ id }) => id === issue.data?.teamId);
+  const activity = useIssueActivity(issue.data, team, workspace);
+  useDocumentTitle(
+    issue.data ? `${issue.data.identifier} ${issue.data.title}` : identifier,
+    workspace.name,
+  );
 
   if (issue.isError)
     return (
@@ -82,7 +91,7 @@ export function IssuePage({
         <div className="grid gap-4 px-4 pt-6 pb-4 md:px-8">
           <ParentLink issue={current} workspace={workspace} />
           <IssueTitle key={current.id} issue={current} />
-          <IssueDescription issue={current} workspaceId={workspace.id} />
+          <IssueDescription issue={current} workspace={workspace} viewer={viewer} />
           <div className="rounded-lg border p-2 md:hidden">
             <IssueProperties issue={current} team={team} workspace={workspace} />
           </div>
@@ -90,9 +99,12 @@ export function IssuePage({
           <h2 className="border-t pt-4 text-sm font-medium">Activity</h2>
         </div>
       }
+      layout="comments"
+      activity={activity}
       placeholder="Leave a comment…"
       canPost={!channel.data.archivedAt}
       threadId={threadId}
+      focusMessageId={messageId}
       onOpenThread={(id) =>
         void navigate({
           to: '/$workspace/issue/$identifier',
@@ -166,6 +178,7 @@ function IssueHeader({
         </span>
       }
     >
+      <FavoriteButton workspaceId={workspace.id} target={{ issueId: issue.id }} />
       <DropdownMenu>
         <DropdownMenuTrigger
           render={<Button size="icon-sm" variant="ghost" aria-label="Issue options" />}

@@ -17,10 +17,11 @@ import { Spinner } from '@opencompany/ui/components/spinner';
 import { cn } from '@opencompany/ui/lib/utils';
 import type { DocumentSummary } from '@/entities/document';
 import { useMembers } from '@/entities/member';
+import { useIssueKeys } from '@/features/rich-text';
 import { errorMessage, orpc } from '@/shared/api';
 import { formatDate, formatTime } from '@/shared/lib';
 
-const mentionClass = 'rounded bg-primary/10 px-0.5 font-medium text-primary';
+const mentionClass = 'rounded-md bg-muted px-1.5 font-medium';
 
 const when = (value: Date) => `${formatDate(value)}, ${formatTime(value)}`;
 
@@ -34,6 +35,7 @@ export function HistoryDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const members = useMembers(document.workspaceId);
+  const issueKeys = useIssueKeys(document.workspaceId);
   const versions = useQuery({
     ...orpc.documents.versions.queryOptions({ input: { documentId: document.id } }),
     enabled: open,
@@ -105,6 +107,7 @@ export function HistoryDialog({
                   documentId={document.id}
                   versionId={selected.id}
                   nameOf={(userId) => members.byId.get(userId)?.name}
+                  issueKeys={issueKeys}
                 />
               </div>
               <div className="flex justify-end border-t p-3">
@@ -129,10 +132,12 @@ function VersionPreview({
   documentId,
   versionId,
   nameOf,
+  issueKeys,
 }: {
   documentId: string;
   versionId: string;
   nameOf: (userId: string) => string | undefined;
+  issueKeys: string[];
 }) {
   const version = useQuery(
     orpc.documents.version.queryOptions({ input: { documentId, versionId } }),
@@ -141,8 +146,12 @@ function VersionPreview({
     {
       editable: false,
       extensions: documentExtensions({ mention: { HTMLAttributes: { class: mentionClass } } }),
-      content: version.data ? labelMentions(fromMarkdown(version.data.markdown), nameOf) : null,
-      editorProps: { attributes: { class: 'document-content', 'aria-label': 'Version content' } },
+      content: version.data
+        ? labelMentions(fromMarkdown(version.data.markdown, { issueKeys }), nameOf)
+        : null,
+      editorProps: {
+        attributes: { class: 'rich-text document-content', 'aria-label': 'Version content' },
+      },
     },
     [version.data],
   );

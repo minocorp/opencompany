@@ -4,6 +4,7 @@ import { Role } from '../modules/workspaces/access.ts';
 
 const ChannelMember = z.object({ channelId: z.uuid(), userId: z.uuid() });
 const MessageRef = z.object({ messageId: z.uuid() });
+const EphemeralRef = z.object({ ephemeralId: z.uuid(), channelId: z.uuid() });
 const HydratedMessage = z.object({ message: Message });
 
 const workspaceEvents = [
@@ -11,6 +12,7 @@ const workspaceEvents = [
     type: z.literal('workspace.created'),
     data: z.object({ name: z.string(), slug: z.string() }),
   }),
+  z.object({ type: z.literal('workspace.updated'), data: z.object({ workspaceId: z.uuid() }) }),
   z.object({
     type: z.literal('bot.created'),
     data: z.object({ botId: z.uuid(), name: z.string() }),
@@ -42,6 +44,36 @@ const workspaceEvents = [
     type: z.literal('channel.read'),
     data: z.object({ channelId: z.uuid(), messageId: z.uuid() }),
   }),
+  z.object({
+    type: z.literal('channel.unread'),
+    data: z.object({ channelId: z.uuid(), messageId: z.uuid() }),
+  }),
+  z.object({
+    type: z.literal('command.invoked'),
+    data: z.object({
+      invocation: z.object({
+        id: z.uuid(),
+        botId: z.uuid(),
+        userId: z.uuid(),
+        channelId: z.uuid(),
+        threadId: z.uuid().nullable(),
+        name: z.string(),
+        arguments: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
+      }),
+    }),
+  }),
+  z.object({ type: z.literal('ephemeral.created'), data: EphemeralRef }),
+  z.object({ type: z.literal('ephemeral.deleted'), data: EphemeralRef }),
+  z.object({
+    type: z.literal('notification.created'),
+    data: z.object({ notificationId: z.uuid() }),
+  }),
+  z.object({
+    type: z.literal('notification.read'),
+    data: z.object({ notificationIds: z.array(z.uuid()) }),
+  }),
+  z.object({ type: z.literal('category.changed'), data: z.object({ categoryId: z.uuid() }) }),
+  z.object({ type: z.literal('favorite.changed'), data: z.object({ favoriteId: z.uuid() }) }),
   z.object({ type: z.literal('mention.read'), data: z.object({ messageIds: z.array(z.uuid()) }) }),
   z.object({
     type: z.literal('team.created'),

@@ -1,7 +1,14 @@
-import { and, asc, desc, eq, gt, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, lte } from 'drizzle-orm';
 import * as Y from 'yjs';
-import { contentOf, plainText } from '@opencompany/editor';
-import { documents, documentUpdates, documentVersions } from '@opencompany/db/schema';
+import { contentOf, plainText, type JSONContent } from '@opencompany/editor';
+import {
+  documentMentions,
+  documents,
+  documentUpdates,
+  documentVersions,
+  members,
+  users,
+} from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 
 const versionInterval = 10 * 60 * 1000;
@@ -9,6 +16,52 @@ const versionInterval = 10 * 60 * 1000;
 function mergeStored(state: Uint8Array | null, updates: Uint8Array[]) {
   const parts = state ? [state, ...updates] : updates;
   return parts.length === 0 ? null : Y.mergeUpdates(parts);
+}
+
+export type Compacted = { mentionedIds: string[]; editorId: string | null };
+
+function mentionsIn(node: JSONContent, found = new Set<string>()) {
+  const id = node.attrs?.['id'];
+  if (node.type === 'mention' && typeof id === 'string') found.add(id.toLowerCase());
+  for (const child of node.content ?? []) mentionsIn(child, found);
+  return found;
+}
+
+export async function syncDocumentMentions(db: Database, documentId: string, content: JSONContent) {
+  const current = mentionsIn(content);
+  const previous = new Set(
+    (
+      await db
+        .select({ userId: documentMentions.userId })
+        .from(documentMentions)
+        .where(eq(documentMentions.documentId, documentId))
+    ).map(({ userId }) => userId),
+  );
+  const added = [...current].filter((userId) => !previous.has(userId));
+  const removed = [...previous].filter((userId) => !current.has(userId));
+  if (removed.length > 0)
+    await db
+      .delete(documentMentions)
+      .where(
+        and(eq(documentMentions.documentId, documentId), inArray(documentMentions.userId, removed)),
+      );
+  if (added.length === 0) return [];
+  const inserted = await db
+    .insert(documentMentions)
+    .select(
+      db
+        .select({ documentId: documents.id, userId: users.id })
+        .from(documents)
+        .innerJoin(
+          members,
+          and(eq(members.workspaceId, documents.workspaceId), inArray(members.userId, added)),
+        )
+        .innerJoin(users, eq(users.id, members.userId))
+        .where(eq(documents.id, documentId)),
+    )
+    .onConflictDoNothing()
+    .returning({ userId: documentMentions.userId });
+  return inserted.map(({ userId }) => userId);
 }
 
 export function documentFrom(state: Uint8Array | null) {
@@ -61,7 +114,7 @@ export async function compact(
   documentId: string,
   { now = new Date(), newVersion = false }: { now?: Date; newVersion?: boolean } = {},
 ) {
-  return db.transaction(async (tx) => {
+  return db.transaction(async (tx): Promise<Compacted | false> => {
     const [row] = await tx
       .select({ state: documents.state })
       .from(documents)
@@ -84,11 +137,13 @@ export async function compact(
       updates.map(({ update }) => update),
     )!;
     const editorIds = [...new Set(updates.flatMap(({ userId }) => (userId ? [userId] : [])))];
+    const content = contentOf(documentFrom(state));
+    const mentionedIds = await syncDocumentMentions(tx, documentId, content);
     await tx
       .update(documents)
       .set({
         state: Buffer.from(state),
-        text: plainText(contentOf(documentFrom(state))),
+        text: plainText(content),
         updatedAt: now,
         ...(editorIds.length > 0 && { editorId: editorIds.at(-1) }),
       })
@@ -126,7 +181,7 @@ export async function compact(
           ),
         );
     }
-    return true;
+    return { mentionedIds, editorId: editorIds.at(-1) ?? null };
   });
 }
 

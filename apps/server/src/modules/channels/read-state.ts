@@ -34,7 +34,7 @@ export function readStateColumns(viewerId: string) {
       select count(*) from (
         select 1 from ${messages}
         where ${messages.channelId} = ${channels.id}
-          and ${messages.threadId} is null
+          and (${messages.threadId} is null or ${messages.alsoInChannel})
           and ${messages.deletedAt} is null
           and ${messages.authorId} is distinct from ${viewerId}
           and (${channelMembers.lastReadMessageId} is null or ${messages.id} > ${channelMembers.lastReadMessageId})

@@ -3,6 +3,7 @@ import {
   CircleDotIcon,
   CopyIcon,
   LinkIcon,
+  MailIcon,
   MessageSquareIcon,
   PencilIcon,
   RotateCwIcon,
@@ -19,8 +20,6 @@ import { copyText } from '@/shared/lib';
 import { menuActions, type MenuAction } from '@/shared/ui';
 import type { Delivery } from '../lib/rows.ts';
 import type { RowContext } from './message-row.tsx';
-
-export type MessageAction = MenuAction & { inToolbar?: boolean };
 
 function issueFrom(message: Message, nameOf: (userId: string) => string, workspaceSlug: string) {
   const text = plainText(message.body, nameOf).trim();
@@ -41,7 +40,7 @@ function issueFrom(message: Message, nameOf: (userId: string) => string, workspa
 }
 
 export function useMessageActions(message: Message, delivery: Delivery, context: RowContext) {
-  const [deleting, setDeleting] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const remove = useMutation(
     orpc.messages.delete.mutationOptions({
       onError: (error) => toast.error(errorMessage(error)),
@@ -49,40 +48,50 @@ export function useMessageActions(message: Message, delivery: Delivery, context:
   );
 
   const own = message.authorId === context.viewerId;
+  const sent = delivery === 'sent';
   const nameOf = (userId: string) => context.members.get(userId)?.name ?? 'unknown';
-  const copyBody = message.body !== '' && {
-    label: 'Copy text',
-    icon: CopyIcon,
-    onSelect: () => void copyText(plainText(message.body, nameOf)),
-  };
+  const canDelete = sent && (own || context.canModerate);
+  const canEdit = sent && own && context.canPost;
+  const canReply =
+    sent &&
+    Boolean(context.openThread) &&
+    (!message.threadId || message.alsoInChannel) &&
+    context.canPost;
+  const deleteNow = () => remove.mutate({ messageId: message.id });
 
-  const actions: MessageAction[] =
+  const actions: MenuAction[] =
     delivery === 'failed'
-      ? menuActions<MessageAction>(
-          {
-            label: 'Retry',
-            icon: RotateCwIcon,
-            inToolbar: true,
-            onSelect: () => context.retry(message),
-          },
-          copyBody,
+      ? menuActions(
+          { label: 'Retry', icon: RotateCwIcon, onSelect: () => context.retry(message) },
           {
             label: 'Discard',
             icon: XIcon,
-            inToolbar: true,
             destructive: true,
             onSelect: () => context.discard(message),
           },
         )
-      : delivery === 'sent'
-        ? menuActions<MessageAction>(
-            Boolean(context.openThread && !message.threadId && context.canPost) && {
+      : sent
+        ? menuActions(
+            canReply && {
               label: 'Reply in thread',
               icon: MessageSquareIcon,
-              inToolbar: true,
-              onSelect: () => context.openThread!(message.id),
+              onSelect: () => context.openThread!(message),
             },
-            copyBody,
+            Boolean(context.markUnread && (!message.threadId || message.alsoInChannel)) && {
+              label: 'Mark unread',
+              icon: MailIcon,
+              onSelect: () => context.markUnread!(message),
+            },
+            canEdit && {
+              label: 'Edit message',
+              icon: PencilIcon,
+              onSelect: () => context.setEditingId(message.id),
+            },
+            message.body !== '' && {
+              label: 'Copy text',
+              icon: CopyIcon,
+              onSelect: () => void copyText(plainText(message.body, nameOf)),
+            },
             {
               label: 'Copy link',
               icon: LinkIcon,
@@ -94,27 +103,19 @@ export function useMessageActions(message: Message, delivery: Delivery, context:
               icon: CircleDotIcon,
               onSelect: () => openCreateIssue(issueFrom(message, nameOf, context.workspaceSlug)),
             },
-            own &&
-              context.canPost && {
-                label: 'Edit',
-                icon: PencilIcon,
-                inToolbar: true,
-                onSelect: () => context.setEditingId(message.id),
-              },
-            (own || context.canModerate) && {
-              label: 'Delete',
+            canDelete && {
+              label: 'Delete message',
               icon: Trash2Icon,
-              inToolbar: true,
               destructive: true,
-              onSelect: () => setDeleting(true),
+              onSelect: () => setConfirming(true),
             },
           )
         : [];
 
   const dialogs = (
     <ConfirmDialog
-      open={deleting}
-      onOpenChange={setDeleting}
+      open={confirming}
+      onOpenChange={setConfirming}
       title="Delete message?"
       description={
         message.replyCount > 0
@@ -122,9 +123,9 @@ export function useMessageActions(message: Message, delivery: Delivery, context:
           : 'The message is removed for everyone.'
       }
       confirm="Delete"
-      onConfirm={() => remove.mutate({ messageId: message.id })}
+      onConfirm={deleteNow}
     />
   );
 
-  return { actions, dialogs };
+  return { actions, dialogs, canDelete, canEdit, canReply, deleteNow };
 }

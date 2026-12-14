@@ -7,6 +7,7 @@ export type IssueDraft = {
   description?: string;
   parentId?: string;
   assigneeId?: string;
+  onCreated?: (issue: { identifier: string }) => void;
 };
 
 let current: IssueDraft | null = null;

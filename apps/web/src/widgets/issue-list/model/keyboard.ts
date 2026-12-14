@@ -1,15 +1,20 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { isTypingTarget } from '@/shared/lib';
 
 const pickerKeys: Record<string, string> = { s: 'status', p: 'priority', a: 'assignee' };
 
-function isTypingTarget(target: EventTarget | null) {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
-  );
-}
+type Selection = {
+  select: (issueId: string, range: boolean) => void;
+  clear: () => void;
+  selecting: boolean;
+};
 
-export function useListKeyboard(list: RefObject<HTMLElement | null>) {
+export function useListKeyboard(list: RefObject<HTMLElement | null>, selection: Selection) {
+  const latest = useRef(selection);
+  useLayoutEffect(() => {
+    latest.current = selection;
+  });
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const root = list.current;
@@ -35,6 +40,17 @@ export function useListKeyboard(list: RefObject<HTMLElement | null>) {
         event.preventDefault();
         next.querySelector<HTMLElement>('a')?.focus();
         next.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+
+      if (key === 'x' && active?.dataset['issueRow']) {
+        event.preventDefault();
+        latest.current.select(active.dataset['issueRow'], event.shiftKey);
+        return;
+      }
+      if (event.key === 'Escape' && latest.current.selecting) {
+        event.preventDefault();
+        latest.current.clear();
         return;
       }
 

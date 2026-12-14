@@ -8,7 +8,13 @@ import { documents, members } from '@opencompany/db/schema';
 import type { Channel, Database } from '@opencompany/db';
 import { identify } from '../auth/actor.ts';
 import type { Logger } from '../lib/logger.ts';
-import { appendUpdate, compact, loadState, staleDocumentIds, updatesSince } from './store.ts';
+import {
+  appendUpdate,
+  compact as compactStored,
+  loadState,
+  staleDocumentIds,
+  updatesSince,
+} from './store.ts';
 
 const channelName = 'opencompany_documents';
 const flushDelay = 25;
@@ -36,8 +42,25 @@ const remote = { source: 'local', skipStoreHooks: true, context: { remote: true 
 
 export type Collaboration = ReturnType<typeof createCollaboration>;
 
-export function createCollaboration(db: Database, channel: Channel, logger: Logger) {
+export type MentionListener = (
+  documentId: string,
+  userIds: string[],
+  editorId: string | null,
+) => void;
+
+export function createCollaboration(
+  db: Database,
+  channel: Channel,
+  logger: Logger,
+  onMentioned: MentionListener = () => {},
+) {
   const instanceId = randomUUID();
+
+  async function compact(documentId: string, options?: { newVersion?: boolean }) {
+    const compacted = await compactStored(db, documentId, options);
+    if (compacted && compacted.mentionedIds.length > 0)
+      onMentioned(documentId, compacted.mentionedIds, compacted.editorId);
+  }
   const lastSeen = new Map<string, number>();
   const pending = new Map<string, Pending>();
   const flushing = new Map<string, Promise<void>>();
@@ -129,7 +152,7 @@ export function createCollaboration(db: Database, channel: Channel, logger: Logg
 
     async onStoreDocument({ documentName }) {
       await flush(documentName);
-      await compact(db, documentName, { newVersion: sealing.delete(documentName) });
+      await compact(documentName, { newVersion: sealing.delete(documentName) });
     },
 
     async beforeUnloadDocument({ documentName }) {
@@ -185,7 +208,7 @@ export function createCollaboration(db: Database, channel: Channel, logger: Logg
 
   async function sweep() {
     const stale = await staleDocumentIds(db, new Date(Date.now() - staleAfter), 100);
-    for (const documentId of stale) await compact(db, documentId);
+    for (const documentId of stale) await compact(documentId);
     return stale.length;
   }
 
@@ -225,7 +248,7 @@ export function createCollaboration(db: Database, channel: Channel, logger: Logg
       { newVersion = false } = {},
     ) {
       await flush(documentId);
-      await compact(db, documentId);
+      await compact(documentId);
       const connection = await hocuspocus.openDirectConnection(documentId, { userId });
       try {
         await connection.transact(change);
@@ -234,12 +257,12 @@ export function createCollaboration(db: Database, channel: Channel, logger: Logg
         await connection.disconnect();
       }
       await flush(documentId);
-      await compact(db, documentId, { newVersion: sealing.delete(documentId) });
+      await compact(documentId, { newVersion: sealing.delete(documentId) });
     },
 
     async settle(documentId: string) {
       await flush(documentId);
-      await compact(db, documentId);
+      await compact(documentId);
     },
   };
 }

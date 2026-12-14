@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { CircleCheckIcon } from 'lucide-react';
+import { CircleCheckIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@opencompany/ui/components/button';
 import {
   Empty,
   EmptyDescription,
+  EmptyContent,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -16,6 +17,7 @@ import type { Workspace } from '@/entities/workspace';
 import { openCreateIssue } from '@/features/create-issue';
 import { IssueList } from '@/widgets/issue-list';
 import { PageHeader } from '@/widgets/page-header';
+import { useDocumentTitle } from '@/shared/lib';
 
 const categories: { category: StatusCategory; title: string; color: string }[] = [
   { category: 'started', title: 'In progress', color: '#eab308' },
@@ -31,6 +33,7 @@ const tabs = [
 ] as const;
 
 export function MyIssuesPage({ workspace, viewer }: { workspace: Workspace; viewer: Viewer }) {
+  useDocumentTitle('My issues', workspace.name);
   const [tab, setTab] = useState<(typeof tabs)[number]['value']>('assigned');
   const filters = tab === 'assigned' ? { assigneeId: viewer.id } : { creatorId: viewer.id };
   const { data: issues = [], isPending } = useQuery(issuesQuery(workspace.id, filters));
@@ -70,13 +73,20 @@ export function MyIssuesPage({ workspace, viewer }: { workspace: Workspace; view
               <EmptyMedia variant="icon">
                 <CircleCheckIcon />
               </EmptyMedia>
-              <EmptyTitle>No issues</EmptyTitle>
+              <EmptyTitle>
+                {tab === 'assigned' ? 'Nothing assigned to you' : 'You haven’t created issues yet'}
+              </EmptyTitle>
               <EmptyDescription>
                 {tab === 'assigned'
                   ? 'Issues assigned to you show up here.'
                   : 'Issues you create show up here.'}
               </EmptyDescription>
             </EmptyHeader>
+            <EmptyContent>
+              <Button size="sm" onClick={() => openCreateIssue()}>
+                <PlusIcon /> New issue
+              </Button>
+            </EmptyContent>
           </Empty>
         ) : (
           <IssueList

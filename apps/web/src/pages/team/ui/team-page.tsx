@@ -1,7 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
-import { KanbanIcon, ListIcon, PlusIcon, SignalIcon, TagIcon } from 'lucide-react';
+import {
+  CircleDashedIcon,
+  KanbanIcon,
+  ListIcon,
+  PlusIcon,
+  SignalIcon,
+  TagIcon,
+} from 'lucide-react';
 import { Button } from '@opencompany/ui/components/button';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@opencompany/ui/components/empty';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@opencompany/ui/components/empty';
 import { Spinner } from '@opencompany/ui/components/spinner';
 import {
   issuesQuery,
@@ -20,6 +34,7 @@ import { IssueList } from '@/widgets/issue-list';
 import { PageHeader } from '@/widgets/page-header';
 import { storedView, storeView } from '../model/view.ts';
 import { IssueBoard } from './issue-board.tsx';
+import { useDocumentTitle } from '@/shared/lib';
 
 type TeamView = {
   view?: 'board' | 'list' | undefined;
@@ -41,6 +56,7 @@ export function TeamPage({
 }) {
   const teams = useQuery(teamsQuery(workspace.id));
   const team = teams.data?.find(({ key }) => key === teamKey);
+  useDocumentTitle(team?.name, workspace.name);
   const { data: labels = [] } = useQuery(labelsQuery(workspace.id));
   const issues = useQuery({
     ...issuesQuery(workspace.id, {
@@ -73,6 +89,9 @@ export function TeamPage({
   const create = (statusId?: string) =>
     openCreateIssue({ teamId: team.id, ...(statusId && { statusId }) });
   const list = issues.data ?? [];
+  const filtered = [search.assignee, search.label, search.priority].some(
+    (value) => value !== undefined,
+  );
   const label = labels.find(({ id }) => id === search.label);
 
   return (
@@ -161,6 +180,37 @@ export function TeamPage({
           <div className="flex h-full items-center justify-center">
             <Spinner />
           </div>
+        ) : view === 'list' && list.length === 0 ? (
+          <Empty className="h-full">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <CircleDashedIcon />
+              </EmptyMedia>
+              <EmptyTitle>{filtered ? 'No matching issues' : 'No issues yet'}</EmptyTitle>
+              <EmptyDescription>
+                {filtered
+                  ? 'Nothing in this team matches the filters.'
+                  : `Issues in ${team.name} show up here.`}
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              {filtered ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    onSearchChange({ assignee: undefined, label: undefined, priority: undefined })
+                  }
+                >
+                  Clear filters
+                </Button>
+              ) : (
+                <Button size="sm" onClick={() => create()}>
+                  <PlusIcon /> New issue
+                </Button>
+              )}
+            </EmptyContent>
+          </Empty>
         ) : view === 'board' ? (
           <IssueBoard
             team={team}

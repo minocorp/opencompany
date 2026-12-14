@@ -9,10 +9,11 @@ import {
   ItemDescription,
   ItemTitle,
 } from '@opencompany/ui/components/item';
-import { UserAvatar } from '@/entities/member';
+import { avatarUrl, UserAvatar } from '@/entities/member';
 import type { Workspace } from '@/entities/workspace';
 import { errorMessage, orpc, type Outputs } from '@/shared/api';
 import { BotKeysDialog } from './bot-keys-dialog.tsx';
+import { BotSettingsDialog } from './bot-settings-dialog.tsx';
 import { ConfirmButton } from './confirm-button.tsx';
 import { NameDialog } from './name-dialog.tsx';
 import { Section } from './section.tsx';
@@ -23,6 +24,7 @@ export function BotsSection({ workspace }: { workspace: Workspace }) {
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [managing, setManaging] = useState<Bot | null>(null);
+  const [editing, setEditing] = useState<Bot | null>(null);
   const list = orpc.bots.list.queryOptions({ input: { workspaceId: workspace.id } });
   const { data: bots = [] } = useQuery(list);
   const refresh = () => queryClient.invalidateQueries({ queryKey: list.queryKey });
@@ -50,14 +52,32 @@ export function BotsSection({ workspace }: { workspace: Workspace }) {
       {bots.length === 0 && <p className="p-4 text-sm text-muted-foreground">No bots yet.</p>}
       {bots.map((bot) => (
         <Item key={bot.id} size="sm">
-          <UserAvatar name={bot.name} kind="bot" className="size-8" />
+          <UserAvatar
+            name={bot.name}
+            kind="bot"
+            src={avatarUrl(bot.id, bot.avatarId)}
+            className="size-8"
+          />
           <ItemContent>
             <ItemTitle>{bot.name}</ItemTitle>
             {bot.description && <ItemDescription>{bot.description}</ItemDescription>}
           </ItemContent>
           {manager && (
             <ItemActions>
-              <Button size="sm" variant="outline" onClick={() => setManaging(bot)}>
+              <Button
+                size="sm"
+                variant="outline"
+                aria-label={`${bot.name} settings`}
+                onClick={() => setEditing(bot)}
+              >
+                Settings
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                aria-label={`${bot.name} keys`}
+                onClick={() => setManaging(bot)}
+              >
                 Keys
               </Button>
               <ConfirmButton
@@ -89,6 +109,7 @@ export function BotsSection({ workspace }: { workspace: Workspace }) {
         }}
       />
       <BotKeysDialog bot={managing} onClose={() => setManaging(null)} />
+      <BotSettingsDialog bot={editing} onClose={() => setEditing(null)} />
     </Section>
   );
 }

@@ -9,26 +9,11 @@ import {
   CardHeader,
   CardTitle,
 } from '@opencompany/ui/components/card';
-import { workspacesQuery } from '@/entities/workspace';
+import { slugify, WorkspaceName, WorkspaceSlug, workspacesQuery } from '@/entities/workspace';
 import { errorMessage, orpc } from '@/shared/api';
 import { useAppForm } from '@/shared/form';
 
-const Schema = z.object({
-  name: z.string().trim().min(1, 'Name your workspace').max(100),
-  slug: z
-    .string()
-    .min(2, 'Use at least 2 characters')
-    .max(48)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and single hyphens'),
-});
-
-const slugify = (name: string) =>
-  name
-    .toLowerCase()
-    .normalize('NFKD')
-    .replaceAll(/[^a-z0-9]+/g, '-')
-    .replaceAll(/^-+|-+$/g, '')
-    .slice(0, 48);
+const Schema = z.object({ name: WorkspaceName, slug: WorkspaceSlug });
 
 export function NewWorkspacePage() {
   const navigate = useNavigate();

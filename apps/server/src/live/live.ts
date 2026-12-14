@@ -14,7 +14,12 @@ export const Signal = z.discriminatedUnion('type', [
   z.object({ type: z.literal('presence'), data: z.object({ online: z.array(z.uuid()) }) }),
   z.object({
     type: z.literal('typing'),
-    data: z.object({ channelId: z.uuid(), threadId: z.uuid().nullable(), userId: z.uuid() }),
+    data: z.object({
+      channelId: z.uuid(),
+      threadId: z.uuid().nullable(),
+      userId: z.uuid(),
+      status: z.string().nullable(),
+    }),
   }),
 ]);
 
@@ -28,6 +33,7 @@ const Notice = z.discriminatedUnion('kind', [
     channelId: z.uuid(),
     threadId: z.uuid().nullable(),
     userId: z.uuid(),
+    status: z.string().nullable(),
     audience: z.array(z.uuid()),
   }),
 ]);
@@ -98,7 +104,12 @@ export function createLive(db: Database, channel: Channel, logger: Logger) {
       if (sink.userId === data.userId || !audience.has(sink.userId)) continue;
       sink.push({
         type: 'typing',
-        data: { channelId: data.channelId, threadId: data.threadId, userId: data.userId },
+        data: {
+          channelId: data.channelId,
+          threadId: data.threadId,
+          userId: data.userId,
+          status: data.status,
+        },
       });
     }
   }

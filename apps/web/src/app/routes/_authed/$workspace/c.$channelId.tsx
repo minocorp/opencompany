@@ -4,14 +4,20 @@ import { useViewer } from '@/entities/session';
 import { ChannelPage } from '@/pages/channel';
 
 export const Route = createFileRoute('/_authed/$workspace/c/$channelId')({
-  validateSearch: z.object({ thread: z.uuid().optional() }),
+  validateSearch: z.object({ thread: z.uuid().optional(), message: z.uuid().optional() }),
   component: function ChannelRoute() {
     const { workspace } = Route.useRouteContext();
     const viewer = useViewer();
     const { channelId } = Route.useParams();
-    const { thread } = Route.useSearch();
+    const { thread, message } = Route.useSearch();
     return (
-      <ChannelPage workspace={workspace} viewer={viewer} channelId={channelId} threadId={thread} />
+      <ChannelPage
+        workspace={workspace}
+        viewer={viewer}
+        channelId={channelId}
+        threadId={thread}
+        messageId={message}
+      />
     );
   },
 });

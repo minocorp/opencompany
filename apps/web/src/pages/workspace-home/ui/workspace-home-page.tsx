@@ -12,8 +12,10 @@ import {
 } from '@opencompany/ui/components/empty';
 import type { Workspace } from '@/entities/workspace';
 import { CreateChannelDialog } from '@/features/create-channel';
+import { useDocumentTitle } from '@/shared/lib';
 
 export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
+  useDocumentTitle(workspace.name);
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   return (

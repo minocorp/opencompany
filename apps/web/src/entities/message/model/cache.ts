@@ -34,11 +34,11 @@ function oldestFirst(pages: Pages, message: Message): Pages {
 
 export function storeMessage(queryClient: QueryClient, message: Message) {
   queryClient.setQueryData(messageQuery(message.id).queryKey, message);
-  if (message.threadId) {
+  if (message.threadId)
     queryClient.setQueryData(repliesQuery(message.threadId).queryKey, (pages) =>
       pages ? oldestFirst(pages, message) : pages,
     );
-  } else {
+  if (!message.threadId || message.alsoInChannel) {
     queryClient.setQueryData(messagesQuery(message.channelId).queryKey, (pages) =>
       pages ? newestFirst(pages, message) : pages,
     );

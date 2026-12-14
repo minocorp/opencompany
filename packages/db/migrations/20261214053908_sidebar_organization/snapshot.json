@@ -1,0 +1,866 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c0dd08d5-d826-4600-a2f1-afd0263ad005",
+  "prevIds": ["41dcd828-d766-4bd0-8f88-0c4ab799d875"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "channel_categories"],
+      "writes": [
+        "s|tbl|public.channel_categories",
+        "n|tbl|public.channel_categories",
+        "e|tbl|public.channel_categories",
+        "n|rel|public.channel_categories",
+        "n|type|public.channel_categories",
+        "n|rel|public.channel_categories_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "favorites"],
+      "writes": [
+        "s|tbl|public.favorites",
+        "n|tbl|public.favorites",
+        "e|tbl|public.favorites",
+        "n|rel|public.favorites",
+        "n|type|public.favorites",
+        "n|rel|public.favorites_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "channel_members", "hidden"],
+      "writes": [
+        "s|col|public.channel_members.hidden",
+        "n|col|public.channel_members.hidden",
+        "e|col|public.channel_members.hidden"
+      ],
+      "reads": ["n|tbl|public.channel_members", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "channels", "category_id"],
+      "writes": [
+        "s|col|public.channels.category_id",
+        "n|col|public.channels.category_id",
+        "e|col|public.channels.category_id"
+      ],
+      "reads": ["n|tbl|public.channels", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "channels", "position"],
+      "writes": [
+        "s|col|public.channels.position",
+        "n|col|public.channels.position",
+        "e|col|public.channels.position"
+      ],
+      "reads": ["n|tbl|public.channels", "n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "channel_categories",
+        "channel_categories_workspace_id_position_index"
+      ],
+      "writes": [
+        "s|idx|public.channel_categories_workspace_id_position_index",
+        "n|idx|public.channel_categories_workspace_id_position_index",
+        "e|idx|public.channel_categories_workspace_id_position_index",
+        "n|rel|public.channel_categories_workspace_id_position_index"
+      ],
+      "reads": [
+        "n|tbl|public.channel_categories",
+        "n|sch|public",
+        "n|col|public.channel_categories.workspace_id",
+        "n|col|public.channel_categories.position"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "favorites",
+        "favorites_user_id_workspace_id_position_index"
+      ],
+      "writes": [
+        "s|idx|public.favorites_user_id_workspace_id_position_index",
+        "n|idx|public.favorites_user_id_workspace_id_position_index",
+        "e|idx|public.favorites_user_id_workspace_id_position_index",
+        "n|rel|public.favorites_user_id_workspace_id_position_index"
+      ],
+      "reads": [
+        "n|tbl|public.favorites",
+        "n|sch|public",
+        "n|col|public.favorites.user_id",
+        "n|col|public.favorites.workspace_id",
+        "n|col|public.favorites.position"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "favorites", "favorites_user_id_channel_id_index"],
+      "writes": [
+        "s|idx|public.favorites_user_id_channel_id_index",
+        "n|idx|public.favorites_user_id_channel_id_index",
+        "e|idx|public.favorites_user_id_channel_id_index",
+        "n|rel|public.favorites_user_id_channel_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.favorites",
+        "n|sch|public",
+        "n|col|public.favorites.user_id",
+        "n|col|public.favorites.channel_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "favorites", "favorites_user_id_document_id_index"],
+      "writes": [
+        "s|idx|public.favorites_user_id_document_id_index",
+        "n|idx|public.favorites_user_id_document_id_index",
+        "e|idx|public.favorites_user_id_document_id_index",
+        "n|rel|public.favorites_user_id_document_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.favorites",
+        "n|sch|public",
+        "n|col|public.favorites.user_id",
+        "n|col|public.favorites.document_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "favorites", "favorites_user_id_issue_id_index"],
+      "writes": [
+        "s|idx|public.favorites_user_id_issue_id_index",
+        "n|idx|public.favorites_user_id_issue_id_index",
+        "e|idx|public.favorites_user_id_issue_id_index",
+        "n|rel|public.favorites_user_id_issue_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.favorites",
+        "n|sch|public",
+        "n|col|public.favorites.user_id",
+        "n|col|public.favorites.issue_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "channel_categories"],
+      "writes": [
+        "s|fk|public.channel_categories.channel_categories_workspace_id_workspaces_id_fkey",
+        "n|fk|public.channel_categories.channel_categories_workspace_id_workspaces_id_fkey",
+        "e|fk|public.channel_categories.channel_categories_workspace_id_workspaces_id_fkey",
+        "n|con|public.channel_categories.channel_categories_workspace_id_workspaces_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.channel_categories",
+        "n|sch|public",
+        "n|tbl|public.workspaces",
+        "n|sch|public",
+        "n|col|public.channel_categories.workspace_id",
+        "n|col|public.workspaces.id",
+        "e|uniqueness|public.workspaces.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "channels"],
+      "writes": [
+        "s|fk|public.channels.channels_category_id_channel_categories_id_fkey",
+        "n|fk|public.channels.channels_category_id_channel_categories_id_fkey",
+        "e|fk|public.channels.channels_category_id_channel_categories_id_fkey",
+        "n|con|public.channels.channels_category_id_channel_categories_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.channels",
+        "n|sch|public",
+        "n|tbl|public.channel_categories",
+        "n|sch|public",
+        "n|col|public.channels.category_id",
+        "n|col|public.channel_categories.id",
+        "e|uniqueness|public.channel_categories.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "favorites"],
+      "writes": [
+        "s|fk|public.favorites.favorites_workspace_id_workspaces_id_fkey",
+        "n|fk|public.favorites.favorites_workspace_id_workspaces_id_fkey",
+        "e|fk|public.favorites.favorites_workspace_id_workspaces_id_fkey",
+        "n|con|public.favorites.favorites_workspace_id_workspaces_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.favorites",
+        "n|sch|public",
+        "n|tbl|public.workspaces",
+        "n|sch|public",
+        "n|col|public.favorites.workspace_id",
+        "n|col|public.workspaces.id",
+        "e|uniqueness|public.workspaces.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "favorites"],
+      "writes": [
+        "s|fk|public.favorites.favorites_user_id_users_id_fkey",
+        "n|fk|public.favorites.favorites_user_id_users_id_fkey",
+        "e|fk|public.favorites.favorites_user_id_users_id_fkey",
+        "n|con|public.favorites.favorites_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.favorites",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.favorites.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "favorites"],
+      "writes": [
+        "s|fk|public.favorites.favorites_channel_id_channels_id_fkey",
+        "n|fk|public.favorites.favorites_channel_id_channels_id_fkey",
+        "e|fk|public.favorites.favorites_channel_id_channels_id_fkey",
+        "n|con|public.favorites.favorites_channel_id_channels_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.favorites",
+        "n|sch|public",
+        "n|tbl|public.channels",
+        "n|sch|public",
+        "n|col|public.favorites.channel_id",
+        "n|col|public.channels.id",
+        "e|uniqueness|public.channels.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "favorites"],
+      "writes": [
+        "s|fk|public.favorites.favorites_document_id_documents_id_fkey",
+        "n|fk|public.favorites.favorites_document_id_documents_id_fkey",
+        "e|fk|public.favorites.favorites_document_id_documents_id_fkey",
+        "n|con|public.favorites.favorites_document_id_documents_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.favorites",
+        "n|sch|public",
+        "n|tbl|public.documents",
+        "n|sch|public",
+        "n|col|public.favorites.document_id",
+        "n|col|public.documents.id",
+        "e|uniqueness|public.documents.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "favorites"],
+      "writes": [
+        "s|fk|public.favorites.favorites_issue_id_issues_id_fkey",
+        "n|fk|public.favorites.favorites_issue_id_issues_id_fkey",
+        "e|fk|public.favorites.favorites_issue_id_issues_id_fkey",
+        "n|con|public.favorites.favorites_issue_id_issues_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.favorites",
+        "n|sch|public",
+        "n|tbl|public.issues",
+        "n|sch|public",
+        "n|col|public.favorites.issue_id",
+        "n|col|public.issues.id",
+        "e|uniqueness|public.issues.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "channel_categories",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "favorites",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_categories",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_categories",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_categories",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_categories",
+        "name": "position",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_categories",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_members",
+        "name": "hidden",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channels",
+        "name": "category_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channels",
+        "name": "position",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "channel_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "document_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "issue_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "position",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_categories",
+        "name": "channel_categories_workspace_id_position_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "position",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "favorites_user_id_workspace_id_position_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "position",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "favorites_user_id_channel_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "channel_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "favorites_user_id_document_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "document_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "favorites_user_id_issue_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "issue_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_categories",
+        "name": "channel_categories_workspace_id_workspaces_id_fkey",
+        "nameExplicit": false,
+        "columns": ["workspace_id"],
+        "schemaTo": "public",
+        "tableTo": "workspaces",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channels",
+        "name": "channels_category_id_channel_categories_id_fkey",
+        "nameExplicit": false,
+        "columns": ["category_id"],
+        "schemaTo": "public",
+        "tableTo": "channel_categories",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "favorites_workspace_id_workspaces_id_fkey",
+        "nameExplicit": false,
+        "columns": ["workspace_id"],
+        "schemaTo": "public",
+        "tableTo": "workspaces",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "favorites_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "favorites_channel_id_channels_id_fkey",
+        "nameExplicit": false,
+        "columns": ["channel_id"],
+        "schemaTo": "public",
+        "tableTo": "channels",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "favorites_document_id_documents_id_fkey",
+        "nameExplicit": false,
+        "columns": ["document_id"],
+        "schemaTo": "public",
+        "tableTo": "documents",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "favorites_issue_id_issues_id_fkey",
+        "nameExplicit": false,
+        "columns": ["issue_id"],
+        "schemaTo": "public",
+        "tableTo": "issues",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "channel_categories",
+        "name": "channel_categories_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "favorites_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "favorites",
+        "name": "favorites_target_check",
+        "value": "num_nonnulls(\"channel_id\", \"document_id\", \"issue_id\") = 1",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

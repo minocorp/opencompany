@@ -18,7 +18,7 @@ import {
 } from '@opencompany/ui/components/item';
 import { errorMessage, orpc, type Outputs } from '@/shared/api';
 import { formatDate } from '@/shared/lib';
-import { CopyField } from './copy-field.tsx';
+import { CopyField } from '@/shared/ui';
 
 type Bot = Outputs['bots']['list'][number];
 

@@ -1,5 +1,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { SmilePlusIcon } from 'lucide-react';
+import {
+  MessageSquareIcon,
+  MoreHorizontalIcon,
+  PencilIcon,
+  RotateCwIcon,
+  SmilePlusIcon,
+  Trash2Icon,
+  XIcon,
+  type LucideIcon,
+} from 'lucide-react';
+import type { ReactElement, ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import {
@@ -9,22 +19,40 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@opencompany/ui/components/context-menu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '@opencompany/ui/components/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
-import { MemberAvatar, StatusEmoji, UserAvatar, type Member } from '@/entities/member';
+import { cn } from '@opencompany/ui/lib/utils';
+import {
+  BotBadge,
+  MemberAvatar,
+  MemberProfile,
+  StatusEmoji,
+  UserAvatar,
+  type Member,
+} from '@/entities/member';
 import {
   MessageAttachments,
   MessageBody,
+  previewText,
   MessageView,
   storeMessage,
   type Message,
 } from '@/entities/message';
-import { IssueReference } from '@/entities/issue';
+import { useMessageRenderers } from '@/features/rich-text';
 import { errorMessage, orpc } from '@/shared/api';
-import { ContextMenuActions, EmojiPopover } from '@/shared/ui';
+import { useShiftHeld } from '@/shared/lib';
+import { ContextMenuActions, DropdownMenuActions, EmojiPopover } from '@/shared/ui';
 import type { Delivery } from '../lib/rows.ts';
+import { recordEmoji, useFrequentEmoji } from '../model/frequent-emoji.ts';
+import { reactedBy } from '../model/reactions.ts';
 import { Composer } from './composer.tsx';
 import { ReactionBar } from './reaction-bar.tsx';
-import { useMessageActions, type MessageAction } from './use-message-actions.tsx';
+import { ThreadSummary } from './thread-summary.tsx';
+import { useMessageActions } from './use-message-actions.tsx';
 
 export type RowContext = {
   workspaceId: string;
@@ -35,16 +63,25 @@ export type RowContext = {
   canPost: boolean;
   editingId: string | null;
   setEditingId: (id: string | null) => void;
-  openThread?: ((messageId: string) => void) | undefined;
+  openThread?: ((message: Message) => void) | undefined;
+  markUnread?: ((message: Message) => void) | undefined;
+  highlightedId?: string | undefined;
   react: (message: Message, emoji: string) => void;
   retry: (message: Message) => void;
   discard: (message: Message) => void;
 };
 
-const quickReactions = ['👍', '❤️', '😂', '🎉', '👀'];
-
-function ToolbarAction({ action }: { action: MessageAction }) {
-  const Icon = action.icon;
+function ToolbarButton({
+  label,
+  onClick,
+  destructive = false,
+  children,
+}: {
+  label: string;
+  onClick?: () => void;
+  destructive?: boolean;
+  children: ReactNode;
+}) {
   return (
     <Tooltip>
       <TooltipTrigger
@@ -52,17 +89,40 @@ function ToolbarAction({ action }: { action: MessageAction }) {
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label={action.label}
-            onClick={action.onSelect}
+            aria-label={label}
+            className={cn(
+              destructive && 'text-destructive hover:bg-destructive/10 hover:text-destructive',
+            )}
+            onClick={onClick}
           />
         }
       >
-        <Icon />
+        {children}
       </TooltipTrigger>
-      <TooltipContent>{action.label}</TooltipContent>
+      <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   );
 }
+
+function IconAction({
+  label,
+  icon: Icon,
+  onClick,
+  destructive,
+}: {
+  label: string;
+  icon: LucideIcon;
+  onClick: () => void;
+  destructive?: boolean;
+}) {
+  return (
+    <ToolbarButton label={label} onClick={onClick} destructive={destructive ?? false}>
+      <Icon />
+    </ToolbarButton>
+  );
+}
+
+const Divider = () => <span aria-hidden className="mx-0.5 h-4 w-px bg-border" />;
 
 export function MessageRow({
   message,
@@ -82,50 +142,185 @@ export function MessageRow({
       onError: (error) => toast.error(errorMessage(error)),
     }),
   );
-  const { actions, dialogs } = useMessageActions(message, delivery, context);
+  const { actions, dialogs, canDelete, canEdit, canReply, deleteNow } = useMessageActions(
+    message,
+    delivery,
+    context,
+  );
+  const favourites = useFrequentEmoji(5);
+  const frequent = favourites.slice(0, 3);
+  const shiftHeld = useShiftHeld();
 
   const author = message.authorId ? context.members.get(message.authorId) : undefined;
   const nameOf = (userId: string) => context.members.get(userId)?.name ?? 'unknown';
+  const workspace = { id: context.workspaceId, slug: context.workspaceSlug };
+  const renderers = useMessageRenderers(workspace, context.viewerId);
   const editing = context.editingId === message.id;
   const canReact = context.canPost && delivery === 'sent';
 
-  const toolbar = editing ? undefined : (
+  const react = (emoji: string) => {
+    if (!reactedBy(message, emoji, context.viewerId)) recordEmoji(emoji);
+    context.react(message, emoji);
+  };
+
+  const profile = (trigger: ReactElement, children?: ReactNode) =>
+    author ? (
+      <MemberProfile
+        workspace={workspace}
+        member={author}
+        viewerId={context.viewerId}
+        trigger={trigger}
+      >
+        {children}
+      </MemberProfile>
+    ) : (
+      children
+    );
+
+  const toolbar = editing ? undefined : delivery === 'failed' ? (
+    <>
+      <IconAction label="Retry" icon={RotateCwIcon} onClick={() => context.retry(message)} />
+      <IconAction
+        label="Discard"
+        icon={XIcon}
+        destructive
+        onClick={() => context.discard(message)}
+      />
+    </>
+  ) : delivery === 'sent' ? (
     <>
       {canReact && (
-        <EmojiPopover
-          onPick={(emoji) => context.react(message, emoji)}
-          trigger={
-            <Button size="icon-sm" variant="ghost" aria-label="Add reaction">
-              <SmilePlusIcon />
-            </Button>
-          }
+        <>
+          {frequent.map((emoji) => (
+            <ToolbarButton key={emoji} label={`React with ${emoji}`} onClick={() => react(emoji)}>
+              <span className="text-base leading-none">{emoji}</span>
+            </ToolbarButton>
+          ))}
+          <EmojiPopover
+            onPick={react}
+            trigger={
+              <Button size="icon-sm" variant="ghost" aria-label="Add reaction">
+                <SmilePlusIcon />
+              </Button>
+            }
+          />
+          <Divider />
+        </>
+      )}
+      {canReply && (
+        <IconAction
+          label="Reply in thread"
+          icon={MessageSquareIcon}
+          onClick={() => context.openThread!(message)}
         />
       )}
-      {actions
-        .filter((action) => action.inToolbar)
-        .map((action) => (
-          <ToolbarAction key={action.label} action={action} />
-        ))}
+      {canEdit && (
+        <IconAction
+          label="Edit message"
+          icon={PencilIcon}
+          onClick={() => context.setEditingId(message.id)}
+        />
+      )}
+      {shiftHeld && canDelete ? (
+        <IconAction label="Delete message" icon={Trash2Icon} destructive onClick={deleteNow} />
+      ) : (
+        <DropdownMenu>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <DropdownMenuTrigger
+                  render={<Button size="icon-sm" variant="ghost" aria-label="More options" />}
+                />
+              }
+            >
+              <MoreHorizontalIcon />
+            </TooltipTrigger>
+            <TooltipContent>More options</TooltipContent>
+          </Tooltip>
+          <DropdownMenuContent align="end" className="min-w-48">
+            <DropdownMenuActions actions={actions} />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </>
-  );
+  ) : undefined;
 
   return (
     <ContextMenu disabled={editing || (actions.length === 0 && !canReact)}>
-      <ContextMenuTrigger className="select-text data-popup-open:bg-muted/40 [@media(hover:none)]:select-none">
+      <ContextMenuTrigger
+        data-message-id={message.id}
+        className={cn(
+          'select-text data-popup-open:bg-muted/40 [@media(hover:none)]:select-none',
+          context.highlightedId === message.id && 'message-highlight',
+        )}
+      >
         <MessageView
           message={message}
           compact={compact && !editing}
           state={delivery}
-          avatar={
-            author ? (
-              <MemberAvatar member={author} className="size-8" />
+          preface={
+            message.invocation ? (
+              <>
+                <span className="font-medium text-foreground/80">
+                  {nameOf(message.invocation.userId)}
+                </span>{' '}
+                used <span className="font-mono">/{message.invocation.name}</span>
+              </>
             ) : (
-              <UserAvatar name="?" kind="human" className="size-8" />
+              message.alsoInChannel &&
+              message.threadId &&
+              (context.openThread ? (
+                <button
+                  type="button"
+                  className="max-w-full cursor-pointer truncate text-left hover:underline"
+                  onClick={() => context.openThread!(message)}
+                >
+                  Replied to a thread
+                  {message.threadPreview && `: ${previewText(message.threadPreview, nameOf)}`}
+                </button>
+              ) : (
+                'Also sent to the channel'
+              ))
+            )
+          }
+          avatar={
+            message.webhook ? (
+              <UserAvatar
+                name={message.webhook.name}
+                kind="bot"
+                src={message.webhook.avatarUrl ?? undefined}
+                className="size-8"
+              />
+            ) : (
+              profile(
+                <button
+                  type="button"
+                  aria-label={author ? `${author.name}’s profile` : 'Unknown member'}
+                  className="block cursor-pointer rounded-md transition-opacity hover:opacity-85"
+                />,
+                author ? (
+                  <MemberAvatar member={author} className="size-8" />
+                ) : (
+                  <UserAvatar name="?" kind="human" className="size-8" />
+                ),
+              )
             )
           }
           author={
-            <span className="inline-flex items-center gap-1">
-              {author?.name ?? 'Unknown'}
+            <span className="inline-flex max-w-full items-center gap-1">
+              {message.webhook ? (
+                <span className="truncate">{message.webhook.name}</span>
+              ) : (
+                profile(
+                  <button
+                    type="button"
+                    aria-label={author?.name}
+                    className="cursor-pointer truncate hover:underline"
+                  />,
+                  author?.name ?? 'Unknown',
+                )
+              )}
+              {(message.webhook || author?.kind === 'bot') && <BotBadge />}
               {author && <StatusEmoji status={author.status} />}
             </span>
           }
@@ -134,8 +329,10 @@ export function MessageRow({
             editing ? (
               <Composer
                 className="my-1"
+                variant="edit"
                 placeholder="Edit message"
-                members={[...context.members.values()]}
+                workspace={workspace}
+                viewerId={context.viewerId}
                 initialBody={message.body}
                 focusOnMount
                 onCancel={() => context.setEditingId(null)}
@@ -146,22 +343,7 @@ export function MessageRow({
               />
             ) : (
               <>
-                {message.body && (
-                  <MessageBody
-                    body={message.body}
-                    mention={(userId) => (
-                      <span className="rounded bg-primary/10 px-0.5 font-medium text-primary">
-                        @{nameOf(userId)}
-                      </span>
-                    )}
-                    reference={(identifier) => (
-                      <IssueReference
-                        workspace={{ id: context.workspaceId, slug: context.workspaceSlug }}
-                        identifier={identifier}
-                      />
-                    )}
-                  />
-                )}
+                {message.body && <MessageBody body={message.body} {...renderers} />}
                 <MessageAttachments attachments={message.attachments} />
               </>
             )
@@ -173,16 +355,14 @@ export function MessageRow({
                 viewerId={context.viewerId}
                 nameOf={nameOf}
                 canReact={canReact}
-                onToggle={context.react}
+                onToggle={(_, emoji) => react(emoji)}
               />
               {context.openThread && message.replyCount > 0 && !message.threadId && (
-                <button
-                  type="button"
-                  className="mt-1 text-xs font-medium text-primary hover:underline"
-                  onClick={() => context.openThread!(message.id)}
-                >
-                  {message.replyCount} {message.replyCount === 1 ? 'reply' : 'replies'}
-                </button>
+                <ThreadSummary
+                  message={message}
+                  members={context.members}
+                  onOpen={() => context.openThread!(message)}
+                />
               )}
             </>
           }
@@ -192,12 +372,12 @@ export function MessageRow({
         {canReact && (
           <>
             <div className="flex gap-0.5">
-              {quickReactions.map((emoji) => (
+              {favourites.map((emoji) => (
                 <ContextMenuItem
                   key={emoji}
                   aria-label={`React with ${emoji}`}
                   className="size-8 justify-center p-0 text-base"
-                  onClick={() => context.react(message, emoji)}
+                  onClick={() => react(emoji)}
                 >
                   {emoji}
                 </ContextMenuItem>

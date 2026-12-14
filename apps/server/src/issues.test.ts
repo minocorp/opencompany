@@ -127,6 +127,30 @@ describe('issues', () => {
       });
     });
 
+    it('records what changed, merging quick edits by the same person', async () => {
+      const issue = await alice.rpc.issues.create({ teamId: team.id, title: 'Track me' });
+      await alice.rpc.issues.update({ issueId: issue.id, statusId: statusNamed('In Progress') });
+      await alice.rpc.issues.update({ issueId: issue.id, statusId: statusNamed('Done') });
+      await alice.rpc.issues.update({ issueId: issue.id, priority: 2 });
+      await alice.rpc.issues.update({ issueId: issue.id, priority: 0 });
+      await bob.rpc.issues.update({ issueId: issue.id, assigneeId: alice.id, title: 'Tracked' });
+
+      const activity = await alice.rpc.issues.activity({ issueId: issue.id });
+      expect(
+        activity.map(({ actorId, field, from, to }) => ({ actorId, field, from, to })),
+      ).toEqual([
+        { actorId: alice.id, field: 'created', from: null, to: null },
+        {
+          actorId: alice.id,
+          field: 'status',
+          from: statusNamed('Todo'),
+          to: statusNamed('Done'),
+        },
+        { actorId: bob.id, field: 'title', from: 'Track me', to: 'Tracked' },
+        { actorId: bob.id, field: 'assignee', from: null, to: alice.id },
+      ]);
+    });
+
     it('nests sub-issues without cycles', async () => {
       const parent = await alice.rpc.issues.create({ teamId: team.id, title: 'Launch' });
       const child = await alice.rpc.issues.create({

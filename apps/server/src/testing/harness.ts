@@ -19,6 +19,8 @@ import { createPush } from '../notifications/push.ts';
 import type { ApiClient } from '../orpc/router.ts';
 import { diskStorage } from '../storage/disk.ts';
 import { createJanitor } from '../storage/janitor.ts';
+import { createBotEvents } from '../notifications/bot-events.ts';
+import { createInbox } from '../notifications/inbox.ts';
 
 export const origin = 'http://localhost';
 
@@ -33,6 +35,12 @@ type Pushed = { endpoint: string; payload: { title: string; body: string; url: s
 export async function createHarness() {
   const storage = diskStorage(await mkdtemp(join(tmpdir(), 'opencompany-files-')));
   const pushed: Pushed[] = [];
+  const received: { url: string; headers: Headers; body: string }[] = [];
+  const receive = async (url: string, init: RequestInit) => {
+    received.push({ url, headers: new Headers(init.headers), body: init.body as string });
+    return new Response(null, { status: url.includes('fail') ? 500 : 204 });
+  };
+
   const send = async (subscription: { endpoint: string }, payload?: string | Buffer | null) => {
     pushed.push({ endpoint: subscription.endpoint, payload: JSON.parse(String(payload)) });
     return { statusCode: 201, body: '', headers: {} };
@@ -59,9 +67,13 @@ export async function createHarness() {
     const live = createLive(db, channel, logger);
     await live.start();
 
-    const collaboration = createCollaboration(db, channel, logger);
+    const events = createEventLog(db, broker);
+    const inbox = createInbox(db, events, logger);
+    const collaboration = createCollaboration(db, channel, logger, inbox.documentMentions);
     await collaboration.start();
+    const botEvents = createBotEvents(db, logger, receive);
     const lifecycle = createLifecycle();
+    lifecycle.onShutdown(() => botEvents.stop());
     lifecycle.onShutdown(() => collaboration.stop());
     lifecycle.onShutdown(() => broker.stop());
     lifecycle.onShutdown(() => live.stop());
@@ -69,12 +81,15 @@ export async function createHarness() {
     const services = {
       db,
       collaboration,
-      events: createEventLog(db, broker),
+      events,
       logger,
       live,
       secureCookies: false,
       storage,
       push: createPush(db, logger, { subject: 'mailto:push@localhost', send }),
+      botEvents,
+      inbox,
+      publicUrl: origin,
       maxUploadBytes: 1024 * 1024,
     };
     const { app } = createApp(services, lifecycle, origin, webRoot);
@@ -109,12 +124,12 @@ export async function createHarness() {
       return mcp;
     }
 
-    return { lifecycle, live, collaboration, fetch, client, signUp, connectMcp };
+    return { lifecycle, live, collaboration, botEvents, inbox, fetch, client, signUp, connectMcp };
   }
 
   const janitor = createJanitor(db, storage, pino({ level: 'silent' }));
 
-  return { db, pushed, janitor, startInstance, ...(await startInstance()) };
+  return { db, pushed, received, janitor, startInstance, ...(await startInstance()) };
 }
 
 export async function nextEvent<Item extends object>(stream: AsyncIterator<Item>) {

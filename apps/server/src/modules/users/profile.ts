@@ -10,13 +10,18 @@ const Status = z.object({
   expiresAt: z.date().nullable(),
 });
 
-export const Profile = z.object({ avatarId: z.uuid().nullable(), status: Status.nullable() });
+export const Profile = z.object({
+  avatarId: z.uuid().nullable(),
+  status: Status.nullable(),
+  timeZone: z.string().nullable(),
+});
 
 export const profileColumns = {
   avatar: users.avatar,
   statusEmoji: users.statusEmoji,
   statusText: users.statusText,
   statusExpiresAt: users.statusExpiresAt,
+  timeZone: users.timeZone,
 };
 
 type ProfileRow = {
@@ -24,10 +29,11 @@ type ProfileRow = {
   statusEmoji: string | null;
   statusText: string | null;
   statusExpiresAt: Date | null;
+  timeZone: string | null;
 };
 
 export function withProfile<Row extends ProfileRow>(
-  { avatar, statusEmoji, statusText, statusExpiresAt, ...rest }: Row,
+  { avatar, statusEmoji, statusText, statusExpiresAt, timeZone, ...rest }: Row,
   now = new Date(),
 ): Omit<Row, keyof ProfileRow> & z.infer<typeof Profile> {
   const set = statusEmoji !== null || statusText !== null;
@@ -35,6 +41,7 @@ export function withProfile<Row extends ProfileRow>(
   return {
     ...rest,
     avatarId: avatar?.id ?? null,
+    timeZone,
     status:
       set && current
         ? { emoji: statusEmoji, text: statusText ?? '', expiresAt: statusExpiresAt }

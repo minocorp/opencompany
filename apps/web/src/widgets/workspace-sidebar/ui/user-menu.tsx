@@ -1,6 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { LogOutIcon, MonitorIcon, MoonIcon, SmileIcon, SunIcon, UserPenIcon } from 'lucide-react';
+import {
+  KeyboardIcon,
+  LogOutIcon,
+  MonitorIcon,
+  MoonIcon,
+  SmileIcon,
+  SunIcon,
+  UserPenIcon,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useTheme } from 'next-themes';
 import {
@@ -25,6 +33,7 @@ import { ProfileDialog } from './profile-dialog.tsx';
 import { StatusDialog } from './status-dialog.tsx';
 import { disablePush, NotificationsItem } from '@/features/push-notifications';
 import { auth } from '@/shared/api';
+import { openShortcuts } from '@/features/keyboard-shortcuts';
 
 const themes = [
   { value: 'light', label: 'Light', icon: SunIcon },
@@ -92,6 +101,9 @@ export function UserMenu({ viewer, workspaceId }: { viewer: Viewer; workspaceId:
               </DropdownMenuRadioGroup>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={openShortcuts}>
+              <KeyboardIcon /> Keyboard shortcuts
+            </DropdownMenuItem>
             <NotificationsItem />
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => void signOut()}>

@@ -3,9 +3,11 @@ import {
   asc,
   desc,
   eq,
+  gte,
   inArray,
   isNotNull,
   isNull,
+  lt,
   lte,
   ne,
   notInArray,
@@ -21,6 +23,7 @@ import {
   members,
   mentions,
   messages,
+  notifications,
   users,
 } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
@@ -36,7 +39,11 @@ import {
   requireJoined,
   type ChannelAccess,
 } from './access.ts';
+import { initialPositions, positionAmong } from '../../lib/ordering.ts';
+import { requireCategory } from './categories.ts';
 import { advanceRead, readStateColumns } from './read-state.ts';
+import { inChannel } from '../messages/model.ts';
+import { markNotificationsRead } from '../inbox/router.ts';
 
 const Channel = z.object({
   id: z.uuid(),
@@ -44,11 +51,15 @@ const Channel = z.object({
   kind: z.enum(['public', 'private', 'direct', 'issue', 'document']),
   name: z.string().nullable(),
   topic: z.string(),
+  categoryId: z.uuid().nullable(),
+  position: z.string().nullable(),
   createdBy: z.uuid().nullable(),
   archivedAt: z.date().nullable(),
   createdAt: z.date(),
   joined: z.boolean(),
   muted: z.boolean(),
+  hidden: z.boolean(),
+  lastMessageId: z.uuid().nullable(),
   participantIds: z.array(z.uuid()),
   lastReadMessageId: z.uuid().nullable(),
   unreadCount: z.number().int(),
@@ -73,6 +84,8 @@ const columns = {
   kind: table.kind,
   name: table.name,
   topic: table.topic,
+  categoryId: table.categoryId,
+  position: table.position,
   createdBy: table.createdBy,
   archivedAt: table.archivedAt,
   createdAt: table.createdAt,
@@ -93,15 +106,18 @@ export const channels = {
         name: Name,
         kind: z.enum(['public', 'private']).default('public'),
         topic: Topic.default(''),
+        categoryId: z.uuid().nullable().default(null),
       }),
     )
     .output(Channel)
     .handler(async ({ input, context }) => {
       await requireMember(context.db, input.workspaceId, context.actor.id);
+      if (input.categoryId) await requireCategory(context.db, input.categoryId, input.workspaceId);
       return context.events.write(context.actor.id, async (tx, emit) => {
+        const position = await channelPosition(tx, input.workspaceId, input.categoryId, undefined);
         const [channel] = await tx
           .insert(table)
-          .values({ ...input, createdBy: context.actor.id })
+          .values({ ...input, position, createdBy: context.actor.id })
           .onConflictDoNothing()
           .returning(columns);
         if (!channel) throw new ORPCError('CONFLICT', { message: 'Channel name is taken' });
@@ -170,6 +186,7 @@ export const channels = {
           .select({ id: table.id })
           .from(table)
           .where(and(eq(table.workspaceId, input.workspaceId), eq(table.directKey, directKey)));
+        await setHidden(tx, existing!.id, context.actor.id, false);
         return findChannel(tx, existing!.id, context.actor.id);
       });
     }),
@@ -225,7 +242,7 @@ export const channels = {
         .where(
           and(
             eq(messages.channelId, channel.id),
-            input.messageId ? eq(messages.id, input.messageId) : isNull(messages.threadId),
+            input.messageId ? eq(messages.id, input.messageId) : inChannel,
           ),
         )
         .orderBy(desc(messages.id))
@@ -237,6 +254,21 @@ export const channels = {
 
       await context.events.write(context.actor.id, async (tx, emit) => {
         if (!(await advanceRead(tx, channel.id, context.actor.id, message.id))) return;
+        await markNotificationsRead(
+          tx,
+          emit,
+          channel.workspaceId,
+          context.actor.id,
+          inArray(
+            notifications.messageId,
+            tx
+              .select({ id: messages.id })
+              .from(messages)
+              .where(
+                and(eq(messages.channelId, channel.id), inChannel, lte(messages.id, message.id)),
+              ),
+          ),
+        );
         await tx
           .update(mentions)
           .set({ readAt: new Date() })
@@ -250,13 +282,70 @@ export const channels = {
                 tx
                   .select({ id: messages.id })
                   .from(messages)
-                  .where(and(eq(messages.channelId, channel.id), isNull(messages.threadId))),
+                  .where(and(eq(messages.channelId, channel.id), inChannel)),
               ),
             ),
           );
         emit(
           channel.workspaceId,
           { type: 'channel.read', data: { channelId: channel.id, messageId: message.id } },
+          { channelId: channel.id, recipientId: context.actor.id },
+        );
+      });
+    }),
+
+  markUnread: authenticated
+    .meta(
+      openapi({
+        method: 'POST',
+        path: '/channels/{channelId}/unread',
+        summary: 'Mark a channel as unread from a message',
+        description: 'The given message and everything after it count as unread again.',
+      }),
+    )
+    .input(ChannelId.extend({ messageId: z.uuid() }))
+    .handler(async ({ input, context }) => {
+      const channel = await requireChannel(context.db, input.channelId, context.actor.id);
+      if (!channel.joined) throw new ORPCError('FORBIDDEN', { message: 'Join the channel first' });
+      const topLevel = and(eq(messages.channelId, channel.id), inChannel);
+      const [target] = await context.db
+        .select({ id: messages.id })
+        .from(messages)
+        .where(and(topLevel, eq(messages.id, input.messageId)));
+      if (!target) throw new ORPCError('NOT_FOUND', { message: 'Message not found' });
+      const [previous] = await context.db
+        .select({ id: messages.id })
+        .from(messages)
+        .where(and(topLevel, lt(messages.id, target.id)))
+        .orderBy(desc(messages.id))
+        .limit(1);
+
+      await context.events.write(context.actor.id, async (tx, emit) => {
+        await tx
+          .update(channelMembers)
+          .set({ lastReadMessageId: previous?.id ?? null })
+          .where(
+            and(
+              eq(channelMembers.channelId, channel.id),
+              eq(channelMembers.userId, context.actor.id),
+            ),
+          );
+        await tx
+          .update(mentions)
+          .set({ readAt: null })
+          .where(
+            and(
+              eq(mentions.userId, context.actor.id),
+              gte(mentions.messageId, target.id),
+              inArray(
+                mentions.messageId,
+                tx.select({ id: messages.id }).from(messages).where(topLevel),
+              ),
+            ),
+          );
+        emit(
+          channel.workspaceId,
+          { type: 'channel.unread', data: { channelId: channel.id, messageId: target.id } },
           { channelId: channel.id, recipientId: context.actor.id },
         );
       });
@@ -444,16 +533,90 @@ export const channels = {
       return findChannel(context.db, channel.id, context.actor.id);
     }),
 
+  move: authenticated
+    .meta(
+      openapi({
+        method: 'POST',
+        path: '/channels/{channelId}/move',
+        summary: 'Move a channel to a category or reorder it',
+        description:
+          'A null categoryId means uncategorized. Places it after afterId, first when afterId is null, or last when it is left out. Only the creator or workspace admins can move a channel.',
+      }),
+    )
+    .input(
+      ChannelId.extend({
+        categoryId: z.uuid().nullable(),
+        afterId: z.uuid().nullable().optional(),
+      }),
+    )
+    .output(Channel)
+    .handler(async ({ input, context }) => {
+      const channel = await requireChannel(context.db, input.channelId, context.actor.id);
+      requireStandalone(channel);
+      if (channel.kind === 'direct')
+        throw new ORPCError('BAD_REQUEST', { message: 'Direct conversations have no category' });
+      if (channel.createdBy !== context.actor.id && !isManager(channel))
+        throw new ORPCError('FORBIDDEN', {
+          message: 'Only the creator or workspace admins can move a channel',
+        });
+      if (input.categoryId)
+        await requireCategory(context.db, input.categoryId, channel.workspaceId);
+
+      return context.events.write(context.actor.id, async (tx, emit) => {
+        const position = await channelPosition(
+          tx,
+          channel.workspaceId,
+          input.categoryId,
+          input.afterId,
+          channel.id,
+        );
+        await tx
+          .update(table)
+          .set({ categoryId: input.categoryId, position })
+          .where(eq(table.id, channel.id));
+        emit(
+          channel.workspaceId,
+          { type: 'channel.updated', data: { channelId: channel.id } },
+          { channelId: channel.id },
+        );
+        return findChannel(tx, channel.id, context.actor.id);
+      });
+    }),
+
+  setHidden: authenticated
+    .meta(
+      openapi({
+        method: 'PUT',
+        path: '/channels/{channelId}/hidden',
+        summary: 'Hide or show a direct conversation in your sidebar',
+        description: 'A hidden conversation shows again when a new message arrives.',
+      }),
+    )
+    .input(ChannelId.extend({ hidden: z.boolean() }))
+    .output(Channel)
+    .handler(async ({ input, context }) => {
+      const channel = await requireChannel(context.db, input.channelId, context.actor.id);
+      if (channel.kind !== 'direct')
+        throw new ORPCError('BAD_REQUEST', { message: 'Only direct conversations can be hidden' });
+      await setHidden(context.db, channel.id, context.actor.id, input.hidden);
+      return findChannel(context.db, channel.id, context.actor.id);
+    }),
+
   typing: authenticated
     .meta(
       openapi({
         method: 'POST',
         path: '/channels/{channelId}/typing',
-        summary: 'Say you are typing',
-        description: `Send it every few seconds while typing. Channels with more than ${typingAudienceLimit} members show no typing.`,
+        summary: 'Say you are typing or working',
+        description: `Send it every few seconds while typing. Bots can add a short status such as "Searching docs…" while they work. Channels with more than ${typingAudienceLimit} members show no typing.`,
       }),
     )
-    .input(ChannelId.extend({ threadId: z.uuid().optional() }))
+    .input(
+      ChannelId.extend({
+        threadId: z.uuid().optional(),
+        status: z.string().trim().min(1).max(80).optional(),
+      }),
+    )
     .handler(async ({ input, context }) => {
       const channel = await requireChannel(context.db, input.channelId, context.actor.id);
       requireJoined(channel);
@@ -468,6 +631,7 @@ export const channels = {
         channelId: channel.id,
         threadId: input.threadId ?? null,
         userId: context.actor.id,
+        status: input.status ?? null,
         audience: audience.map(({ userId }) => userId),
       });
     }),
@@ -516,6 +680,15 @@ function selectChannels(db: Database, viewerId: string) {
       ...columns,
       joined: sql<boolean>`${channelMembers.userId} is not null`,
       muted: sql<boolean>`coalesce(${channelMembers.muted}, false)`,
+      hidden: sql<boolean>`coalesce(${channelMembers.hidden}, false)`,
+      lastMessageId: sql<string | null>`(
+        select ${messages.id} from ${messages}
+        where ${messages.channelId} = ${table.id}
+          and (${messages.threadId} is null or ${messages.alsoInChannel})
+          and ${messages.deletedAt} is null
+        order by ${messages.id} desc
+        limit 1
+      )`,
       participantIds: sql<string[]>`coalesce(string_to_array(${table.directKey}, ','), '{}')`,
       ...readStateColumns(viewerId),
     })
@@ -524,6 +697,47 @@ function selectChannels(db: Database, viewerId: string) {
       channelMembers,
       and(eq(channelMembers.channelId, table.id), eq(channelMembers.userId, viewerId)),
     );
+}
+
+async function setHidden(db: Database, channelId: string, userId: string, hidden: boolean) {
+  await db
+    .update(channelMembers)
+    .set({ hidden })
+    .where(and(eq(channelMembers.channelId, channelId), eq(channelMembers.userId, userId)));
+}
+
+async function channelPosition(
+  tx: Database,
+  workspaceId: string,
+  categoryId: string | null,
+  afterId: string | null | undefined,
+  movingId?: string,
+) {
+  const siblings = await tx
+    .select({ id: table.id, name: table.name, position: table.position })
+    .from(table)
+    .where(
+      and(
+        eq(table.workspaceId, workspaceId),
+        inArray(table.kind, ['public', 'private']),
+        isNull(table.archivedAt),
+        categoryId ? eq(table.categoryId, categoryId) : isNull(table.categoryId),
+      ),
+    );
+  if (siblings.every(({ position }) => position !== null))
+    return positionAmong(siblings as { id: string; position: string }[], afterId, movingId);
+
+  const ordered = siblings.toSorted(
+    (a, b) =>
+      (a.position === null ? 1 : 0) - (b.position === null ? 1 : 0) ||
+      (a.position ?? '').localeCompare(b.position ?? '') ||
+      (a.name ?? '').localeCompare(b.name ?? ''),
+  );
+  const keys = initialPositions(ordered.length);
+  const placed = ordered.map(({ id }, index) => ({ id, position: keys[index]! }));
+  for (const { id, position } of placed)
+    await tx.update(table).set({ position }).where(eq(table.id, id));
+  return positionAmong(placed, afterId, movingId);
 }
 
 async function findChannel(db: Database, channelId: string, viewerId: string) {

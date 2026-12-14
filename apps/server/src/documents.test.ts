@@ -35,12 +35,12 @@ describe('documents', () => {
         workspaceId,
         title: 'Handbook',
         icon: '📘',
-        markdown: `# Welcome\n\nAsk <@${bob.id}> about **anything**.\n\n- [ ] read this`,
+        markdown: `# Welcome\n\nAsk <@${bob.id}> about **anything** in DOCS-1.\n\n- [ ] read this`,
       });
       const read = await bob.rpc.documents.get({ documentId: page.id });
       expect(read).toMatchObject({ title: 'Handbook', icon: '📘', creatorId: alice.id });
       expect(read.markdown).toBe(
-        `# Welcome\n\nAsk <@${bob.id}> about **anything**.\n\n- [ ] read this`,
+        `# Welcome\n\nAsk <@${bob.id}> about **anything** in DOCS-1.\n\n- [ ] read this`,
       );
       const [hit] = await bob.rpc.documents.search({ workspaceId, query: 'anything' });
       expect(hit).toMatchObject({ id: page.id, snippet: expect.stringContaining(`@${bob.name}`) });
