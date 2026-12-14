@@ -24,11 +24,12 @@ describe('events', () => {
     const events = await owner.rpc.events.list({ workspaceId });
     expect(events.map(({ seq, type }) => [seq, type])).toEqual([
       [1, 'workspace.created'],
-      [2, 'bot.created'],
-      [3, 'bot.deleted'],
+      [2, 'team.created'],
+      [3, 'bot.created'],
+      [4, 'bot.deleted'],
     ]);
-    expect(events[1]).toMatchObject({ actorId: ownerId, data: { botId: bot.id, name: 'Scout' } });
-    expect(await owner.rpc.events.list({ workspaceId, after: 2 })).toEqual([events[2]]);
+    expect(events[2]).toMatchObject({ actorId: ownerId, data: { botId: bot.id, name: 'Scout' } });
+    expect(await owner.rpc.events.list({ workspaceId, after: 3 })).toEqual([events[3]]);
   });
 
   it('streams new events as they commit', async () => {
@@ -49,11 +50,11 @@ describe('events', () => {
   it('catches up from a cursor before going live', async () => {
     const controller = new AbortController();
     const stream = await owner.rpc.events.subscribe(
-      { workspaceId, after: 1 },
+      { workspaceId, after: 2 },
       { signal: controller.signal },
     );
-    expect((await nextEvent(stream)).value).toMatchObject({ seq: 2, type: 'bot.created' });
-    expect((await nextEvent(stream)).value).toMatchObject({ seq: 3, type: 'bot.deleted' });
+    expect((await nextEvent(stream)).value).toMatchObject({ seq: 3, type: 'bot.created' });
+    expect((await nextEvent(stream)).value).toMatchObject({ seq: 4, type: 'bot.deleted' });
     controller.abort();
   });
 

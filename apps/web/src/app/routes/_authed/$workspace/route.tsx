@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { SidebarInset, SidebarProvider } from '@opencompany/ui/components/sidebar';
 import { useViewer } from '@/entities/session';
 import { lastWorkspace, workspacesQuery } from '@/entities/workspace';
+import { CreateIssueHost } from '@/features/create-issue';
 import { WorkspaceSidebar } from '@/widgets/workspace-sidebar';
 import { useWorkspaceEvents } from '../../../realtime/index.ts';
 
@@ -41,6 +42,7 @@ function WorkspaceLayout() {
       <SidebarInset className="min-h-0 overflow-hidden">
         <Outlet />
       </SidebarInset>
+      <CreateIssueHost workspace={workspace} />
     </SidebarProvider>
   );
 }

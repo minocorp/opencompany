@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { SearchIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -16,7 +16,7 @@ import {
   InputGroupInput,
 } from '@opencompany/ui/components/input-group';
 import { Spinner } from '@opencompany/ui/components/spinner';
-import { channelPlace, channelsQuery } from '@/entities/channel';
+import { ChannelPlace } from '@/entities/channel';
 import { useMembers } from '@/entities/member';
 import type { Message } from '@/entities/message';
 import type { Viewer } from '@/entities/session';
@@ -41,7 +41,6 @@ export function SearchPage({
   const navigate = useNavigate();
   const [draft, setDraft] = useState(query);
   const members = useMembers(workspace.id);
-  const { data: channels = [] } = useQuery(channelsQuery(workspace.id));
   const results = useInfiniteQuery(searchQuery(workspace.id, query));
   const list = useRef<HTMLDivElement>(null);
   const messages = results.data?.pages.flat() ?? [];
@@ -115,7 +114,6 @@ export function SearchPage({
         ) : (
           <>
             {messages.map((message) => {
-              const channel = channels.find((item) => item.id === message.channelId);
               return (
                 <MessagePreview
                   key={message.id}
@@ -124,7 +122,12 @@ export function SearchPage({
                   onOpen={() => open(message)}
                   place={
                     <>
-                      {channel ? channelPlace(channel, viewer.id, nameOf) : 'Channel'}
+                      <ChannelPlace
+                        channelId={message.channelId}
+                        workspaceId={workspace.id}
+                        viewerId={viewer.id}
+                        nameOf={nameOf}
+                      />
                       {message.threadId && ' · thread'} · {formatDate(message.createdAt)}
                     </>
                   }

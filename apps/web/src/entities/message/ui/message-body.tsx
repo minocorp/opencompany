@@ -54,15 +54,21 @@ const base: Components = {
 export function MessageBody({
   body,
   mention,
+  reference = (identifier) => identifier,
 }: {
   body: string;
   mention: (userId: string) => ReactNode;
+  reference?: (identifier: string) => ReactNode;
 }) {
   const components: Components = {
     ...base,
     span: ({ children, ...props }) => {
-      const userId = (props as Record<string, unknown>)['data-mention'];
-      return typeof userId === 'string' ? mention(userId) : <span>{children}</span>;
+      const data = props as Record<string, unknown>;
+      const userId = data['data-mention'];
+      const identifier = data['data-issue'];
+      if (typeof userId === 'string') return mention(userId);
+      if (typeof identifier === 'string') return reference(identifier);
+      return <span>{children}</span>;
     },
   };
   return (

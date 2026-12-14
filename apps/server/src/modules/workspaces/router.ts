@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { members, workspaces as table } from '@opencompany/db/schema';
 import { authenticated, human } from '../../orpc/base.ts';
 import { Role } from './access.ts';
+import { createTeam, keyFor } from '../teams/model.ts';
 
 const reservedSlugs = new Set([
   'api',
@@ -51,6 +52,11 @@ export const workspaces = {
         emit(workspace.id, {
           type: 'workspace.created',
           data: { name: workspace.name, slug: workspace.slug },
+        });
+        await createTeam(tx, emit, {
+          workspaceId: workspace.id,
+          name: workspace.name,
+          key: keyFor(workspace.name),
         });
         return { ...workspace, role: 'owner' as const };
       }),

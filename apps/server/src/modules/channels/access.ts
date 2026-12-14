@@ -5,6 +5,12 @@ import type { Database } from '@opencompany/db';
 
 export type ChannelAccess = Awaited<ReturnType<typeof requireChannel>>;
 
+type Kind = (typeof channels.kind.enumValues)[number];
+
+export const openKinds: Kind[] = ['public', 'issue'];
+
+export const isOpen = (kind: Kind) => openKinds.includes(kind);
+
 export async function requireChannel(db: Database, channelId: string, userId: string) {
   const [access] = await db
     .select({
@@ -26,7 +32,7 @@ export async function requireChannel(db: Database, channelId: string, userId: st
       and(eq(channelMembers.channelId, channels.id), eq(channelMembers.userId, userId)),
     )
     .where(eq(channels.id, channelId));
-  if (!access || (access.kind !== 'public' && !access.joined)) throw new ORPCError('NOT_FOUND');
+  if (!access || (!isOpen(access.kind) && !access.joined)) throw new ORPCError('NOT_FOUND');
   return access;
 }
 
@@ -36,7 +42,8 @@ export function requireActive(channel: ChannelAccess) {
 
 export function requireJoined(channel: ChannelAccess) {
   requireActive(channel);
-  if (!channel.joined) throw new ORPCError('FORBIDDEN', { message: 'Join the channel first' });
+  if (channel.kind !== 'issue' && !channel.joined)
+    throw new ORPCError('FORBIDDEN', { message: 'Join the channel first' });
 }
 
 export function isManager(channel: ChannelAccess) {

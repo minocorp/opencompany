@@ -10,7 +10,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@opencompany/ui/components/empty';
-import { channelPlace, channelsQuery } from '@/entities/channel';
+import { ChannelPlace } from '@/entities/channel';
 import { useMembers } from '@/entities/member';
 import { mentionsQuery, type Mention } from '@/entities/mention';
 import type { Viewer } from '@/entities/session';
@@ -24,7 +24,6 @@ export function MentionsPage({ workspace, viewer }: { workspace: Workspace; view
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const members = useMembers(workspace.id);
-  const { data: channels = [] } = useQuery(channelsQuery(workspace.id));
   const { data: mentions = [], isPending } = useQuery(mentionsQuery(workspace.id, status));
   const markRead = useMutation(
     orpc.mentions.markRead.mutationOptions({
@@ -81,7 +80,6 @@ export function MentionsPage({ workspace, viewer }: { workspace: Workspace; view
           </Empty>
         )}
         {mentions.map((mention) => {
-          const channel = channels.find((item) => item.id === mention.message.channelId);
           return (
             <MessagePreview
               key={mention.message.id}
@@ -91,7 +89,12 @@ export function MentionsPage({ workspace, viewer }: { workspace: Workspace; view
               onOpen={() => void open(mention)}
               place={
                 <>
-                  {channel ? channelPlace(channel, viewer.id, nameOf) : 'Channel'}
+                  <ChannelPlace
+                    channelId={mention.message.channelId}
+                    workspaceId={workspace.id}
+                    viewerId={viewer.id}
+                    nameOf={nameOf}
+                  />
                   {mention.message.threadId && ' · thread'}
                 </>
               }
