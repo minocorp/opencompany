@@ -84,6 +84,7 @@ type Connection = {
   types: Set<string> | null;
   inFlight: Map<string, { kind: 'delivery' | 'observed' | 'call'; runId: string | null }>;
   observing: boolean;
+  observer: Promise<unknown>;
   closePresence: () => Promise<void>;
 };
 
@@ -778,7 +779,7 @@ export function createBotPlatform(options: {
         connection.maxInFlight = frame.maxInFlight;
         connection.types = frame.types ? new Set(frame.types) : null;
         kick(connection.botId);
-        void safely(() => observe(connection), 'bot observer failed');
+        connection.observer = safely(() => observe(connection), 'bot observer failed');
         for (const call of await db
           .select({ id: botCalls.id })
           .from(botCalls)
@@ -984,6 +985,7 @@ export function createBotPlatform(options: {
         types: null,
         inFlight: new Map(),
         observing: false,
+        observer: Promise.resolve(),
         closePresence: presence.close,
       };
       set.add(connection);
@@ -1010,6 +1012,7 @@ export function createBotPlatform(options: {
           await track(
             (async () => {
               for (const { botId } of await queue.release(db, connection.id)) kick(botId);
+              await connection.observer;
               await connection.closePresence();
             })(),
           );
