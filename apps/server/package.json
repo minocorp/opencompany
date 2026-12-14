@@ -6,6 +6,11 @@
     "dist"
   ],
   "type": "module",
+  "exports": {
+    "./router": {
+      "types": "./src/orpc/router.ts"
+    }
+  },
   "scripts": {
     "dev": "node --watch --env-file-if-exists=.env src/main.ts",
     "build": "vp pack",

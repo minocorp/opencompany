@@ -1,0 +1,45 @@
+{
+  "name": "@opencompany/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview",
+    "lint:fsd": "steiger ./src"
+  },
+  "dependencies": {
+    "@opencompany/ui": "workspace:*",
+    "@orpc/client": "2.0.0-beta.55",
+    "@orpc/tanstack-query": "2.0.0-beta.55",
+    "@tanstack/react-form": "1.33.6",
+    "@tanstack/react-query": "5.108.7",
+    "@tanstack/react-router": "1.171.0",
+    "@tiptap/core": "3.35.2",
+    "@tiptap/extension-mention": "3.35.2",
+    "@tiptap/extensions": "3.35.2",
+    "@tiptap/pm": "3.35.2",
+    "@tiptap/react": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2",
+    "lucide-react": "catalog:",
+    "next-themes": "0.4.6",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1",
+    "sonner": "2.0.8",
+    "virtua": "0.56.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@feature-sliced/steiger-plugin": "0.8.2",
+    "@opencompany/server": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
+    "@tanstack/router-plugin": "1.170.1",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "steiger": "0.10.0"
+  }
+}

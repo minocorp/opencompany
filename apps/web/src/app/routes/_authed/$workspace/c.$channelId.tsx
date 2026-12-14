@@ -1,0 +1,15 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { z } from 'zod';
+import { ChannelPage } from '@/pages/channel';
+
+export const Route = createFileRoute('/_authed/$workspace/c/$channelId')({
+  validateSearch: z.object({ thread: z.uuid().optional() }),
+  component: function ChannelRoute() {
+    const { workspace, viewer } = Route.useRouteContext();
+    const { channelId } = Route.useParams();
+    const { thread } = Route.useSearch();
+    return (
+      <ChannelPage workspace={workspace} viewer={viewer} channelId={channelId} threadId={thread} />
+    );
+  },
+});

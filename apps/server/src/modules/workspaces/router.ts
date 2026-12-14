@@ -6,11 +6,26 @@ import { members, workspaces as table } from '@opencompany/db/schema';
 import { authed, human } from '../../orpc/base.ts';
 import { Role } from './access.ts';
 
+const reservedSlugs = new Set([
+  'api',
+  'assets',
+  'auth',
+  'health',
+  'invite',
+  'mcp',
+  'new',
+  'rpc',
+  'settings',
+  'sign-in',
+  'sign-up',
+]);
+
 const Slug = z
   .string()
   .min(2)
   .max(48)
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  .refine((slug) => !reservedSlugs.has(slug), 'This address is reserved');
 
 const Workspace = z.object({ id: z.uuid(), name: z.string(), slug: z.string(), role: Role });
 

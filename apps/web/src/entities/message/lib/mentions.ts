@@ -1,0 +1,7 @@
+export const mentionPattern = /<@([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})>/gi;
+
+export function mentionedIds(body: string) {
+  return [
+    ...new Set(Array.from(body.matchAll(mentionPattern), (match) => match[1]!.toLowerCase())),
+  ];
+}

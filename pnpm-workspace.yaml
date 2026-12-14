@@ -37,5 +37,9 @@ overrides:
   vitest@*: 5.1.2
 
 permissions:
+  '@tanstack/react-router':
+    skills: false
+  '@tanstack/router-plugin':
+    skills: false
   drizzle-kit:
     skills: false
