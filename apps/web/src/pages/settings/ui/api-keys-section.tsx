@@ -33,7 +33,7 @@ export function ApiKeysSection() {
 
   return (
     <Section
-      title="Your API keys"
+      title="Personal keys"
       description="Act as yourself from scripts, the REST API or MCP clients."
       action={
         <Button size="sm" onClick={() => setCreating(true)}>

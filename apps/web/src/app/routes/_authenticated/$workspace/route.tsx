@@ -1,5 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, notFound, Outlet, useNavigate } from '@tanstack/react-router';
+import {
+  createFileRoute,
+  notFound,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { SidebarInset, SidebarProvider } from '@opencompany/ui/components/sidebar';
 import { useTimeZoneSync, useViewer } from '@/entities/session';
@@ -9,6 +15,11 @@ import { CreateIssueHost } from '@/features/create-issue';
 import { ShortcutsHost } from '@/features/keyboard-shortcuts';
 import { RichTextField } from '@/features/rich-text';
 import { CommandMenu } from '@/widgets/command-menu';
+import {
+  isSettingsPath,
+  SettingsSidebar,
+  useRememberAppLocation,
+} from '@/widgets/settings-sidebar';
 import { WorkspaceSidebar } from '@/widgets/workspace-sidebar';
 import { useWorkspaceEvents } from '../../../realtime/index.ts';
 
@@ -32,6 +43,8 @@ function WorkspaceLayout() {
   const viewer = useViewer();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const settings = isSettingsPath(useLocation({ select: ({ pathname }) => pathname }));
+  useRememberAppLocation();
 
   useEffect(() => lastWorkspace.set(workspace.slug), [workspace.slug]);
   useTimeZoneSync(viewer);
@@ -45,7 +58,11 @@ function WorkspaceLayout() {
   return (
     <CallProvider>
       <SidebarProvider className="h-svh">
-        <WorkspaceSidebar workspace={workspace} viewer={viewer} />
+        {settings ? (
+          <SettingsSidebar workspace={workspace} viewer={viewer} />
+        ) : (
+          <WorkspaceSidebar workspace={workspace} viewer={viewer} />
+        )}
         <SidebarInset className="min-h-0 overflow-hidden">
           <Outlet />
         </SidebarInset>

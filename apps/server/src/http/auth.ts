@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { users } from '@opencompany/db/schema';
@@ -22,8 +22,11 @@ const Guest = z.object({ name: z.string().trim().min(1).max(60) });
 export function auth({ db, secureCookies }: Services) {
   const decoyHash = hashPassword(generateToken());
 
-  async function startSession(userId: string, duration?: number) {
-    const { token, expiresAt } = await createSession(db, userId, duration);
+  async function startSession(c: Context, userId: string, duration?: number) {
+    const { token, expiresAt } = await createSession(db, userId, {
+      userAgent: c.req.header('user-agent'),
+      ...(duration !== undefined && { duration }),
+    });
     return { 'Set-Cookie': sessionCookie.set(token, expiresAt, secureCookies) };
   }
 
@@ -41,7 +44,7 @@ export function auth({ db, secureCookies }: Services) {
         .returning({ id: users.id, name: users.name, email: users.email });
       if (!user) return c.json({ error: 'email_taken' }, 409);
 
-      return c.json(user, 201, await startSession(user.id));
+      return c.json(user, 201, await startSession(c, user.id));
     })
     .post('/sign-in', async (c) => {
       const input = SignIn.safeParse(await c.req.json().catch(() => null));
@@ -58,7 +61,7 @@ export function auth({ db, secureCookies }: Services) {
       return c.json(
         { id: user.id, name: user.name, email: user.email },
         200,
-        await startSession(user.id),
+        await startSession(c, user.id),
       );
     })
     .post('/guest', async (c) => {
@@ -70,7 +73,7 @@ export function auth({ db, secureCookies }: Services) {
         .insert(users)
         .values({ kind: 'guest', name: input.data.name })
         .returning({ id: users.id, name: users.name });
-      return c.json(guest!, 201, await startSession(guest!.id, guestLifetime));
+      return c.json(guest!, 201, await startSession(c, guest!.id, guestLifetime));
     })
     .post('/sign-out', async (c) => {
       const token = sessionCookie.read(c.req.raw.headers);

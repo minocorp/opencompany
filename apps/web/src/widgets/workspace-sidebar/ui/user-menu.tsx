@@ -1,24 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
-import {
-  KeyboardIcon,
-  LogOutIcon,
-  MonitorIcon,
-  MoonIcon,
-  SmileIcon,
-  SunIcon,
-  UserPenIcon,
-} from 'lucide-react';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { KeyboardIcon, LogOutIcon, SettingsIcon, SmileIcon } from 'lucide-react';
 import { useState } from 'react';
-import { useTheme } from 'next-themes';
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@opencompany/ui/components/dropdown-menu';
@@ -29,27 +16,22 @@ import {
 } from '@opencompany/ui/components/sidebar';
 import { avatarUrl, currentStatus, UserAvatar, useOnline } from '@/entities/member';
 import type { Viewer } from '@/entities/session';
-import { ProfileDialog } from './profile-dialog.tsx';
 import { StatusDialog } from './status-dialog.tsx';
-import { disablePush, NotificationsItem } from '@/features/push-notifications';
+import { disablePush } from '@/features/push-notifications';
 import { auth } from '@/shared/api';
 import { openShortcuts } from '@/features/keyboard-shortcuts';
 
-const themes = [
-  { value: 'light', label: 'Light', icon: SunIcon },
-  { value: 'dark', label: 'Dark', icon: MoonIcon },
-  { value: 'system', label: 'System', icon: MonitorIcon },
-];
-
-export function UserMenu({ viewer, workspaceId }: { viewer: Viewer; workspaceId: string }) {
-  const { theme, setTheme } = useTheme();
-  const [dialog, setDialog] = useState<'profile' | 'status' | null>(null);
+export function UserMenu({
+  viewer,
+  workspaceId,
+  workspaceSlug,
+}: {
+  viewer: Viewer;
+  workspaceId: string;
+  workspaceSlug: string;
+}) {
+  const [statusOpen, setStatusOpen] = useState(false);
   const [opened, setOpened] = useState(0);
-  const show = (next: 'profile' | 'status') => {
-    setOpened((count) => count + 1);
-    setDialog(next);
-  };
-  const close = (open: boolean) => !open && setDialog(null);
   const online = useOnline(workspaceId).has(viewer.id);
   const status = currentStatus(viewer.status);
   const queryClient = useQueryClient();
@@ -83,46 +65,32 @@ export function UserMenu({ viewer, workspaceId }: { viewer: Viewer; workspaceId:
             </span>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" className="min-w-56">
-            <DropdownMenuItem onClick={() => show('status')}>
+            <DropdownMenuItem
+              onClick={() => {
+                setOpened((count) => count + 1);
+                setStatusOpen(true);
+              }}
+            >
               <SmileIcon /> {status ? 'Update status' : 'Set a status'}
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => show('profile')}>
-              <UserPenIcon /> Edit profile
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              render={
+                <Link to="/$workspace/settings/profile" params={{ workspace: workspaceSlug }} />
+              }
+            >
+              <SettingsIcon /> Settings
             </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Theme</DropdownMenuLabel>
-              <DropdownMenuRadioGroup value={theme ?? 'system'} onValueChange={setTheme}>
-                {themes.map(({ value, label, icon: Icon }) => (
-                  <DropdownMenuRadioItem key={value} value={value}>
-                    <Icon /> {label}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
             <DropdownMenuItem onClick={openShortcuts}>
               <KeyboardIcon /> Keyboard shortcuts
             </DropdownMenuItem>
-            <NotificationsItem />
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => void signOut()}>
               <LogOutIcon /> Sign out
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <ProfileDialog
-          key={`profile-${opened}`}
-          viewer={viewer}
-          open={dialog === 'profile'}
-          onOpenChange={close}
-        />
-        <StatusDialog
-          key={`status-${opened}`}
-          viewer={viewer}
-          open={dialog === 'status'}
-          onOpenChange={close}
-        />
+        <StatusDialog key={opened} viewer={viewer} open={statusOpen} onOpenChange={setStatusOpen} />
       </SidebarMenuItem>
     </SidebarMenu>
   );

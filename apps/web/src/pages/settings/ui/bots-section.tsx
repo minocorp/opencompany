@@ -39,7 +39,7 @@ export function BotsSection({ workspace }: { workspace: Workspace }) {
 
   return (
     <Section
-      title="Bots"
+      title="Workspace bots"
       description="Bots are members that act through API keys: integrations, scripts and AI agents."
       action={
         manager && (

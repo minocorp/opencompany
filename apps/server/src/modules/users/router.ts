@@ -19,7 +19,11 @@ const TimeZone = z.string().refine((name) => {
   }
 }, 'Use an IANA time zone such as Asia/Seoul');
 
-const Me = Actor.extend({ kind: MemberKind, ...Profile.shape });
+const Me = Actor.extend({
+  kind: MemberKind,
+  ...Profile.shape,
+  timeZoneAutomatic: z.boolean(),
+});
 
 const StatusInput = z
   .object({
@@ -43,6 +47,7 @@ async function findMe(db: Database, userId: string) {
       kind: memberKind,
       name: table.name,
       email: table.email,
+      timeZoneAutomatic: table.timeZoneAutomatic,
       ...profileColumns,
     })
     .from(table)
@@ -64,7 +69,7 @@ export const users = {
         path: '/users/me',
         summary: 'Change your name, status or time zone',
         description:
-          'Send `status: null` to clear it. `timeZone` is an IANA name such as Asia/Seoul.',
+          'Send `status: null` to clear it. `timeZone` is an IANA name such as Asia/Seoul. Set `timeZoneAutomatic: false` to keep the web app from replacing it with the device time zone.',
       }),
     )
     .input(
@@ -72,6 +77,7 @@ export const users = {
         name: z.string().trim().min(1).max(80).optional(),
         status: StatusInput.nullable().optional(),
         timeZone: TimeZone.optional(),
+        timeZoneAutomatic: z.boolean().optional(),
       }),
     )
     .output(Me)
@@ -90,6 +96,9 @@ export const users = {
           .set({
             ...(input.name && { name: input.name }),
             ...(input.timeZone && { timeZone: input.timeZone }),
+            ...(input.timeZoneAutomatic !== undefined && {
+              timeZoneAutomatic: input.timeZoneAutomatic,
+            }),
             ...status,
           })
           .where(eq(table.id, context.actor.id));

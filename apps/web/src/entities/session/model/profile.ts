@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { viewerQuery, type Viewer } from '@/entities/session';
+import { viewerQuery, type Viewer } from '../api/session.ts';
 import { errorMessage, orpc } from '@/shared/api';
 
 export function useProfile() {

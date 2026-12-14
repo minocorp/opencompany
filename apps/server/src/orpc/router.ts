@@ -1,4 +1,5 @@
 import type { RouterClient } from '@orpc/server';
+import { account } from '../modules/account/router.ts';
 import { apiKeys } from '../modules/api-keys/router.ts';
 import { bots } from '../modules/bots/router.ts';
 import { callLinks, calls } from '../modules/calls/router.ts';
@@ -29,6 +30,7 @@ import { workspaces } from '../modules/workspaces/router.ts';
 
 export const router = {
   users,
+  account,
   apiKeys,
   workspaces,
   members,

@@ -1,7 +1,9 @@
-export { SettingsLayout } from './ui/settings-layout.tsx';
 export {
   ApiKeySettings,
   BotSettings,
   GeneralSettings,
   MemberSettings,
+  PreferenceSettings,
+  ProfileSettings,
+  SecuritySettings,
 } from './ui/settings-pages.tsx';

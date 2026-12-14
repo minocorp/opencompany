@@ -46,7 +46,7 @@ export function GeneralSection({ workspace }: { workspace: Workspace }) {
   const logo = <WorkspaceLogo workspace={workspace} className="size-16 text-2xl" />;
 
   return (
-    <Section title="Workspace" description="How the workspace appears to everyone in it.">
+    <Section title="Identity" description="How the workspace appears to everyone in it.">
       <div className="grid gap-6 p-4">
         {manager ? (
           <PhotoField

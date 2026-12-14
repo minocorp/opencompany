@@ -22,7 +22,7 @@ import { currentStatus } from '@/entities/member';
 import type { Viewer } from '@/entities/session';
 import { EmojiPopover } from '@/shared/ui';
 import { clearAfterChoices, expiryOf, type ClearAfter } from '../lib/expiry.ts';
-import { useProfile } from '../model/profile.ts';
+import { useProfile } from '@/entities/session';
 
 const presets: { emoji: string; text: string; clearAfter: ClearAfter }[] = [
   { emoji: '📅', text: 'In a meeting', clearAfter: '1h' },

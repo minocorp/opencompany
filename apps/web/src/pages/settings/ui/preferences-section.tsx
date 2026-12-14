@@ -1,0 +1,86 @@
+import { useQuery } from '@tanstack/react-query';
+import { MonitorIcon, MoonIcon, SunIcon } from 'lucide-react';
+import { useTheme } from 'next-themes';
+import { useState } from 'react';
+import { Switch } from '@opencompany/ui/components/switch';
+import { cn } from '@opencompany/ui/lib/utils';
+import { callsAvailableQuery, devicePreference } from '@/entities/call';
+import { NotificationsSwitch, useNotificationsHint } from '@/features/push-notifications';
+import { modifierKey } from '@/shared/lib';
+import { Section, SettingRow } from './section.tsx';
+
+const themes = [
+  { value: 'light', label: 'Light', icon: SunIcon },
+  { value: 'dark', label: 'Dark', icon: MoonIcon },
+  { value: 'system', label: 'System', icon: MonitorIcon },
+];
+
+export function PreferencesSection() {
+  const { theme = 'system', setTheme } = useTheme();
+  const hint = useNotificationsHint();
+  const { data: calls } = useQuery(callsAvailableQuery());
+  const [devices, setDevices] = useState(devicePreference.get());
+  const setDevice = (device: 'microphone' | 'camera', on: boolean) => {
+    devicePreference.set({ [device]: on });
+    setDevices(devicePreference.get());
+  };
+
+  return (
+    <>
+      <Section title="Appearance" description="Saved on this device.">
+        <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-3 p-4">
+          {themes.map(({ value, label, icon: Icon }) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={theme === value}
+              onClick={() => setTheme(value)}
+              className={cn(
+                'flex cursor-pointer flex-col items-center gap-2 rounded-lg border p-4 text-sm transition-colors outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/60',
+                theme === value && 'border-primary bg-muted/60 font-medium',
+              )}
+            >
+              <Icon className="size-5" />
+              {label}
+            </button>
+          ))}
+        </div>
+      </Section>
+      <Section title="Notifications" description="Saved on this device.">
+        <SettingRow
+          label="Desktop notifications"
+          htmlFor="push-notifications"
+          description={
+            hint ??
+            'Mentions, direct messages and anything you follow, even when the tab is closed.'
+          }
+        >
+          <NotificationsSwitch id="push-notifications" />
+        </SettingRow>
+      </Section>
+      {calls?.available && (
+        <Section title="Calls" description="How you join a call on this device.">
+          <SettingRow
+            label="Join with microphone on"
+            htmlFor="call-microphone"
+            description={`Mute or unmute any time with ${modifierKey}⇧M.`}
+          >
+            <Switch
+              id="call-microphone"
+              checked={devices.microphone}
+              onCheckedChange={(on) => setDevice('microphone', on)}
+            />
+          </SettingRow>
+          <SettingRow label="Join with camera on" htmlFor="call-camera">
+            <Switch
+              id="call-camera"
+              checked={devices.camera}
+              onCheckedChange={(on) => setDevice('camera', on)}
+            />
+          </SettingRow>
+        </Section>
+      )}
+    </>
+  );
+}

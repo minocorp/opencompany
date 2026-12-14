@@ -5,13 +5,23 @@ import { generateToken, hashToken } from './token.ts';
 
 const lifetime = 30 * 24 * 60 * 60 * 1000;
 const renewWithin = 15 * 24 * 60 * 60 * 1000;
+const seenEvery = 60 * 60 * 1000;
 
 export const guestLifetime = 12 * 60 * 60 * 1000;
 
-export async function createSession(db: Database, userId: string, duration = lifetime) {
+export async function createSession(
+  db: Database,
+  userId: string,
+  { duration = lifetime, userAgent }: { duration?: number; userAgent?: string | undefined } = {},
+) {
   const token = generateToken();
   const expiresAt = new Date(Date.now() + duration);
-  await db.insert(sessions).values({ userId, tokenHash: hashToken(token), expiresAt });
+  await db.insert(sessions).values({
+    userId,
+    tokenHash: hashToken(token),
+    userAgent: userAgent?.slice(0, 500) ?? null,
+    expiresAt,
+  });
   return { token, expiresAt };
 }
 
@@ -23,11 +33,18 @@ export async function validateSession(db: Database, token: string) {
     .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, new Date())));
   if (!row) return null;
 
-  if (row.user.kind !== 'guest' && row.session.expiresAt.getTime() - Date.now() < renewWithin) {
-    const expiresAt = new Date(Date.now() + lifetime);
-    await db.update(sessions).set({ expiresAt }).where(eq(sessions.id, row.session.id));
-  }
-  return row.user;
+  const now = Date.now();
+  const renew = row.user.kind !== 'guest' && row.session.expiresAt.getTime() - now < renewWithin;
+  const stale = now - row.session.lastSeenAt.getTime() > seenEvery;
+  if (renew || stale)
+    await db
+      .update(sessions)
+      .set({
+        lastSeenAt: new Date(now),
+        ...(renew && { expiresAt: new Date(now + lifetime) }),
+      })
+      .where(eq(sessions.id, row.session.id));
+  return { user: row.user, sessionId: row.session.id };
 }
 
 export async function deleteSession(db: Database, token: string) {
