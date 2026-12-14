@@ -2,6 +2,7 @@ import type { RouterClient } from '@orpc/server';
 import { apiKeys } from '../modules/api-keys/router.ts';
 import { bots } from '../modules/bots/router.ts';
 import { channels } from '../modules/channels/router.ts';
+import { documents } from '../modules/documents/router.ts';
 import { events } from '../modules/events/router.ts';
 import { files } from '../modules/files/router.ts';
 import { invitations } from '../modules/invitations/router.ts';
@@ -33,6 +34,7 @@ export const router = {
   teams,
   issues,
   labels,
+  documents,
   notifications,
   events,
 };

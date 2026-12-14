@@ -49,6 +49,15 @@ const workspaceEvents = [
   }),
   z.object({ type: z.literal('label.created'), data: z.object({ labelId: z.uuid() }) }),
   z.object({ type: z.literal('label.deleted'), data: z.object({ labelId: z.uuid() }) }),
+  z.object({ type: z.literal('document.created'), data: z.object({ documentId: z.uuid() }) }),
+  z.object({
+    type: z.literal('document.updated'),
+    data: z.object({ documentId: z.uuid(), fields: z.array(z.string()) }),
+  }),
+  z.object({
+    type: z.literal('document.deleted'),
+    data: z.object({ documentIds: z.array(z.uuid()) }),
+  }),
   z.object({
     type: z.literal('issue.created'),
     data: z.object({ issueId: z.uuid(), identifier: z.string() }),

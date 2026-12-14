@@ -21,6 +21,7 @@ export function createJanitor(db: Database, storage: Storage, logger: Logger) {
           or(
             and(
               isNull(files.messageId),
+              isNull(files.documentId),
               lt(files.createdAt, new Date(now.getTime() - unattachedLifetime)),
             ),
             isNotNull(messages.deletedAt),

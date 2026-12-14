@@ -10,6 +10,7 @@ import { migrate, type Channel } from '@opencompany/db';
 import { drizzle } from 'drizzle-orm/pglite';
 import { pino } from 'pino';
 import { createApp } from '../app.ts';
+import { createCollaboration } from '../collaboration/collaboration.ts';
 import { createBroker } from '../events/broker.ts';
 import { createEventLog } from '../events/log.ts';
 import { createLifecycle } from '../lifecycle.ts';
@@ -58,12 +59,16 @@ export async function createHarness() {
     const live = createLive(db, channel, logger);
     await live.start();
 
+    const collaboration = createCollaboration(db, channel, logger);
+    await collaboration.start();
     const lifecycle = createLifecycle();
+    lifecycle.onShutdown(() => collaboration.stop());
     lifecycle.onShutdown(() => broker.stop());
     lifecycle.onShutdown(() => live.stop());
 
     const services = {
       db,
+      collaboration,
       events: createEventLog(db, broker),
       logger,
       live,
@@ -72,7 +77,7 @@ export async function createHarness() {
       push: createPush(db, logger, { subject: 'mailto:push@localhost', send }),
       maxUploadBytes: 1024 * 1024,
     };
-    const app = createApp(services, lifecycle, origin, webRoot);
+    const { app } = createApp(services, lifecycle, origin, webRoot);
 
     const fetch = async (input: string | URL | Request, init?: RequestInit) =>
       app.fetch(
@@ -104,7 +109,7 @@ export async function createHarness() {
       return mcp;
     }
 
-    return { lifecycle, live, fetch, client, signUp, connectMcp };
+    return { lifecycle, live, collaboration, fetch, client, signUp, connectMcp };
   }
 
   const janitor = createJanitor(db, storage, pino({ level: 'silent' }));

@@ -12,6 +12,7 @@ const reservedSlugs = new Set([
   'assets',
   'auth',
   'avatars',
+  'collaboration',
   'files',
   'health',
   'invite',

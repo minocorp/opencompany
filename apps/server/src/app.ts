@@ -1,5 +1,7 @@
+import { createNodeWebSocket } from '@hono/node-ws';
 import { Hono } from 'hono';
 import { auth } from './http/auth.ts';
+import { collaboration } from './http/collaboration.ts';
 import { avatars } from './http/avatars.ts';
 import { files } from './http/files.ts';
 import { health } from './http/health.ts';
@@ -16,7 +18,9 @@ export function createApp(
   origin: string,
   webRoot?: string,
 ) {
-  const app = new Hono()
+  const root = new Hono();
+  const sockets = createNodeWebSocket({ app: root });
+  const app = collaboration(root, sockets.upgradeWebSocket, services, origin)
     .use(sameOrigin(origin))
     .route('/health', health(services, lifecycle))
     .route('/auth', auth(services))
@@ -25,5 +29,9 @@ export function createApp(
     .use('/rpc/*', rpc(services))
     .use('/api/*', openApi(services))
     .all('/mcp', mcp(services));
-  return webRoot ? app.route('/', web(webRoot)) : app;
+  return {
+    app: webRoot ? app.route('/', web(webRoot)) : app,
+    injectWebSocket: (server: Parameters<typeof sockets.injectWebSocket>[0]) =>
+      sockets.injectWebSocket(server),
+  };
 }
