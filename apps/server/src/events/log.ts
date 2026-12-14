@@ -1,6 +1,7 @@
 import { and, asc, eq, exists, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import { channelMembers, channels, eventSequences, events, messages } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
+import { openKinds } from '../modules/channels/access.ts';
 import { messageColumns, type Message } from '../modules/messages/model.ts';
 import type { Signals } from '../live/live.ts';
 import type { Broker } from './broker.ts';
@@ -31,7 +32,7 @@ export function createEventLog(db: Database, broker: Broker) {
         db
           .select({ id: channels.id })
           .from(channels)
-          .where(and(eq(channels.id, events.channelId), eq(channels.kind, 'public'))),
+          .where(and(eq(channels.id, events.channelId), inArray(channels.kind, openKinds))),
       ),
       exists(
         db

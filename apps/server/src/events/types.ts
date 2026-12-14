@@ -43,6 +43,24 @@ const workspaceEvents = [
     data: z.object({ channelId: z.uuid(), messageId: z.uuid() }),
   }),
   z.object({ type: z.literal('mention.read'), data: z.object({ messageIds: z.array(z.uuid()) }) }),
+  z.object({
+    type: z.literal('team.created'),
+    data: z.object({ teamId: z.uuid(), name: z.string(), key: z.string() }),
+  }),
+  z.object({ type: z.literal('label.created'), data: z.object({ labelId: z.uuid() }) }),
+  z.object({ type: z.literal('label.deleted'), data: z.object({ labelId: z.uuid() }) }),
+  z.object({
+    type: z.literal('issue.created'),
+    data: z.object({ issueId: z.uuid(), identifier: z.string() }),
+  }),
+  z.object({
+    type: z.literal('issue.updated'),
+    data: z.object({ issueId: z.uuid(), identifier: z.string(), fields: z.array(z.string()) }),
+  }),
+  z.object({
+    type: z.literal('issue.deleted'),
+    data: z.object({ issueId: z.uuid(), identifier: z.string() }),
+  }),
 ] as const;
 
 export const EventPayload = z.discriminatedUnion('type', [

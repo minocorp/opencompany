@@ -5,6 +5,7 @@ import { channelMembers, channels, mentions as table, messages } from '@opencomp
 import { authenticated } from '../../orpc/base.ts';
 import { Message, messageColumns } from '../messages/model.ts';
 import { requireMember } from '../workspaces/access.ts';
+import { openKinds } from '../channels/access.ts';
 
 const Mention = z.object({ message: Message, readAt: z.date().nullable() });
 
@@ -44,7 +45,7 @@ export const mentions = {
           and(
             eq(table.userId, context.actor.id),
             eq(channels.workspaceId, input.workspaceId),
-            or(eq(channels.kind, 'public'), isNotNull(channelMembers.userId)),
+            or(inArray(channels.kind, openKinds), isNotNull(channelMembers.userId)),
             input.status === 'unread' ? isNull(table.readAt) : undefined,
             input.before ? lt(table.messageId, input.before) : undefined,
           ),

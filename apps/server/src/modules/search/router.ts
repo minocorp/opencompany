@@ -1,10 +1,11 @@
-import { and, desc, eq, exists, ilike, isNull, lt, or } from 'drizzle-orm';
+import { and, desc, eq, exists, ilike, inArray, isNull, lt, or } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { z } from 'zod';
 import { channelMembers, channels, messages } from '@opencompany/db/schema';
 import { authenticated } from '../../orpc/base.ts';
 import { Message, messageColumns } from '../messages/model.ts';
 import { requireMember } from '../workspaces/access.ts';
+import { openKinds } from '../channels/access.ts';
 
 const Query = z.string().trim().min(1).max(200);
 const Limit = z.coerce.number().int().min(1).max(100).default(20);
@@ -41,7 +42,7 @@ export const search = {
             eq(channels.workspaceId, input.workspaceId),
             input.channelId ? eq(channels.id, input.channelId) : undefined,
             or(
-              eq(channels.kind, 'public'),
+              inArray(channels.kind, openKinds),
               exists(
                 context.db
                   .select({ userId: channelMembers.userId })

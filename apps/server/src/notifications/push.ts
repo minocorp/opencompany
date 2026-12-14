@@ -5,6 +5,7 @@ import { pushSubscriptions, settings } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import type { Logger } from '../lib/logger.ts';
 import { recipientsOf, type Delivery } from './recipients.ts';
+import { assignmentOf } from './assignment.ts';
 
 export type Push = ReturnType<typeof createPush>;
 
@@ -82,6 +83,15 @@ export function createPush(
       await db
         .delete(pushSubscriptions)
         .where(and(eq(pushSubscriptions.userId, userId), eq(pushSubscriptions.endpoint, endpoint)));
+    },
+
+    async notifyAssignment(issueId: string, actorId: string) {
+      try {
+        const delivery = await assignmentOf(db, issueId, actorId);
+        if (delivery) await deliver(delivery);
+      } catch (error) {
+        logger.error({ err: error, issueId }, 'push notification failed');
+      }
     },
 
     async notifyMessage(messageId: string) {

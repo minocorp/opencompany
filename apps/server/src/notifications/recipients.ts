@@ -3,6 +3,7 @@ import {
   channelMembers,
   channels,
   files,
+  issues,
   members,
   mentions,
   messages,
@@ -11,6 +12,7 @@ import {
 } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import { parseMentions } from '../modules/messages/mentions.ts';
+import { isOpen } from '../modules/channels/access.ts';
 
 type Notification = { title: string; body: string; url: string; tag: string };
 
@@ -24,9 +26,11 @@ export async function recipientsOf(db: Database, messageId: string): Promise<Del
   const message = await findSent(db, messageId);
   if (!message?.authorId || message.deletedAt) return null;
 
+  const issue = message.kind === 'issue' ? await issueOf(db, message.channelId) : undefined;
   const followers = new Set([
     ...(message.kind === 'direct' ? await channelAudience(db, message.channelId) : []),
     ...(message.threadId ? await threadParticipants(db, message.threadId) : []),
+    ...(issue ? await issueFollowers(db, issue) : []),
   ]);
   for (const userId of await mutedIn(db, message.channelId)) followers.delete(userId);
   const candidates = new Set([...(await mentioned(db, message.id)), ...followers]);
@@ -34,7 +38,33 @@ export async function recipientsOf(db: Database, messageId: string): Promise<Del
   const userIds = await visibleTo(db, message, [...candidates]);
   if (userIds.length === 0) return null;
 
-  return { userIds, notification: await describe(db, message) };
+  return { userIds, notification: await describe(db, message, issue) };
+}
+
+async function issueOf(db: Database, channelId: string) {
+  const [issue] = await db
+    .select({
+      title: issues.title,
+      channelId: issues.channelId,
+      assigneeId: issues.assigneeId,
+      creatorId: issues.creatorId,
+    })
+    .from(issues)
+    .where(eq(issues.channelId, channelId));
+  return issue;
+}
+
+async function issueFollowers(
+  db: Database,
+  issue: NonNullable<Awaited<ReturnType<typeof issueOf>>>,
+) {
+  const commenters = await db
+    .selectDistinct({ authorId: messages.authorId })
+    .from(messages)
+    .where(and(eq(messages.channelId, issue.channelId), isNull(messages.deletedAt)));
+  return [issue.assigneeId, issue.creatorId, ...commenters.map(({ authorId }) => authorId)].filter(
+    (userId): userId is string => userId !== null,
+  );
 }
 
 async function findSent(db: Database, messageId: string) {
@@ -99,28 +129,38 @@ async function threadParticipants(db: Database, threadId: string) {
 
 async function visibleTo(db: Database, message: NonNullable<Sent>, candidates: string[]) {
   if (candidates.length === 0) return [];
-  const rows =
-    message.kind === 'public'
-      ? await db
-          .select({ userId: members.userId })
-          .from(members)
-          .where(
-            and(eq(members.workspaceId, message.workspaceId), inArray(members.userId, candidates)),
-          )
-      : await db
-          .select({ userId: channelMembers.userId })
-          .from(channelMembers)
-          .where(
-            and(
-              eq(channelMembers.channelId, message.channelId),
-              inArray(channelMembers.userId, candidates),
-            ),
-          );
+  const rows = isOpen(message.kind)
+    ? await db
+        .select({ userId: members.userId })
+        .from(members)
+        .where(
+          and(eq(members.workspaceId, message.workspaceId), inArray(members.userId, candidates)),
+        )
+    : await db
+        .select({ userId: channelMembers.userId })
+        .from(channelMembers)
+        .where(
+          and(
+            eq(channelMembers.channelId, message.channelId),
+            inArray(channelMembers.userId, candidates),
+          ),
+        );
   return rows.map(({ userId }) => userId);
 }
 
-async function describe(db: Database, message: NonNullable<Sent>): Promise<Notification> {
+async function describe(
+  db: Database,
+  message: NonNullable<Sent>,
+  issue?: { title: string },
+): Promise<Notification> {
   const author = message.authorName ?? 'Someone';
+  if (issue)
+    return {
+      title: `${message.channelName} ${issue.title}`,
+      body: `${author}: ${await preview(db, message)}`,
+      url: `/${message.slug}/issue/${message.channelName}`,
+      tag: message.channelName!,
+    };
   const place = message.kind === 'direct' ? author : `#${message.channelName}`;
   const text = await preview(db, message);
   return {

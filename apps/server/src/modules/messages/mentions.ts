@@ -1,11 +1,12 @@
 import { and, eq, inArray, ne, notInArray } from 'drizzle-orm';
 import { channelMembers, members, mentions } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
+import { isOpen } from '../channels/access.ts';
 
 const pattern = /<@([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})>/gi;
 const limit = 50;
 
-type Channel = { id: string; workspaceId: string; kind: 'public' | 'private' | 'direct' };
+type Channel = { id: string; workspaceId: string; kind: 'public' | 'private' | 'direct' | 'issue' };
 
 export function parseMentions(body: string) {
   const ids = new Set<string>();
@@ -18,28 +19,27 @@ export function parseMentions(body: string) {
 
 async function audience(tx: Database, channel: Channel, authorId: string, candidates: string[]) {
   if (candidates.length === 0) return [];
-  const rows =
-    channel.kind === 'public'
-      ? await tx
-          .select({ userId: members.userId })
-          .from(members)
-          .where(
-            and(
-              eq(members.workspaceId, channel.workspaceId),
-              inArray(members.userId, candidates),
-              ne(members.userId, authorId),
-            ),
-          )
-      : await tx
-          .select({ userId: channelMembers.userId })
-          .from(channelMembers)
-          .where(
-            and(
-              eq(channelMembers.channelId, channel.id),
-              inArray(channelMembers.userId, candidates),
-              ne(channelMembers.userId, authorId),
-            ),
-          );
+  const rows = isOpen(channel.kind)
+    ? await tx
+        .select({ userId: members.userId })
+        .from(members)
+        .where(
+          and(
+            eq(members.workspaceId, channel.workspaceId),
+            inArray(members.userId, candidates),
+            ne(members.userId, authorId),
+          ),
+        )
+    : await tx
+        .select({ userId: channelMembers.userId })
+        .from(channelMembers)
+        .where(
+          and(
+            eq(channelMembers.channelId, channel.id),
+            inArray(channelMembers.userId, candidates),
+            ne(channelMembers.userId, authorId),
+          ),
+        );
   return rows.map(({ userId }) => userId);
 }
 
