@@ -53,6 +53,8 @@ Search uses the `pg_trgm` extension, which ships with PostgreSQL; migrations ena
 Browser push notifications need HTTPS (or `localhost`); the server creates its push keys on first use.
 Presence and typing travel over PostgreSQL `LISTEN/NOTIFY`, so several server instances share them without extra services.
 Every hour the server deletes attachments that were never sent within a day, and those of deleted messages.
+Issues belong to teams and are numbered per team, such as `ENG-12`; people and bots can both be assigned.
+Comments on an issue are messages in a hidden channel, so mentions, attachments, reactions and push work as in chat.
 
 ```sh
 vp check         # format + lint + type check
