@@ -40,6 +40,7 @@ import { BrowseChannelsDialog } from './browse-channels-dialog.tsx';
 import { ChannelItem } from './channel-item.tsx';
 import { CreateTeamDialog } from './create-team-dialog.tsx';
 import { NewDirectDialog } from './new-direct-dialog.tsx';
+import { PageTree } from './page-tree.tsx';
 import { UserMenu } from './user-menu.tsx';
 import { WorkspaceSwitcher } from './workspace-switcher.tsx';
 
@@ -48,7 +49,7 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
   const matchRoute = useMatchRoute();
   const { setOpenMobile } = useSidebar();
   const closeMobile = () => setOpenMobile(false);
-  const { channelId, teamKey } = useParams({ strict: false });
+  const { channelId, teamKey, documentId } = useParams({ strict: false });
   const { data: teams = [] } = useQuery(teamsQuery(workspace.id));
   const { data: channels = [] } = useQuery(channelsQuery(workspace.id));
   const { data: unreadMentions = [] } = useQuery(mentionsQuery(workspace.id, 'unread'));
@@ -188,6 +189,12 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        <PageTree
+          workspace={workspace}
+          viewer={viewer}
+          activeId={documentId}
+          onNavigate={closeMobile}
+        />
         <SidebarGroup>
           <SidebarGroupLabel>Channels</SidebarGroupLabel>
           <SidebarGroupAction title="Create channel" onClick={() => setDialog('create')}>

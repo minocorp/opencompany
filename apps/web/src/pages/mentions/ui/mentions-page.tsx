@@ -11,6 +11,7 @@ import {
   EmptyTitle,
 } from '@opencompany/ui/components/empty';
 import { ChannelPlace } from '@/entities/channel';
+import { useDocumentPlace } from '@/entities/document';
 import { useMembers } from '@/entities/member';
 import { mentionsQuery, type Mention } from '@/entities/mention';
 import type { Viewer } from '@/entities/session';
@@ -24,6 +25,7 @@ export function MentionsPage({ workspace, viewer }: { workspace: Workspace; view
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const members = useMembers(workspace.id);
+  const documentPlace = useDocumentPlace(workspace.id);
   const { data: mentions = [], isPending } = useQuery(mentionsQuery(workspace.id, status));
   const markRead = useMutation(
     orpc.mentions.markRead.mutationOptions({
@@ -94,6 +96,7 @@ export function MentionsPage({ workspace, viewer }: { workspace: Workspace; view
                     workspaceId={workspace.id}
                     viewerId={viewer.id}
                     nameOf={nameOf}
+                    attachedPlace={documentPlace}
                   />
                   {mention.message.threadId && ' · thread'}
                 </>
