@@ -23,9 +23,33 @@ Open `http://localhost:5173`. Vite serves the web app with hot reload and forwar
 | `/api`    | REST, docs at `/api`             |
 | `/mcp`    | agents                           |
 | `/auth`   | sign-up, sign-in, sign-out       |
+| `/files`  | attachments, checked per viewer  |
 | `/health` | liveness, `/health/ready` for DB |
 
 In the Docker image the server also serves the built web app, so everything runs on one port.
+
+## Configuration
+
+The server reads these environment variables:
+
+| Variable              | Default                 | Meaning                                                          |
+| --------------------- | ----------------------- | ---------------------------------------------------------------- |
+| `DATABASE_URL`        | required                | PostgreSQL 18+ connection string                                 |
+| `PUBLIC_URL`          | `http://localhost:3000` | the address people open; requests from other origins are refused |
+| `PORT`                | `3000`                  | port to listen on                                                |
+| `STORAGE_DIR`         | `data/files`            | where attachments are kept on disk (`/app/data/files` in Docker) |
+| `S3_BUCKET`           | unset                   | keep attachments in this S3 bucket instead of on disk            |
+| `S3_ENDPOINT`         | AWS                     | S3-compatible endpoint such as Cloudflare R2 or MinIO            |
+| `S3_FORCE_PATH_STYLE` | `false`                 | `true` for endpoints that need path-style URLs, such as MinIO    |
+| `MAX_UPLOAD_MB`       | `50`                    | largest attachment, in megabytes                                 |
+| `WEB_ROOT`            | unset                   | serve the built web app from this folder (set in Docker)         |
+| `LOG_LEVEL`           | `info`                  | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`   |
+
+S3 credentials and region come from the standard AWS variables (`AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) or an attached IAM role.
+With more than one server instance, use S3 so every instance sees the same files.
+
+Search uses the `pg_trgm` extension, which ships with PostgreSQL; migrations enable it.
+Browser push notifications need HTTPS (or `localhost`); the server creates its push keys on first use.
 
 ```sh
 vp check         # format + lint + type check
