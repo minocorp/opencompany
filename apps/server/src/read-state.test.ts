@@ -187,6 +187,22 @@ describe('read state', () => {
       ).rejects.toMatchObject({ code: 'FORBIDDEN' });
     });
 
+    it('reads everything when no message is given', async () => {
+      const channelId = await room('read-all');
+      await bob.rpc.channels.markRead({ channelId });
+      const first = await alice.rpc.messages.send({ channelId, body: `<@${bob.id}> one` });
+      const last = await alice.rpc.messages.send({ channelId, body: 'two' });
+      await alice.rpc.messages.send({ channelId, threadId: first.id, body: 'in a thread' });
+      expect(await state(bob, channelId)).toMatchObject({ unreadCount: 2, mentionCount: 1 });
+
+      await bob.rpc.channels.markRead({ channelId });
+      expect(await state(bob, channelId)).toEqual({
+        lastReadMessageId: last.id,
+        unreadCount: 0,
+        mentionCount: 0,
+      });
+    });
+
     it('refuses a message from another channel', async () => {
       const [here, there] = [await room('here'), await room('there')];
       const elsewhere = await alice.rpc.messages.send({ channelId: there, body: 'hi' });

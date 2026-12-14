@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
@@ -184,18 +184,29 @@ export const channels = {
       openapi({
         method: 'POST',
         path: '/channels/{channelId}/read',
-        summary: 'Mark a channel as read up to a message',
+        summary: 'Mark a channel as read',
+        description: 'Reads up to the given message, or everything when no message is given.',
       }),
     )
-    .input(ChannelId.extend({ messageId: z.uuid() }))
+    .input(ChannelId.extend({ messageId: z.uuid().optional() }))
     .handler(async ({ input, context }) => {
       const channel = await requireChannel(context.db, input.channelId, context.actor.id);
       if (!channel.joined) throw new ORPCError('FORBIDDEN', { message: 'Join the channel first' });
       const [message] = await context.db
         .select({ id: messages.id })
         .from(messages)
-        .where(and(eq(messages.id, input.messageId), eq(messages.channelId, channel.id)));
-      if (!message) throw new ORPCError('NOT_FOUND', { message: 'Message not found' });
+        .where(
+          and(
+            eq(messages.channelId, channel.id),
+            input.messageId ? eq(messages.id, input.messageId) : isNull(messages.threadId),
+          ),
+        )
+        .orderBy(desc(messages.id))
+        .limit(1);
+      if (!message) {
+        if (input.messageId) throw new ORPCError('NOT_FOUND', { message: 'Message not found' });
+        return;
+      }
 
       await context.events.write(context.actor.id, async (tx, emit) => {
         if (!(await advanceRead(tx, channel.id, context.actor.id, message.id))) return;
