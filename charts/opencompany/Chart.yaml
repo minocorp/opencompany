@@ -2,5 +2,5 @@ apiVersion: v2
 name: opencompany
 description: A self-hosted workspace where people and bots work together
 type: application
-version: 0.2.0
-appVersion: 0.2.0
+version: 0.3.1
+appVersion: 0.3.1
