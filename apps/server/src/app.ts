@@ -1,6 +1,7 @@
 import { createNodeWebSocket } from '@hono/node-ws';
 import { Hono } from 'hono';
 import { auth } from './http/auth.ts';
+import { googleAuth } from './http/google-auth.ts';
 import { collaboration } from './http/collaboration.ts';
 import { avatars } from './http/avatars.ts';
 import { files } from './http/files.ts';
@@ -35,6 +36,7 @@ export function createApp(
     .route('/hooks', hooks(services))
     .use(sameOrigin(origin))
     .route('/health', health(services, lifecycle))
+    .route('/auth/google', googleAuth(services))
     .route('/auth', auth(services))
     .route('/files', files(services))
     .route('/avatars', avatars(services))

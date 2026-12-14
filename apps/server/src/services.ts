@@ -1,4 +1,5 @@
 import type { Database } from '@opencompany/db';
+import type { IdentityProvider } from './auth/google.ts';
 import type { Collaboration } from './collaboration/collaboration.ts';
 import type { EventLog } from './events/log.ts';
 import type { Logger } from './lib/logger.ts';
@@ -28,4 +29,5 @@ export type Services = {
   maxUploadBytes: number;
   mailer: Mailer | null;
   signUpMode: 'open' | 'invite';
+  google: IdentityProvider | null;
 };

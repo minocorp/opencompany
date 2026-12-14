@@ -37,27 +37,32 @@ In the Docker image the server also serves the built web app, so everything runs
 
 The server reads these environment variables:
 
-| Variable              | Default                 | Meaning                                                          |
-| --------------------- | ----------------------- | ---------------------------------------------------------------- |
-| `DATABASE_URL`        | required                | PostgreSQL 18+ connection string                                 |
-| `PUBLIC_URL`          | `http://localhost:3000` | the address people open; requests from other origins are refused |
-| `PORT`                | `3000`                  | port to listen on                                                |
-| `STORAGE_DIR`         | `data/files`            | where attachments are kept on disk (`/app/data/files` in Docker) |
-| `S3_BUCKET`           | unset                   | keep attachments in this S3 bucket instead of on disk            |
-| `S3_ENDPOINT`         | AWS                     | S3-compatible endpoint such as Cloudflare R2 or MinIO            |
-| `S3_FORCE_PATH_STYLE` | `false`                 | `true` for endpoints that need path-style URLs, such as MinIO    |
-| `MAX_UPLOAD_MB`       | `50`                    | largest attachment, in megabytes                                 |
-| `WEB_ROOT`            | unset                   | serve the built web app from this folder (set in Docker)         |
-| `LOG_LEVEL`           | `info`                  | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`   |
-| `LIVEKIT_URL`         | unset                   | LiveKit server the server talks to; calls are hidden when unset  |
-| `LIVEKIT_API_KEY`     | unset                   | LiveKit API key                                                  |
-| `LIVEKIT_API_SECRET`  | unset                   | LiveKit API secret, 32 characters or more                        |
-| `SMTP_URL`            | unset                   | mail server such as `smtps://user:password@smtp.example.com:465` |
-| `MAIL_FROM`           | `no-reply@<host>`       | sender of the mail the server sends                              |
-| `SIGN_UP`             | `open`                  | `invite` lets only the first person and invited people sign up   |
+| Variable               | Default                 | Meaning                                                          |
+| ---------------------- | ----------------------- | ---------------------------------------------------------------- |
+| `DATABASE_URL`         | required                | PostgreSQL 18+ connection string                                 |
+| `PUBLIC_URL`           | `http://localhost:3000` | the address people open; requests from other origins are refused |
+| `PORT`                 | `3000`                  | port to listen on                                                |
+| `STORAGE_DIR`          | `data/files`            | where attachments are kept on disk (`/app/data/files` in Docker) |
+| `S3_BUCKET`            | unset                   | keep attachments in this S3 bucket instead of on disk            |
+| `S3_ENDPOINT`          | AWS                     | S3-compatible endpoint such as Cloudflare R2 or MinIO            |
+| `S3_FORCE_PATH_STYLE`  | `false`                 | `true` for endpoints that need path-style URLs, such as MinIO    |
+| `MAX_UPLOAD_MB`        | `50`                    | largest attachment, in megabytes                                 |
+| `WEB_ROOT`             | unset                   | serve the built web app from this folder (set in Docker)         |
+| `LOG_LEVEL`            | `info`                  | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`   |
+| `LIVEKIT_URL`          | unset                   | LiveKit server the server talks to; calls are hidden when unset  |
+| `LIVEKIT_API_KEY`      | unset                   | LiveKit API key                                                  |
+| `LIVEKIT_API_SECRET`   | unset                   | LiveKit API secret, 32 characters or more                        |
+| `SMTP_URL`             | unset                   | mail server such as `smtps://user:password@smtp.example.com:465` |
+| `MAIL_FROM`            | `no-reply@<host>`       | sender of the mail the server sends                              |
+| `SIGN_UP`              | `open`                  | `invite` lets only the first person and invited people sign up   |
+| `GOOGLE_CLIENT_ID`     | unset                   | Google OAuth client ID; shows "Continue with Google" when set    |
+| `GOOGLE_CLIENT_SECRET` | unset                   | its client secret                                                |
 
 S3 credentials and region come from the standard AWS variables (`AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) or an attached IAM role.
 With more than one server instance, use S3 so every instance sees the same files.
+
+For Google sign-in, create an OAuth client of type "Web application" in Google Cloud with the redirect URI `<PUBLIC_URL>/auth/google/callback`.
+A Google account signs in to the account with the same email only once that email is proven, by a password reset or by connecting Google in Settings → Security, so nobody can claim an email by signing up with it first.
 
 Search uses the `pg_trgm` extension, which ships with PostgreSQL; migrations enable it.
 Browser push notifications need HTTPS (or `localhost`); the server creates its push keys on first use.
@@ -98,7 +103,7 @@ helm install opencompany charts/opencompany \
   --set livekit.enabled=true
 ```
 
-Everything else in the secret becomes the server's environment, such as `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` for `storage.s3`, and `BACKUP_ACCESS_KEY_ID` and `BACKUP_SECRET_ACCESS_KEY` for `postgres.backup`.
+Everything else in the secret becomes the server's environment, such as `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` for `storage.s3`, `BACKUP_ACCESS_KEY_ID` and `BACKUP_SECRET_ACCESS_KEY` for `postgres.backup`, and `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for Google sign-in.
 Calls need the node to accept LiveKit's media ports from the internet: UDP `30782` and TCP `30781` by default.
 Set `postgres.synchronousCommit` to `off` on slow disks: a crash then loses at most the last second of writes, never consistency.
 
