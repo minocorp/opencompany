@@ -1,3 +1,4 @@
+import { memberKind } from '../../auth/actor.ts';
 import {
   and,
   asc,
@@ -48,7 +49,7 @@ import { markNotificationsRead } from '../inbox/router.ts';
 const Channel = z.object({
   id: z.uuid(),
   workspaceId: z.uuid(),
-  kind: z.enum(['public', 'private', 'direct', 'issue', 'document']),
+  kind: z.enum(['public', 'private', 'direct', 'issue', 'document', 'call']),
   name: z.string().nullable(),
   topic: z.string(),
   categoryId: z.uuid().nullable(),
@@ -375,7 +376,7 @@ export const channels = {
       return context.db
         .select({
           userId: users.id,
-          kind: users.kind,
+          kind: memberKind,
           name: users.name,
           joinedAt: channelMembers.joinedAt,
         })

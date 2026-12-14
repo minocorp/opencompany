@@ -1,3 +1,4 @@
+import { memberKind } from '../../auth/actor.ts';
 import { and, asc, eq, inArray, or } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
@@ -46,7 +47,7 @@ export const members = {
       const rows = await context.db
         .select({
           userId: users.id,
-          kind: users.kind,
+          kind: memberKind,
           name: users.name,
           email: users.email,
           role: table.role,
@@ -151,7 +152,7 @@ async function lock(tx: Database, workspaceId: string, actorId: string, userId: 
     .where(eq(workspaces.id, workspaceId))
     .for('no key update');
   const rows: Membership[] = await tx
-    .select({ userId: table.userId, role: table.role, kind: users.kind })
+    .select({ userId: table.userId, role: table.role, kind: memberKind })
     .from(table)
     .innerJoin(users, eq(users.id, table.userId))
     .where(

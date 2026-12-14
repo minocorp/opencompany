@@ -42,6 +42,7 @@ import {
   storeMessage,
   type Message,
 } from '@/entities/message';
+import { CallCard } from '@/features/call';
 import { useMessageRenderers } from '@/features/rich-text';
 import { errorMessage, orpc } from '@/shared/api';
 import { useShiftHeld } from '@/shared/lib';
@@ -59,6 +60,7 @@ export type RowContext = {
   workspaceSlug: string;
   viewerId: string;
   members: Map<string, Member>;
+  direct: boolean;
   canModerate: boolean;
   canPost: boolean;
   editingId: string | null;
@@ -343,7 +345,17 @@ export function MessageRow({
               />
             ) : (
               <>
-                {message.body && <MessageBody body={message.body} {...renderers} />}
+                {message.call ? (
+                  <CallCard
+                    call={message.call}
+                    starterId={message.authorId}
+                    viewerId={context.viewerId}
+                    members={context.members}
+                    direct={context.direct}
+                  />
+                ) : (
+                  message.body && <MessageBody body={message.body} {...renderers} />
+                )}
                 <MessageAttachments attachments={message.attachments} />
               </>
             )

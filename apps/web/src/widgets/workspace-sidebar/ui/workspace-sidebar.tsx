@@ -1,6 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useMatchRoute, useNavigate, useParams } from '@tanstack/react-router';
-import { CircleUserRoundIcon, InboxIcon, PlusIcon, SearchIcon, SquarePenIcon } from 'lucide-react';
+import {
+  CircleUserRoundIcon,
+  HeadphonesIcon,
+  HexagonIcon,
+  InboxIcon,
+  PlusIcon,
+  SearchIcon,
+  SquarePenIcon,
+} from 'lucide-react';
 import { useState, type ComponentProps } from 'react';
 import {
   Sidebar,
@@ -14,6 +22,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@opencompany/ui/components/sidebar';
+import { activeCallsQuery, callsAvailableQuery } from '@/entities/call';
 import { channelLabel, channelsQuery, type Channel } from '@/entities/channel';
 import { teamsQuery } from '@/entities/issue';
 import { useMembers, useOnline } from '@/entities/member';
@@ -21,6 +30,7 @@ import { favoritesQuery } from '@/entities/favorite';
 import { inboxUnreadQuery } from '@/entities/inbox';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
+import { CallBar } from '@/features/call';
 import { CreateChannelDialog } from '@/features/create-channel';
 import { openCreateIssue } from '@/features/create-issue';
 import { useTitleBadge } from '@/shared/lib';
@@ -50,6 +60,12 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
   const { data: teams = [] } = useQuery(teamsQuery(workspace.id));
   const { data: channels = [] } = useQuery(channelsQuery(workspace.id));
   const { data: favorites = [] } = useQuery(favoritesQuery(workspace.id));
+  const { data: callsAvailable } = useQuery(callsAvailableQuery());
+  const { data: activeCalls = [] } = useQuery({
+    ...activeCallsQuery(workspace.id),
+    enabled: callsAvailable?.available === true,
+  });
+  const liveCalls = activeCalls.length;
   const { data: { count: unread } = { count: 0 } } = useQuery(inboxUnreadQuery(workspace.id));
   const members = useMembers(workspace.id);
   const online = useOnline(workspace.id);
@@ -165,6 +181,35 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
                 <CircleUserRoundIcon /> My issues
               </SidebarMenuButton>
             </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                isActive={Boolean(
+                  matchRoute({ to: '/$workspace/projects', params }) ||
+                  matchRoute({ to: '/$workspace/project/$projectId', params, fuzzy: true }),
+                )}
+                render={<Link to="/$workspace/projects" params={params} />}
+                onClick={closeMobile}
+              >
+                <HexagonIcon /> Projects
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            {callsAvailable?.available && (
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  isActive={Boolean(matchRoute({ to: '/$workspace/calls', params }))}
+                  render={<Link to="/$workspace/calls" params={params} />}
+                  onClick={closeMobile}
+                >
+                  <HeadphonesIcon /> Calls
+                  {liveCalls > 0 && (
+                    <span className="ml-auto flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
+                      <span className="size-1.5 rounded-full bg-emerald-500" />
+                      {liveCalls}
+                    </span>
+                  )}
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
           </SidebarMenu>
         </SidebarGroup>
         <FavoritesSection
@@ -238,6 +283,7 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
         </SidebarSection>
       </SidebarContent>
       <SidebarFooter>
+        <CallBar workspace={workspace} viewer={viewer} />
         <UserMenu viewer={viewer} workspaceId={workspace.id} />
       </SidebarFooter>
       <CreateChannelDialog

@@ -6,6 +6,8 @@ const ChannelMember = z.object({ channelId: z.uuid(), userId: z.uuid() });
 const MessageRef = z.object({ messageId: z.uuid() });
 const EphemeralRef = z.object({ ephemeralId: z.uuid(), channelId: z.uuid() });
 const HydratedMessage = z.object({ message: Message });
+const CallRef = z.object({ callId: z.uuid() });
+const CallLinkRef = z.object({ linkId: z.uuid() });
 
 const workspaceEvents = [
   z.object({
@@ -78,6 +80,33 @@ const workspaceEvents = [
   z.object({
     type: z.literal('team.created'),
     data: z.object({ teamId: z.uuid(), name: z.string(), key: z.string() }),
+  }),
+  z.object({ type: z.literal('team.updated'), data: z.object({ teamId: z.uuid() }) }),
+  z.object({ type: z.literal('cycle.changed'), data: z.object({ teamId: z.uuid() }) }),
+  z.object({ type: z.literal('call.started'), data: CallRef }),
+  z.object({ type: z.literal('call.updated'), data: CallRef }),
+  z.object({ type: z.literal('call.ended'), data: CallRef }),
+  z.object({
+    type: z.literal('call.declined'),
+    data: z.object({ callId: z.uuid(), userId: z.uuid() }),
+  }),
+  z.object({
+    type: z.literal('call.knocked'),
+    data: z.object({ linkId: z.uuid(), requestId: z.uuid() }),
+  }),
+  z.object({ type: z.literal('call_link.created'), data: CallLinkRef }),
+  z.object({ type: z.literal('call_link.updated'), data: CallLinkRef }),
+  z.object({ type: z.literal('call_link.deleted'), data: CallLinkRef }),
+  z.object({ type: z.literal('project.created'), data: z.object({ projectId: z.uuid() }) }),
+  z.object({ type: z.literal('project.updated'), data: z.object({ projectId: z.uuid() }) }),
+  z.object({ type: z.literal('project.deleted'), data: z.object({ projectId: z.uuid() }) }),
+  z.object({
+    type: z.literal('project_update.created'),
+    data: z.object({ projectId: z.uuid(), updateId: z.uuid() }),
+  }),
+  z.object({
+    type: z.literal('project_update.deleted'),
+    data: z.object({ projectId: z.uuid(), updateId: z.uuid() }),
   }),
   z.object({ type: z.literal('label.created'), data: z.object({ labelId: z.uuid() }) }),
   z.object({ type: z.literal('label.deleted'), data: z.object({ labelId: z.uuid() }) }),

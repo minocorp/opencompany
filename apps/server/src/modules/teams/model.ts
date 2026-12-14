@@ -19,6 +19,8 @@ export const Team = z.object({
   workspaceId: z.uuid(),
   name: z.string(),
   key: z.string(),
+  cycleWeeks: z.number().int().nullable(),
+  cyclesStartOn: z.iso.date().nullable(),
   statuses: z.array(IssueStatus),
 });
 
@@ -66,7 +68,14 @@ export async function createTeam(
 
 export async function findTeams(db: Database, where: { workspaceId: string } | { teamId: string }) {
   const rows = await db
-    .select({ id: teams.id, workspaceId: teams.workspaceId, name: teams.name, key: teams.key })
+    .select({
+      id: teams.id,
+      workspaceId: teams.workspaceId,
+      name: teams.name,
+      key: teams.key,
+      cycleWeeks: teams.cycleWeeks,
+      cyclesStartOn: teams.cyclesStartOn,
+    })
     .from(teams)
     .where(
       'teamId' in where ? eq(teams.id, where.teamId) : eq(teams.workspaceId, where.workspaceId),

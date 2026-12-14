@@ -1,12 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent } from 'react';
+import { handleCallEvent } from '@/entities/call';
 import { handleChannelEvent, noteTyping } from '@/entities/channel';
+import { handleCycleEvent } from '@/entities/cycle';
 import { handleDocumentEvent } from '@/entities/document';
 import { handleInboxEvent } from '@/entities/inbox';
 import { handleFavoriteEvent } from '@/entities/favorite';
 import { handleIssueEvent } from '@/entities/issue';
 import { handleMemberEvent, setOnline } from '@/entities/member';
 import { handleMessageEvent } from '@/entities/message';
+import { handleProjectEvent } from '@/entities/project';
 import { handleWorkspaceEvent } from '@/entities/workspace';
 import type { EventHandler, WorkspaceEvent, WorkspaceSignal } from '@/shared/api';
 import { follow } from './follow.ts';
@@ -17,6 +20,9 @@ const handlers: EventHandler[] = [
   handleMemberEvent,
   handleInboxEvent,
   handleIssueEvent,
+  handleProjectEvent,
+  handleCycleEvent,
+  handleCallEvent,
   handleDocumentEvent,
   handleFavoriteEvent,
   handleWorkspaceEvent,

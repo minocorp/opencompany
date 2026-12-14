@@ -21,6 +21,14 @@ const WebhookAuthor = z.object({
 
 export const InvocationSummary = z.object({ id: z.uuid(), userId: z.uuid(), name: z.string() });
 
+const CallCard = z.object({
+  id: z.uuid(),
+  startedAt: z.coerce.date(),
+  endedAt: z.coerce.date().nullable(),
+  participantIds: z.array(z.uuid()),
+  presentIds: z.array(z.uuid()),
+});
+
 export const Message = z.object({
   id: z.uuid(),
   channelId: z.uuid(),
@@ -30,6 +38,7 @@ export const Message = z.object({
   authorId: z.uuid().nullable(),
   webhook: WebhookAuthor.nullable(),
   invocation: InvocationSummary.nullable(),
+  call: CallCard.nullable(),
   body: z.string(),
   replyCount: z.number().int(),
   lastReplyAt: z.date().nullable(),
@@ -123,6 +132,34 @@ export const invocationOf = (invocationId: AnyColumn) => sql<z.infer<
   from command_invocations where command_invocations.id = ${invocationId}
 )`;
 
+type StoredCallCard = {
+  id: string;
+  startedAt: string;
+  endedAt: string | null;
+  participantIds: string[];
+  presentIds: string[];
+};
+
+const call = sql<StoredCallCard | null>`(
+  select json_build_object(
+    'id', calls.id,
+    'startedAt', calls.started_at,
+    'endedAt', calls.ended_at,
+    'participantIds', coalesce(
+      (select json_agg(user_id order by joined_at) from call_participants where call_id = calls.id),
+      '[]'
+    ),
+    'presentIds', coalesce(
+      (
+        select json_agg(user_id order by joined_at) from call_participants
+        where call_id = calls.id and left_at is null
+      ),
+      '[]'
+    )
+  )
+  from calls where calls.card_message_id = messages.id
+)`;
+
 export const inChannel = or(isNull(messages.threadId), eq(messages.alsoInChannel, true));
 
 const threadPreview = sql<string | null>`case when ${messages.alsoInChannel} then (
@@ -139,6 +176,7 @@ export const messageColumns = {
   authorId: messages.authorId,
   webhook,
   invocation: invocationOf(messages.invocationId),
+  call,
   body: messages.body,
   replyCount,
   lastReplyAt,

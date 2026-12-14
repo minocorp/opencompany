@@ -12,7 +12,9 @@ import {
   type IssueActivity,
   type Team,
 } from '@/entities/issue';
+import { cycleName, cyclesQuery } from '@/entities/cycle';
 import { MemberAvatar, useMembers } from '@/entities/member';
+import { projectsQuery } from '@/entities/project';
 import type { Workspace } from '@/entities/workspace';
 import { formatDueDate, formatRelative, formatTimestamp } from '@/shared/lib';
 import type { ActivityItem } from '@/widgets/conversation';
@@ -34,6 +36,11 @@ export function useIssueActivity(
     enabled: Boolean(issue),
   });
   const { data: labels = [] } = useQuery(labelsQuery(workspace.id));
+  const { data: projects = [] } = useQuery(projectsQuery(workspace.id));
+  const { data: cycles = [] } = useQuery({
+    ...cyclesQuery(team?.id ?? ''),
+    enabled: Boolean(team),
+  });
   const members = useMembers(workspace.id);
 
   return useMemo(() => {
@@ -127,6 +134,37 @@ export function useIssueActivity(
             'removed the due date'
           );
         }
+        case 'project': {
+          const next = projects.find(({ id }) => id === asText(to));
+          if (!asText(to)) return 'removed the project';
+          return (
+            <>
+              moved this to <Strong>{next?.name ?? 'a removed project'}</Strong>
+            </>
+          );
+        }
+        case 'cycle': {
+          const previous = cycles.find(({ id }) => id === asText(from));
+          const next = cycles.find(({ id }) => id === asText(to));
+          if (!entry.actorId && previous)
+            return next ? (
+              <>
+                Carried over from <Strong>{cycleName(previous)}</Strong> to{' '}
+                <Strong>{cycleName(next)}</Strong>
+              </>
+            ) : (
+              <>
+                Left unfinished in <Strong>{cycleName(previous)}</Strong>
+              </>
+            );
+          return next ? (
+            <>
+              added this to <Strong>{cycleName(next)}</Strong>
+            </>
+          ) : (
+            'removed the cycle'
+          );
+        }
         case 'parent': {
           const next = asText(to);
           return next ? (
@@ -148,7 +186,7 @@ export function useIssueActivity(
         content: (
           <p className="flex flex-wrap items-center gap-x-1.5 text-xs leading-6 text-muted-foreground">
             {actor && <MemberAvatar member={actor} className="size-4 text-[0.5rem]" />}
-            <Strong>{person(entry.actorId)}</Strong>
+            {(entry.actorId || entry.field !== 'cycle') && <Strong>{person(entry.actorId)}</Strong>}
             <span>{describe(entry)}</span>
             <Tooltip>
               <TooltipTrigger render={<time dateTime={entry.createdAt.toISOString()} />}>
@@ -160,5 +198,5 @@ export function useIssueActivity(
         ),
       };
     });
-  }, [activity, labels, members.byId, team, workspace]);
+  }, [activity, cycles, labels, members.byId, projects, team, workspace]);
 }

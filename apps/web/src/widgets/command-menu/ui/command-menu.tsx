@@ -20,6 +20,7 @@ import {
   UserRoundCheckIcon,
   UserRoundIcon,
   UserRoundXIcon,
+  HexagonIcon,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
@@ -268,6 +269,7 @@ export function CommandMenu({ workspace, viewer }: { workspace: Workspace; viewe
       <CommandGroup heading="Go to">
         {item('Go to inbox', 'Inbox', <InboxIcon />, go('/$workspace/inbox'))}
         {item('Go to my issues', 'My issues', <UserRoundIcon />, go('/$workspace/issues'))}
+        {item('Go to projects', 'Projects', <HexagonIcon />, go('/$workspace/projects'))}
         {teams.map((team) =>
           item(
             `team ${team.name} ${team.key}`,

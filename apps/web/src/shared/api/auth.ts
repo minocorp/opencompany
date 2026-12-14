@@ -22,4 +22,5 @@ export const auth = {
   signUp: (input: { name: string; email: string; password: string }) => post('sign-up', input),
   signIn: (input: { email: string; password: string }) => post('sign-in', input),
   signOut: () => post('sign-out'),
+  guest: (input: { name: string }) => post('guest', input),
 };

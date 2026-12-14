@@ -11,6 +11,9 @@ const Env = z.object({
   S3_ENDPOINT: z.url().optional(),
   S3_FORCE_PATH_STYLE: z.stringbool().default(false),
   MAX_UPLOAD_MB: z.coerce.number().int().positive().max(1024).default(50),
+  LIVEKIT_URL: z.url().optional(),
+  LIVEKIT_API_KEY: z.string().min(1).optional(),
+  LIVEKIT_API_SECRET: z.string().min(32).optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
@@ -34,5 +37,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
         }
       : { kind: 'disk' as const, directory: parsed.STORAGE_DIR },
     maxUploadBytes: parsed.MAX_UPLOAD_MB * 1024 * 1024,
+    media:
+      parsed.LIVEKIT_URL && parsed.LIVEKIT_API_KEY && parsed.LIVEKIT_API_SECRET
+        ? {
+            url: parsed.LIVEKIT_URL,
+            apiKey: parsed.LIVEKIT_API_KEY,
+            apiSecret: parsed.LIVEKIT_API_SECRET,
+          }
+        : null,
   };
 }

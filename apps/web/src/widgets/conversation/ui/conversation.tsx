@@ -152,6 +152,7 @@ export function Conversation({
     workspaceSlug: workspace.slug,
     viewerId: viewer.id,
     members: members.byId,
+    direct: channel.kind === 'direct',
     canModerate: workspace.role !== 'member',
     canPost,
     editingId,

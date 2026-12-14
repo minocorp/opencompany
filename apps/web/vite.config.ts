@@ -30,6 +30,7 @@ export default defineConfig({
         ]),
       ),
       '/collaboration': { target: server, ws: true },
+      '/rtc': { target: server, ws: true },
     },
   },
 });

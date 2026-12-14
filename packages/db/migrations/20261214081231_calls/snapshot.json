@@ -1,0 +1,1508 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "763f4884-0c9c-4d61-94c3-11501eee4b01",
+  "prevIds": ["3c037a68-1699-4e03-ba17-7a69e5589dd4"],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "join_request_status"],
+      "writes": [
+        "s|enum|public.join_request_status",
+        "n|enum|public.join_request_status",
+        "e|enum|public.join_request_status",
+        "n|type|public.join_request_status"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": ["enum", "public", "user_kind"],
+      "writes": ["s|enum|public.user_kind"],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": ["enum", "public", "channel_kind"],
+      "writes": ["s|enum|public.channel_kind"],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "call_join_requests"],
+      "writes": [
+        "s|tbl|public.call_join_requests",
+        "n|tbl|public.call_join_requests",
+        "e|tbl|public.call_join_requests",
+        "n|rel|public.call_join_requests",
+        "n|type|public.call_join_requests",
+        "n|rel|public.call_join_requests_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.join_request_status"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "call_links"],
+      "writes": [
+        "s|tbl|public.call_links",
+        "n|tbl|public.call_links",
+        "e|tbl|public.call_links",
+        "n|rel|public.call_links",
+        "n|type|public.call_links",
+        "n|rel|public.call_links_pkey",
+        "n|rel|public.call_links_code_key"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "call_participants"],
+      "writes": [
+        "s|tbl|public.call_participants",
+        "n|tbl|public.call_participants",
+        "e|tbl|public.call_participants",
+        "n|rel|public.call_participants",
+        "n|type|public.call_participants",
+        "n|rel|public.call_participants_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "calls"],
+      "writes": [
+        "s|tbl|public.calls",
+        "n|tbl|public.calls",
+        "e|tbl|public.calls",
+        "n|rel|public.calls",
+        "n|type|public.calls",
+        "n|rel|public.calls_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "call_join_requests",
+        "call_join_requests_link_id_status_index"
+      ],
+      "writes": [
+        "s|idx|public.call_join_requests_link_id_status_index",
+        "n|idx|public.call_join_requests_link_id_status_index",
+        "e|idx|public.call_join_requests_link_id_status_index",
+        "n|rel|public.call_join_requests_link_id_status_index"
+      ],
+      "reads": [
+        "n|tbl|public.call_join_requests",
+        "n|sch|public",
+        "n|col|public.call_join_requests.link_id",
+        "n|col|public.call_join_requests.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "call_join_requests",
+        "call_join_requests_user_id_index"
+      ],
+      "writes": [
+        "s|idx|public.call_join_requests_user_id_index",
+        "n|idx|public.call_join_requests_user_id_index",
+        "e|idx|public.call_join_requests_user_id_index",
+        "n|rel|public.call_join_requests_user_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.call_join_requests",
+        "n|sch|public",
+        "n|col|public.call_join_requests.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "call_links", "call_links_workspace_id_index"],
+      "writes": [
+        "s|idx|public.call_links_workspace_id_index",
+        "n|idx|public.call_links_workspace_id_index",
+        "e|idx|public.call_links_workspace_id_index",
+        "n|rel|public.call_links_workspace_id_index"
+      ],
+      "reads": ["n|tbl|public.call_links", "n|sch|public", "n|col|public.call_links.workspace_id"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "call_participants",
+        "call_participants_user_id_index"
+      ],
+      "writes": [
+        "s|idx|public.call_participants_user_id_index",
+        "n|idx|public.call_participants_user_id_index",
+        "e|idx|public.call_participants_user_id_index",
+        "n|rel|public.call_participants_user_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.call_participants",
+        "n|sch|public",
+        "n|col|public.call_participants.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "calls", "calls_active_channel_index"],
+      "writes": [
+        "s|idx|public.calls_active_channel_index",
+        "n|idx|public.calls_active_channel_index",
+        "e|idx|public.calls_active_channel_index",
+        "n|rel|public.calls_active_channel_index"
+      ],
+      "reads": ["n|tbl|public.calls", "n|sch|public", "n|col|public.calls.channel_id"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "calls", "calls_active_link_index"],
+      "writes": [
+        "s|idx|public.calls_active_link_index",
+        "n|idx|public.calls_active_link_index",
+        "e|idx|public.calls_active_link_index",
+        "n|rel|public.calls_active_link_index"
+      ],
+      "reads": ["n|tbl|public.calls", "n|sch|public", "n|col|public.calls.link_id"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "calls", "calls_card_message_id_index"],
+      "writes": [
+        "s|idx|public.calls_card_message_id_index",
+        "n|idx|public.calls_card_message_id_index",
+        "e|idx|public.calls_card_message_id_index",
+        "n|rel|public.calls_card_message_id_index"
+      ],
+      "reads": ["n|tbl|public.calls", "n|sch|public", "n|col|public.calls.card_message_id"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "calls", "calls_workspace_id_ended_at_index"],
+      "writes": [
+        "s|idx|public.calls_workspace_id_ended_at_index",
+        "n|idx|public.calls_workspace_id_ended_at_index",
+        "e|idx|public.calls_workspace_id_ended_at_index",
+        "n|rel|public.calls_workspace_id_ended_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.calls",
+        "n|sch|public",
+        "n|col|public.calls.workspace_id",
+        "n|col|public.calls.ended_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "call_join_requests"],
+      "writes": [
+        "s|fk|public.call_join_requests.call_join_requests_link_id_call_links_id_fkey",
+        "n|fk|public.call_join_requests.call_join_requests_link_id_call_links_id_fkey",
+        "e|fk|public.call_join_requests.call_join_requests_link_id_call_links_id_fkey",
+        "n|con|public.call_join_requests.call_join_requests_link_id_call_links_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.call_join_requests",
+        "n|sch|public",
+        "n|tbl|public.call_links",
+        "n|sch|public",
+        "n|col|public.call_join_requests.link_id",
+        "n|col|public.call_links.id",
+        "e|uniqueness|public.call_links.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "call_join_requests"],
+      "writes": [
+        "s|fk|public.call_join_requests.call_join_requests_call_id_calls_id_fkey",
+        "n|fk|public.call_join_requests.call_join_requests_call_id_calls_id_fkey",
+        "e|fk|public.call_join_requests.call_join_requests_call_id_calls_id_fkey",
+        "n|con|public.call_join_requests.call_join_requests_call_id_calls_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.call_join_requests",
+        "n|sch|public",
+        "n|tbl|public.calls",
+        "n|sch|public",
+        "n|col|public.call_join_requests.call_id",
+        "n|col|public.calls.id",
+        "e|uniqueness|public.calls.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "call_join_requests"],
+      "writes": [
+        "s|fk|public.call_join_requests.call_join_requests_user_id_users_id_fkey",
+        "n|fk|public.call_join_requests.call_join_requests_user_id_users_id_fkey",
+        "e|fk|public.call_join_requests.call_join_requests_user_id_users_id_fkey",
+        "n|con|public.call_join_requests.call_join_requests_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.call_join_requests",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.call_join_requests.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "call_join_requests"],
+      "writes": [
+        "s|fk|public.call_join_requests.call_join_requests_decided_by_users_id_fkey",
+        "n|fk|public.call_join_requests.call_join_requests_decided_by_users_id_fkey",
+        "e|fk|public.call_join_requests.call_join_requests_decided_by_users_id_fkey",
+        "n|con|public.call_join_requests.call_join_requests_decided_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.call_join_requests",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.call_join_requests.decided_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "call_links"],
+      "writes": [
+        "s|fk|public.call_links.call_links_workspace_id_workspaces_id_fkey",
+        "n|fk|public.call_links.call_links_workspace_id_workspaces_id_fkey",
+        "e|fk|public.call_links.call_links_workspace_id_workspaces_id_fkey",
+        "n|con|public.call_links.call_links_workspace_id_workspaces_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.call_links",
+        "n|sch|public",
+        "n|tbl|public.workspaces",
+        "n|sch|public",
+        "n|col|public.call_links.workspace_id",
+        "n|col|public.workspaces.id",
+        "e|uniqueness|public.workspaces.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "call_links"],
+      "writes": [
+        "s|fk|public.call_links.call_links_created_by_users_id_fkey",
+        "n|fk|public.call_links.call_links_created_by_users_id_fkey",
+        "e|fk|public.call_links.call_links_created_by_users_id_fkey",
+        "n|con|public.call_links.call_links_created_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.call_links",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.call_links.created_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "call_participants"],
+      "writes": [
+        "s|fk|public.call_participants.call_participants_call_id_calls_id_fkey",
+        "n|fk|public.call_participants.call_participants_call_id_calls_id_fkey",
+        "e|fk|public.call_participants.call_participants_call_id_calls_id_fkey",
+        "n|con|public.call_participants.call_participants_call_id_calls_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.call_participants",
+        "n|sch|public",
+        "n|tbl|public.calls",
+        "n|sch|public",
+        "n|col|public.call_participants.call_id",
+        "n|col|public.calls.id",
+        "e|uniqueness|public.calls.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "call_participants"],
+      "writes": [
+        "s|fk|public.call_participants.call_participants_user_id_users_id_fkey",
+        "n|fk|public.call_participants.call_participants_user_id_users_id_fkey",
+        "e|fk|public.call_participants.call_participants_user_id_users_id_fkey",
+        "n|con|public.call_participants.call_participants_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.call_participants",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.call_participants.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "calls"],
+      "writes": [
+        "s|fk|public.calls.calls_workspace_id_workspaces_id_fkey",
+        "n|fk|public.calls.calls_workspace_id_workspaces_id_fkey",
+        "e|fk|public.calls.calls_workspace_id_workspaces_id_fkey",
+        "n|con|public.calls.calls_workspace_id_workspaces_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.calls",
+        "n|sch|public",
+        "n|tbl|public.workspaces",
+        "n|sch|public",
+        "n|col|public.calls.workspace_id",
+        "n|col|public.workspaces.id",
+        "e|uniqueness|public.workspaces.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "calls"],
+      "writes": [
+        "s|fk|public.calls.calls_channel_id_channels_id_fkey",
+        "n|fk|public.calls.calls_channel_id_channels_id_fkey",
+        "e|fk|public.calls.calls_channel_id_channels_id_fkey",
+        "n|con|public.calls.calls_channel_id_channels_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.calls",
+        "n|sch|public",
+        "n|tbl|public.channels",
+        "n|sch|public",
+        "n|col|public.calls.channel_id",
+        "n|col|public.channels.id",
+        "e|uniqueness|public.channels.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "calls"],
+      "writes": [
+        "s|fk|public.calls.calls_link_id_call_links_id_fkey",
+        "n|fk|public.calls.calls_link_id_call_links_id_fkey",
+        "e|fk|public.calls.calls_link_id_call_links_id_fkey",
+        "n|con|public.calls.calls_link_id_call_links_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.calls",
+        "n|sch|public",
+        "n|tbl|public.call_links",
+        "n|sch|public",
+        "n|col|public.calls.link_id",
+        "n|col|public.call_links.id",
+        "e|uniqueness|public.call_links.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "calls"],
+      "writes": [
+        "s|fk|public.calls.calls_chat_channel_id_channels_id_fkey",
+        "n|fk|public.calls.calls_chat_channel_id_channels_id_fkey",
+        "e|fk|public.calls.calls_chat_channel_id_channels_id_fkey",
+        "n|con|public.calls.calls_chat_channel_id_channels_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.calls",
+        "n|sch|public",
+        "n|tbl|public.channels",
+        "n|sch|public",
+        "n|col|public.calls.chat_channel_id",
+        "n|col|public.channels.id",
+        "e|uniqueness|public.channels.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "calls"],
+      "writes": [
+        "s|fk|public.calls.calls_card_message_id_messages_id_fkey",
+        "n|fk|public.calls.calls_card_message_id_messages_id_fkey",
+        "e|fk|public.calls.calls_card_message_id_messages_id_fkey",
+        "n|con|public.calls.calls_card_message_id_messages_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.calls",
+        "n|sch|public",
+        "n|tbl|public.messages",
+        "n|sch|public",
+        "n|col|public.calls.card_message_id",
+        "n|col|public.messages.id",
+        "e|uniqueness|public.messages.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "calls"],
+      "writes": [
+        "s|fk|public.calls.calls_started_by_users_id_fkey",
+        "n|fk|public.calls.calls_started_by_users_id_fkey",
+        "e|fk|public.calls.calls_started_by_users_id_fkey",
+        "n|con|public.calls.calls_started_by_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.calls",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.calls.started_by",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": ["table", "public", "users"],
+      "writes": ["s|ck|public.users.users_credentials_check"],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.kind",
+        "n|col|public.users.email",
+        "n|col|public.users.password_hash",
+        "e|col|public.users.kind",
+        "e|col|public.users.email",
+        "e|col|public.users.password_hash"
+      ],
+      "sqlHash": "bfec56f9b7acef4e"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "call_join_requests",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "call_links",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "call_participants",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "calls",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "join_request_status",
+        "values": ["pending", "admitted", "denied"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_join_requests",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_join_requests",
+        "name": "link_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_join_requests",
+        "name": "call_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_join_requests",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_join_requests",
+        "name": "status",
+        "type": "join_request_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_join_requests",
+        "name": "decided_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_join_requests",
+        "name": "decided_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_join_requests",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_links",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_links",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_links",
+        "name": "code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_links",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_links",
+        "name": "guests_allowed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_links",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_links",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_links",
+        "name": "deleted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_participants",
+        "name": "call_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_participants",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_participants",
+        "name": "joined_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_participants",
+        "name": "left_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "channel_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "link_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "chat_channel_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "card_message_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "started_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "started_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "ended_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_join_requests",
+        "name": "call_join_requests_link_id_status_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "link_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_join_requests",
+        "name": "call_join_requests_user_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_links",
+        "name": "call_links_workspace_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_participants",
+        "name": "call_participants_user_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "calls_active_channel_index",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "channel_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"ended_at\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "calls_active_link_index",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "link_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"ended_at\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "calls_card_message_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "card_message_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "calls_workspace_id_ended_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "ended_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_join_requests",
+        "name": "call_join_requests_link_id_call_links_id_fkey",
+        "nameExplicit": false,
+        "columns": ["link_id"],
+        "schemaTo": "public",
+        "tableTo": "call_links",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_join_requests",
+        "name": "call_join_requests_call_id_calls_id_fkey",
+        "nameExplicit": false,
+        "columns": ["call_id"],
+        "schemaTo": "public",
+        "tableTo": "calls",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_join_requests",
+        "name": "call_join_requests_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_join_requests",
+        "name": "call_join_requests_decided_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["decided_by"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_links",
+        "name": "call_links_workspace_id_workspaces_id_fkey",
+        "nameExplicit": false,
+        "columns": ["workspace_id"],
+        "schemaTo": "public",
+        "tableTo": "workspaces",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_links",
+        "name": "call_links_created_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["created_by"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_participants",
+        "name": "call_participants_call_id_calls_id_fkey",
+        "nameExplicit": false,
+        "columns": ["call_id"],
+        "schemaTo": "public",
+        "tableTo": "calls",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_participants",
+        "name": "call_participants_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["user_id"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "calls_workspace_id_workspaces_id_fkey",
+        "nameExplicit": false,
+        "columns": ["workspace_id"],
+        "schemaTo": "public",
+        "tableTo": "workspaces",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "calls_channel_id_channels_id_fkey",
+        "nameExplicit": false,
+        "columns": ["channel_id"],
+        "schemaTo": "public",
+        "tableTo": "channels",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "calls_link_id_call_links_id_fkey",
+        "nameExplicit": false,
+        "columns": ["link_id"],
+        "schemaTo": "public",
+        "tableTo": "call_links",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "calls_chat_channel_id_channels_id_fkey",
+        "nameExplicit": false,
+        "columns": ["chat_channel_id"],
+        "schemaTo": "public",
+        "tableTo": "channels",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "calls_card_message_id_messages_id_fkey",
+        "nameExplicit": false,
+        "columns": ["card_message_id"],
+        "schemaTo": "public",
+        "tableTo": "messages",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "calls_started_by_users_id_fkey",
+        "nameExplicit": false,
+        "columns": ["started_by"],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_participants",
+        "name": "call_participants_pkey",
+        "columns": ["call_id", "user_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_join_requests",
+        "name": "call_join_requests_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_links",
+        "name": "call_links_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "calls_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "call_links",
+        "name": "call_links_code_key",
+        "nameExplicit": false,
+        "columns": ["code"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "calls",
+        "name": "calls_place_check",
+        "value": "(\"channel_id\" is null) <> (\"link_id\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"user_kind\"]",
+      "set": {
+        "values": ["human", "bot", "guest"]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"channel_kind\"]",
+      "set": {
+        "values": ["public", "private", "direct", "issue", "document", "call"]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"users\",\"users_credentials_check\"]",
+      "set": {
+        "value": "(\"kind\" = 'human' and \"email\" is not null) or (\"kind\" <> 'human' and \"email\" is null and \"password_hash\" is null)"
+      }
+    }
+  ]
+}

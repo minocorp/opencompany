@@ -24,7 +24,9 @@ import {
   teamsQuery,
   type Team,
 } from '@/entities/issue';
+import { CyclePicker } from '@/entities/cycle';
 import { MemberPicker } from '@/entities/member';
+import { ProjectPicker } from '@/entities/project';
 import type { Workspace } from '@/entities/workspace';
 import { errorMessage, orpc } from '@/shared/api';
 import { isTypingTarget, modifierKey } from '@/shared/lib';
@@ -46,6 +48,8 @@ type Values = {
   labelIds: string[];
   dueDate: string | null;
   parentId: string | null;
+  projectId: string | null;
+  cycleId: string | null;
 };
 
 function initialValues(draft: IssueDraft, teams: Team[]): Values | null {
@@ -62,6 +66,8 @@ function initialValues(draft: IssueDraft, teams: Team[]): Values | null {
     labelIds: [],
     dueDate: null,
     parentId: draft.parentId ?? null,
+    projectId: draft.projectId ?? null,
+    cycleId: draft.teamId === team.id ? (draft.cycleId ?? null) : null,
   };
 }
 
@@ -187,7 +193,7 @@ function CreateIssueForm({
             const next = teams.find(({ id }) => id === teamId)!;
             const todo =
               next.statuses.find(({ category }) => category === 'unstarted') ?? next.statuses[0]!;
-            set({ teamId, statusId: todo.id });
+            set({ teamId, statusId: todo.id, cycleId: null });
           }}
         />
         <DialogTitle className="text-sm font-normal text-muted-foreground">New issue</DialogTitle>
@@ -229,6 +235,18 @@ function CreateIssueForm({
           onChange={(labelIds) => set({ labelIds })}
         />
         <DueDatePicker value={values.dueDate} onChange={(dueDate) => set({ dueDate })} />
+        <ProjectPicker
+          workspaceId={workspace.id}
+          value={values.projectId}
+          onChange={(projectId) => set({ projectId })}
+        />
+        {team.cycleWeeks !== null && (
+          <CyclePicker
+            teamId={team.id}
+            value={values.cycleId}
+            onChange={(cycleId) => set({ cycleId })}
+          />
+        )}
       </div>
       <DialogFooter className="items-center">
         <Tooltip>

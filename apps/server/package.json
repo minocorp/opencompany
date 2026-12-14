@@ -32,9 +32,11 @@
     "drizzle-orm": "catalog:",
     "fractional-indexing": "4.0.0",
     "hono": "5.0.2",
+    "livekit-server-sdk": "2.20.2",
     "pino": "10.4.0",
     "postgres": "catalog:",
     "web-push": "4.0.0",
+    "ws": "8.23.2",
     "y-protocols": "1.0.7",
     "yjs": "13.6.33",
     "zod": "catalog:"

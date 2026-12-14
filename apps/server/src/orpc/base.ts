@@ -1,5 +1,5 @@
 import { ORPCError, os } from '@orpc/server';
-import type { Actor } from '../auth/actor.ts';
+import type { Actor, MemberActor } from '../auth/actor.ts';
 import type { Services } from '../services.ts';
 
 export type Context = Services & { actor: Actor | null };
@@ -15,9 +15,15 @@ export const procedure = os.$context<Context>().use(async ({ context, path, next
   }
 });
 
-export const authenticated = procedure.use(({ context, next }) => {
+export const attendee = procedure.use(({ context, next }) => {
   if (!context.actor) throw new ORPCError('UNAUTHORIZED');
   return next({ context: { actor: context.actor } });
+});
+
+export const authenticated = procedure.use(({ context, next }) => {
+  const { actor } = context;
+  if (!actor || actor.kind === 'guest') throw new ORPCError('UNAUTHORIZED');
+  return next({ context: { actor: actor as MemberActor } });
 });
 
 export const human = authenticated.use(({ context, next }) => {

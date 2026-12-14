@@ -4,7 +4,7 @@ import { createdAt, id, updatedAt } from './columns.ts';
 
 export type StoredImage = { id: string; contentType: string; size: number };
 
-export const userKind = pgEnum('user_kind', ['human', 'bot']);
+export const userKind = pgEnum('user_kind', ['human', 'bot', 'guest']);
 
 export const users = snakeCase.table(
   'users',
@@ -25,7 +25,7 @@ export const users = snakeCase.table(
   (table) => [
     check(
       'users_credentials_check',
-      sql`(${table.kind} = 'human' and ${table.email} is not null) or (${table.kind} = 'bot' and ${table.email} is null and ${table.passwordHash} is null)`,
+      sql`(${table.kind} = 'human' and ${table.email} is not null) or (${table.kind} <> 'human' and ${table.email} is null and ${table.passwordHash} is null)`,
     ),
   ],
 );

@@ -2,6 +2,8 @@ import type { Database } from '@opencompany/db';
 import type { Collaboration } from './collaboration/collaboration.ts';
 import type { EventLog } from './events/log.ts';
 import type { Logger } from './lib/logger.ts';
+import type { CallKeeper } from './modules/calls/keeper.ts';
+import type { Media } from './modules/calls/media.ts';
 import type { Live } from './live/live.ts';
 import type { BotEvents } from './notifications/bot-events.ts';
 import type { Inbox } from './notifications/inbox.ts';
@@ -14,6 +16,8 @@ export type Services = {
   events: EventLog;
   logger: Logger;
   live: Live;
+  media: Media | null;
+  callKeeper: CallKeeper | null;
   secureCookies: boolean;
   storage: Storage;
   push: Push;

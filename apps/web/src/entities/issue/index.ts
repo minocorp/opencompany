@@ -8,9 +8,9 @@ export {
   type IssueActivity,
   type IssueStatus,
   type Label,
-  type StatusCategory,
   type Team,
 } from './api/issues.ts';
+export { categoryGroups } from './lib/categories.ts';
 export { issueLink } from './lib/identifier.ts';
 export { priorities, priorityLabel } from './lib/priority.ts';
 export { handleIssueEvent } from './model/events.ts';
