@@ -1,7 +1,7 @@
 import { orpc, type EventHandler } from '@/shared/api';
 
 export const handleIssueEvent: EventHandler = (event, { queryClient }) => {
-  if (event.type === 'team.created') {
+  if (event.type === 'team.created' || event.type === 'team.updated') {
     void queryClient.invalidateQueries({ queryKey: orpc.teams.key() });
     return;
   }

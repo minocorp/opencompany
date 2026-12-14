@@ -22,3 +22,16 @@ export async function requireManager(db: Database, workspaceId: string, userId: 
   if (role === 'member')
     throw new ORPCError('FORBIDDEN', { message: 'Only owners and admins can do this' });
 }
+
+export async function requireWorkspaceMember(
+  db: Database,
+  workspaceId: string,
+  userId: string,
+  message: string,
+) {
+  const [membership] = await db
+    .select({ userId: members.userId })
+    .from(members)
+    .where(and(eq(members.workspaceId, workspaceId), eq(members.userId, userId)));
+  if (!membership) throw new ORPCError('BAD_REQUEST', { message });
+}

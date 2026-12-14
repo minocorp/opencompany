@@ -1,4 +1,5 @@
 export * from './bots.ts';
+export * from './calls.ts';
 export * from './chat.ts';
 export * from './documents.ts';
 export * from './events.ts';

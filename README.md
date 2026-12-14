@@ -27,6 +27,8 @@ Open `http://localhost:5173`. Vite serves the web app with hot reload and forwar
 | `/files`         | attachments, checked per viewer  |
 | `/avatars`       | profile pictures                 |
 | `/hooks`         | incoming webhooks                |
+| `/rtc`           | call signalling, sent to LiveKit |
+| `/livekit`       | call events from LiveKit         |
 | `/health`        | liveness, `/health/ready` for DB |
 
 In the Docker image the server also serves the built web app, so everything runs on one port.
@@ -47,6 +49,9 @@ The server reads these environment variables:
 | `MAX_UPLOAD_MB`       | `50`                    | largest attachment, in megabytes                                 |
 | `WEB_ROOT`            | unset                   | serve the built web app from this folder (set in Docker)         |
 | `LOG_LEVEL`           | `info`                  | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`   |
+| `LIVEKIT_URL`         | unset                   | LiveKit server the server talks to; calls are hidden when unset  |
+| `LIVEKIT_API_KEY`     | unset                   | LiveKit API key                                                  |
+| `LIVEKIT_API_SECRET`  | unset                   | LiveKit API secret, 32 characters or more                        |
 
 S3 credentials and region come from the standard AWS variables (`AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) or an attached IAM role.
 With more than one server instance, use S3 so every instance sees the same files.
@@ -78,3 +83,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md).
 ## License
 
 [MIT](./LICENSE)
+Calls run on a self-hosted [LiveKit](https://livekit.io) server (`docker compose up -d` starts one for development, configured in `livekit.yaml`).
+Browsers reach it through this server at `/rtc`, so only LiveKit's media ports need to be open to the internet: UDP 7882, with TCP 7881 as the fallback. Set `rtc.node_ip` (or `use_external_ip: true`) to the public address in production, and point its webhook at `/livekit/webhook`.
+A channel or conversation holds one call at a time. Call links work like meeting rooms you can reuse; people outside the workspace join one as guests once a member lets them in, and guests can reach nothing else.

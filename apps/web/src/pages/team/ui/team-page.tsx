@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import {
   CircleDashedIcon,
   KanbanIcon,
   ListIcon,
   PlusIcon,
+  RefreshCwIcon,
   SignalIcon,
   TagIcon,
 } from 'lucide-react';
@@ -98,6 +100,18 @@ export function TeamPage({
     <div className="flex h-full flex-col">
       <PageHeader title={team.name} description={team.key}>
         <div className="flex gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            render={
+              <Link
+                to="/$workspace/team/$teamKey/cycles"
+                params={{ workspace: workspace.slug, teamKey: team.key }}
+              />
+            }
+          >
+            <RefreshCwIcon /> Cycles
+          </Button>
           {(
             [
               { value: 'list', label: 'List', icon: ListIcon },

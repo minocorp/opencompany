@@ -8,7 +8,9 @@ import {
   type Issue,
   type Team,
 } from '@/entities/issue';
+import { CyclePicker } from '@/entities/cycle';
 import { MemberPicker, useMembers } from '@/entities/member';
+import { ProjectPicker } from '@/entities/project';
 import type { Workspace } from '@/entities/workspace';
 import { formatDate } from '@/shared/lib';
 
@@ -67,6 +69,22 @@ export function IssueProperties({
       <Property label="Due date">
         <DueDatePicker value={issue.dueDate} onChange={(dueDate) => update(issue, { dueDate })} />
       </Property>
+      <Property label="Project">
+        <ProjectPicker
+          workspaceId={workspace.id}
+          value={issue.projectId}
+          onChange={(projectId) => update(issue, { projectId })}
+        />
+      </Property>
+      {(team.cycleWeeks !== null || issue.cycleId) && (
+        <Property label="Cycle">
+          <CyclePicker
+            teamId={team.id}
+            value={issue.cycleId}
+            onChange={(cycleId) => update(issue, { cycleId })}
+          />
+        </Property>
+      )}
       <p className="mt-3 px-2 text-xs text-muted-foreground">
         Created by {creator?.name ?? 'someone'} on {formatDate(issue.createdAt)}
       </p>

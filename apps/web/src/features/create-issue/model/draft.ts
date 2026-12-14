@@ -7,6 +7,8 @@ export type IssueDraft = {
   description?: string;
   parentId?: string;
   assigneeId?: string;
+  projectId?: string;
+  cycleId?: string;
   onCreated?: (issue: { identifier: string }) => void;
 };
 

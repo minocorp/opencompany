@@ -13,6 +13,9 @@ import { createJanitor } from './storage/janitor.ts';
 import { createStorage } from './storage/storage.ts';
 import { createBotEvents } from './notifications/bot-events.ts';
 import { createInbox } from './notifications/inbox.ts';
+import { createCycleClock } from './modules/cycles/clock.ts';
+import { createCallKeeper } from './modules/calls/keeper.ts';
+import { createMedia } from './modules/calls/media.ts';
 
 const config = loadConfig();
 const logger = createLogger(config.logLevel, !config.production);
@@ -37,6 +40,11 @@ await collaboration.start();
 janitor.start();
 const botEvents = createBotEvents(database.db, logger);
 botEvents.start();
+const cycleClock = createCycleClock(database.db, events, logger);
+cycleClock.start();
+const media = config.media ? createMedia(config.media) : null;
+const callKeeper = media ? createCallKeeper(database.db, events, media, logger) : null;
+callKeeper?.start();
 
 const lifecycle = createLifecycle();
 const services = {
@@ -45,6 +53,8 @@ const services = {
   events,
   logger,
   live,
+  media,
+  callKeeper,
   secureCookies: config.publicUrl.protocol === 'https:',
   storage,
   push: createPush(database.db, logger, { subject: pushSubject(config.publicUrl) }),
@@ -69,6 +79,8 @@ lifecycle.onShutdown(() => broker.stop());
 lifecycle.onShutdown(() => live.stop());
 lifecycle.onShutdown(() => janitor.stop());
 lifecycle.onShutdown(() => botEvents.stop());
+lifecycle.onShutdown(() => cycleClock.stop());
+lifecycle.onShutdown(() => callKeeper?.stop());
 lifecycle.onShutdown(() => collaboration.stop());
 lifecycle.onShutdown(() => new Promise<void>((resolve) => server.close(() => resolve())));
 lifecycle.onShutdown(database.close);

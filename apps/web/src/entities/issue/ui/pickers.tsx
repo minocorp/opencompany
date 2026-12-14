@@ -1,12 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { CalendarIcon, TagIcon, XIcon } from 'lucide-react';
+import { TagIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@opencompany/ui/components/button';
-import { Input } from '@opencompany/ui/components/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@opencompany/ui/components/popover';
-import { cn } from '@opencompany/ui/lib/utils';
-import { formatDueDate } from '@/shared/lib';
-import { OptionPicker } from '@/shared/ui';
+import { DateField, OptionPicker } from '@/shared/ui';
 import { labelsQuery, type IssueStatus } from '../api/issues.ts';
 import { priorities, priorityLabel } from '../lib/priority.ts';
 import { LabelChip } from './label-chip.tsx';
@@ -146,42 +142,5 @@ export function DueDatePicker({
   value: string | null;
   onChange: (dueDate: string | null) => void;
 }) {
-  return (
-    <div className="flex items-center">
-      <Popover>
-        <PopoverTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 flex-1 justify-start gap-2 px-2 font-normal"
-            >
-              <CalendarIcon className="size-4 text-muted-foreground" />
-              <span className={cn(!value && 'text-muted-foreground')}>
-                {value ? formatDueDate(value) : 'Due date'}
-              </span>
-            </Button>
-          }
-        />
-        <PopoverContent align="start" className="w-auto">
-          <Input
-            type="date"
-            aria-label="Due date"
-            value={value ?? ''}
-            onChange={(event) => onChange(event.target.value || null)}
-          />
-        </PopoverContent>
-      </Popover>
-      {value && (
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label="Clear due date"
-          onClick={() => onChange(null)}
-        >
-          <XIcon />
-        </Button>
-      )}
-    </div>
-  );
+  return <DateField label="Due date" value={value} onChange={onChange} />;
 }

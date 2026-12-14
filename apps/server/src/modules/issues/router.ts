@@ -8,14 +8,15 @@ import {
   issueStatuses,
   issues as table,
   labels,
-  members,
   messages,
   teams,
 } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import { authenticated } from '../../orpc/base.ts';
-import { requireMember } from '../workspaces/access.ts';
+import { requireMember, requireWorkspaceMember } from '../workspaces/access.ts';
 import { findIssue, requireIssue, requireTeam, selectIssues } from './access.ts';
+import { requireOpenCycle, touchCycles } from '../cycles/model.ts';
+import { requireProjectIn } from '../projects/model.ts';
 import { Activity, listActivities, recordChanges, recordCreation } from './activity.ts';
 import { Issue, Priority } from './model.ts';
 
@@ -62,12 +63,8 @@ async function statusOf(tx: Database, teamId: string, statusId: string | undefin
   return status;
 }
 
-async function requireAssignee(tx: Database, { workspaceId }: Workspace, userId: string) {
-  const [member] = await tx
-    .select({ userId: members.userId })
-    .from(members)
-    .where(and(eq(members.workspaceId, workspaceId), eq(members.userId, userId)));
-  if (!member) throw new ORPCError('BAD_REQUEST', { message: 'Assign someone in this workspace' });
+function requireAssignee(tx: Database, { workspaceId }: Workspace, userId: string) {
+  return requireWorkspaceMember(tx, workspaceId, userId, 'Assign someone in this workspace');
 }
 
 async function requireLabels(tx: Database, { workspaceId }: Workspace, labelIds: string[]) {
@@ -104,6 +101,13 @@ async function requireParent(
   }
 }
 
+async function requireCycle(tx: Database, teamId: string, cycleId: string) {
+  if (!(await requireOpenCycle(tx, teamId, cycleId)))
+    throw new ORPCError('BAD_REQUEST', {
+      message: 'Pick a current or upcoming cycle of this team',
+    });
+}
+
 async function setLabels(tx: Database, issueId: string, labelIds: string[]) {
   await tx.delete(issueLabels).where(eq(issueLabels.issueId, issueId));
   if (labelIds.length > 0)
@@ -131,6 +135,8 @@ export const issues = {
         labelIds: LabelIds.default([]),
         parentId: z.uuid().nullable().default(null),
         dueDate: DueDate.nullable().default(null),
+        projectId: z.uuid().nullable().default(null),
+        cycleId: z.uuid().nullable().default(null),
       }),
     )
     .output(Issue)
@@ -141,6 +147,8 @@ export const issues = {
         if (input.assigneeId) await requireAssignee(tx, team, input.assigneeId);
         await requireLabels(tx, team, input.labelIds);
         if (input.parentId) await requireParent(tx, team, input.parentId);
+        if (input.projectId) await requireProjectIn(tx, team.workspaceId, input.projectId);
+        if (input.cycleId) await requireCycle(tx, team.id, input.cycleId);
 
         const [{ number }] = (await tx
           .update(teams)
@@ -171,12 +179,15 @@ export const issues = {
             creatorId: context.actor.id,
             parentId: input.parentId,
             dueDate: input.dueDate,
+            projectId: input.projectId,
+            cycleId: input.cycleId,
             channelId: channel!.id,
             ...timestampsFor(status.category),
           })
           .returning({ id: table.id });
         await setLabels(tx, created!.id, input.labelIds);
         await recordCreation(tx, created!.id, context.actor.id);
+        await touchCycles(tx, [input.cycleId]);
 
         emit(team.workspaceId, {
           type: 'issue.created',
@@ -209,6 +220,8 @@ export const issues = {
         creatorId: z.uuid().optional(),
         labelId: z.uuid().optional(),
         parentId: z.uuid().optional(),
+        projectId: z.uuid().optional(),
+        cycleId: z.uuid().optional(),
         priority: z.coerce.number().pipe(Priority).optional(),
         categories: z.array(Category).optional(),
         query: z.string().trim().max(200).optional(),
@@ -227,6 +240,8 @@ export const issues = {
             input.assigneeId ? eq(table.assigneeId, input.assigneeId) : undefined,
             input.creatorId ? eq(table.creatorId, input.creatorId) : undefined,
             input.parentId ? eq(table.parentId, input.parentId) : undefined,
+            input.projectId ? eq(table.projectId, input.projectId) : undefined,
+            input.cycleId ? eq(table.cycleId, input.cycleId) : undefined,
             input.priority === undefined ? undefined : eq(table.priority, input.priority),
             input.labelId
               ? inArray(
@@ -292,7 +307,8 @@ export const issues = {
         method: 'PATCH',
         path: '/issues/{issueId}',
         summary: 'Change an issue',
-        description: 'Send only the fields to change. `null` clears assignee, parent or due date.',
+        description:
+          'Send only the fields to change. `null` clears assignee, parent, due date, project or cycle.',
       }),
     )
     .input(
@@ -305,6 +321,8 @@ export const issues = {
         labelIds: LabelIds.optional(),
         parentId: z.uuid().nullable().optional(),
         dueDate: DueDate.nullable().optional(),
+        projectId: z.uuid().nullable().optional(),
+        cycleId: z.uuid().nullable().optional(),
       }),
     )
     .output(Issue)
@@ -335,6 +353,14 @@ export const issues = {
           if (fields.parentId) await requireParent(tx, current, fields.parentId, issueId);
           values.parentId = fields.parentId;
         }
+        if (fields.projectId !== undefined) {
+          if (fields.projectId) await requireProjectIn(tx, current.workspaceId, fields.projectId);
+          values.projectId = fields.projectId;
+        }
+        if (fields.cycleId !== undefined && fields.cycleId !== before.cycleId) {
+          if (fields.cycleId) await requireCycle(tx, current.teamId, fields.cycleId);
+          values.cycleId = fields.cycleId;
+        }
         if (labelIds) {
           await requireLabels(tx, current, labelIds);
           await setLabels(tx, issueId, labelIds);
@@ -346,6 +372,7 @@ export const issues = {
             .where(eq(table.id, issueId));
         const after = (await findIssue(tx, issueId))!;
         await recordChanges(tx, context.actor.id, before, after);
+        await touchCycles(tx, [before.cycleId, after.cycleId]);
         if (changed.length > 0)
           emit(current.workspaceId, {
             type: 'issue.updated',
@@ -368,7 +395,7 @@ export const issues = {
         path: '/issues/{issueId}/activity',
         summary: 'List changes to an issue',
         description:
-          'Oldest first. Values are ids: status, assignee and labels by id, parent by identifier.',
+          'Oldest first. Values are ids: status, assignee, labels, project and cycle by id, parent by identifier. Cycle moves made when a cycle ends have no actor.',
       }),
     )
     .input(IssueId)
@@ -396,7 +423,11 @@ export const issues = {
         });
       await context.events.write(context.actor.id, async (tx, emit) => {
         const now = new Date();
-        await tx.delete(table).where(eq(table.id, issue.id));
+        const [{ cycleId }] = (await tx
+          .delete(table)
+          .where(eq(table.id, issue.id))
+          .returning({ cycleId: table.cycleId })) as [{ cycleId: string | null }];
+        await touchCycles(tx, [cycleId]);
         await tx
           .update(messages)
           .set({ body: '', deletedAt: now })

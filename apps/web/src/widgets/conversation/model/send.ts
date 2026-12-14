@@ -86,6 +86,7 @@ export function useOutgoing(channelId: string, threadId: string | null, authorId
           alsoInChannel: sending.draft.alsoInChannel ?? false,
           threadPreview: null,
           authorId,
+          call: null,
           body,
           replyCount: 0,
           lastReplyAt: null,

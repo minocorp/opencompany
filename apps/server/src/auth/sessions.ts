@@ -6,9 +6,11 @@ import { generateToken, hashToken } from './token.ts';
 const lifetime = 30 * 24 * 60 * 60 * 1000;
 const renewWithin = 15 * 24 * 60 * 60 * 1000;
 
-export async function createSession(db: Database, userId: string) {
+export const guestLifetime = 12 * 60 * 60 * 1000;
+
+export async function createSession(db: Database, userId: string, duration = lifetime) {
   const token = generateToken();
-  const expiresAt = new Date(Date.now() + lifetime);
+  const expiresAt = new Date(Date.now() + duration);
   await db.insert(sessions).values({ userId, tokenHash: hashToken(token), expiresAt });
   return { token, expiresAt };
 }
@@ -21,7 +23,7 @@ export async function validateSession(db: Database, token: string) {
     .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, new Date())));
   if (!row) return null;
 
-  if (row.session.expiresAt.getTime() - Date.now() < renewWithin) {
+  if (row.user.kind !== 'guest' && row.session.expiresAt.getTime() - Date.now() < renewWithin) {
     const expiresAt = new Date(Date.now() + lifetime);
     await db.update(sessions).set({ expiresAt }).where(eq(sessions.id, row.session.id));
   }

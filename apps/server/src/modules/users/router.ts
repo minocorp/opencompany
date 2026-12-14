@@ -4,7 +4,7 @@ import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { users as table } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
-import { Actor } from '../../auth/actor.ts';
+import { Actor, MemberKind, memberKind } from '../../auth/actor.ts';
 import { Emoji } from '../../lib/emoji.ts';
 import { authenticated } from '../../orpc/base.ts';
 import { replaceAvatar, storeImage } from './avatar.ts';
@@ -19,7 +19,7 @@ const TimeZone = z.string().refine((name) => {
   }
 }, 'Use an IANA time zone such as Asia/Seoul');
 
-const Me = Actor.extend(Profile.shape);
+const Me = Actor.extend({ kind: MemberKind, ...Profile.shape });
 
 const StatusInput = z
   .object({
@@ -40,7 +40,7 @@ async function findMe(db: Database, userId: string) {
   const [user] = await db
     .select({
       id: table.id,
-      kind: table.kind,
+      kind: memberKind,
       name: table.name,
       email: table.email,
       ...profileColumns,

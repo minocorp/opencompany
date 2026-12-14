@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { users } from '@opencompany/db/schema';
 import { sessionCookie } from '../auth/cookie.ts';
 import { hashPassword, verifyPassword } from '../auth/password.ts';
-import { createSession, deleteSession } from '../auth/sessions.ts';
+import { createSession, deleteSession, guestLifetime } from '../auth/sessions.ts';
 import { generateToken } from '../auth/token.ts';
 import type { Services } from '../services.ts';
 
@@ -17,12 +17,13 @@ const SignUp = z.object({
   password: Password,
 });
 const SignIn = z.object({ email: Email, password: z.string().max(256) });
+const Guest = z.object({ name: z.string().trim().min(1).max(60) });
 
 export function auth({ db, secureCookies }: Services) {
   const decoyHash = hashPassword(generateToken());
 
-  async function startSession(userId: string) {
-    const { token, expiresAt } = await createSession(db, userId);
+  async function startSession(userId: string, duration?: number) {
+    const { token, expiresAt } = await createSession(db, userId, duration);
     return { 'Set-Cookie': sessionCookie.set(token, expiresAt, secureCookies) };
   }
 
@@ -59,6 +60,17 @@ export function auth({ db, secureCookies }: Services) {
         200,
         await startSession(user.id),
       );
+    })
+    .post('/guest', async (c) => {
+      const input = Guest.safeParse(await c.req.json().catch(() => null));
+      if (!input.success)
+        return c.json({ error: 'invalid_input', issues: input.error.issues }, 400);
+
+      const [guest] = await db
+        .insert(users)
+        .values({ kind: 'guest', name: input.data.name })
+        .returning({ id: users.id, name: users.name });
+      return c.json(guest!, 201, await startSession(guest!.id, guestLifetime));
     })
     .post('/sign-out', async (c) => {
       const token = sessionCookie.read(c.req.raw.headers);

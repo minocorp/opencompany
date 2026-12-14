@@ -23,6 +23,7 @@ export const channelKind = pgEnum('channel_kind', [
   'direct',
   'issue',
   'document',
+  'call',
 ]);
 
 export const channelCategories = snakeCase.table(

@@ -15,5 +15,17 @@ services:
       timeout: 2s
       retries: 30
 
+  livekit:
+    image: livekit/livekit-server:v1.9
+    command: --config /etc/livekit.yaml
+    ports:
+      - 7880:7880
+      - 7881:7881
+      - 7882:7882/udp
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+    extra_hosts:
+      - host.docker.internal:host-gateway
+
 volumes:
   postgres:

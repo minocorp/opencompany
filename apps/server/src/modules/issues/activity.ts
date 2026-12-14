@@ -7,7 +7,17 @@ import type { Issue } from './model.ts';
 
 const mergeWindow = 60_000;
 
-const fields = ['title', 'status', 'priority', 'assignee', 'labels', 'due_date', 'parent'] as const;
+const fields = [
+  'title',
+  'status',
+  'priority',
+  'assignee',
+  'labels',
+  'due_date',
+  'parent',
+  'project',
+  'cycle',
+] as const;
 
 type Field = (typeof fields)[number];
 
@@ -46,6 +56,8 @@ async function valuesOf(tx: Database, issue: Issue): Promise<Record<Field, Value
     labels: issue.labelIds,
     due_date: issue.dueDate,
     parent: await parentIdentifier(tx, issue.parentId),
+    project: issue.projectId,
+    cycle: issue.cycleId,
   };
 }
 

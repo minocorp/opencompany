@@ -21,6 +21,9 @@ import { diskStorage } from '../storage/disk.ts';
 import { createJanitor } from '../storage/janitor.ts';
 import { createBotEvents } from '../notifications/bot-events.ts';
 import { createInbox } from '../notifications/inbox.ts';
+import { createCycleClock } from '../modules/cycles/clock.ts';
+import { createCallKeeper } from '../modules/calls/keeper.ts';
+import { createFakeMedia } from './media.ts';
 
 export const origin = 'http://localhost';
 
@@ -72,6 +75,9 @@ export async function createHarness() {
     const collaboration = createCollaboration(db, channel, logger, inbox.documentMentions);
     await collaboration.start();
     const botEvents = createBotEvents(db, logger, receive);
+    const cycleClock = createCycleClock(db, events, logger);
+    const fakeMedia = createFakeMedia();
+    const callKeeper = createCallKeeper(db, events, fakeMedia.media, logger);
     const lifecycle = createLifecycle();
     lifecycle.onShutdown(() => botEvents.stop());
     lifecycle.onShutdown(() => collaboration.stop());
@@ -84,6 +90,8 @@ export async function createHarness() {
       events,
       logger,
       live,
+      media: fakeMedia.media,
+      callKeeper,
       secureCookies: false,
       storage,
       push: createPush(db, logger, { subject: 'mailto:push@localhost', send }),
@@ -124,7 +132,20 @@ export async function createHarness() {
       return mcp;
     }
 
-    return { lifecycle, live, collaboration, botEvents, inbox, fetch, client, signUp, connectMcp };
+    return {
+      lifecycle,
+      live,
+      collaboration,
+      botEvents,
+      inbox,
+      cycleClock,
+      callKeeper,
+      media: fakeMedia,
+      fetch,
+      client,
+      signUp,
+      connectMcp,
+    };
   }
 
   const janitor = createJanitor(db, storage, pino({ level: 'silent' }));

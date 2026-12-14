@@ -11,21 +11,13 @@ import {
   EmptyTitle,
 } from '@opencompany/ui/components/empty';
 import { Spinner } from '@opencompany/ui/components/spinner';
-import { issuesQuery, StatusIcon, teamsQuery, type StatusCategory } from '@/entities/issue';
+import { categoryGroups, issuesQuery, StatusIcon, teamsQuery } from '@/entities/issue';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { openCreateIssue } from '@/features/create-issue';
 import { IssueList } from '@/widgets/issue-list';
 import { PageHeader } from '@/widgets/page-header';
 import { useDocumentTitle } from '@/shared/lib';
-
-const categories: { category: StatusCategory; title: string; color: string }[] = [
-  { category: 'started', title: 'In progress', color: '#eab308' },
-  { category: 'unstarted', title: 'Todo', color: '#a1a1aa' },
-  { category: 'backlog', title: 'Backlog', color: '#a1a1aa' },
-  { category: 'completed', title: 'Done', color: '#22c55e' },
-  { category: 'canceled', title: 'Canceled', color: '#71717a' },
-];
 
 const tabs = [
   { value: 'assigned', label: 'Assigned' },
@@ -91,7 +83,7 @@ export function MyIssuesPage({ workspace, viewer }: { workspace: Workspace; view
         ) : (
           <IssueList
             workspace={workspace}
-            groups={categories.map(({ category, title, color }) => ({
+            groups={categoryGroups.map(({ category, title, color }) => ({
               key: category,
               title,
               icon: <StatusIcon status={{ category, color }} />,
