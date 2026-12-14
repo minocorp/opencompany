@@ -2,13 +2,13 @@ import { openapi } from '@orpc/openapi';
 import { eventIterator } from '@orpc/server';
 import { z } from 'zod';
 import { Event } from '../../events/types.ts';
-import { authed } from '../../orpc/base.ts';
+import { authenticated } from '../../orpc/base.ts';
 import { requireMember } from '../workspaces/access.ts';
 
 const Cursor = z.coerce.number().int().min(0);
 
 export const events = {
-  list: authed
+  list: authenticated
     .meta(
       openapi({
         method: 'GET',
@@ -29,7 +29,7 @@ export const events = {
       return context.events.read(input.workspaceId, context.actor.id, input.after, input.limit);
     }),
 
-  subscribe: authed
+  subscribe: authenticated
     .meta(
       openapi({
         method: 'GET',

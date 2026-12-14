@@ -2,14 +2,14 @@ import { and, desc, eq, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { z } from 'zod';
 import { channelMembers, channels, mentions as table, messages } from '@opencompany/db/schema';
-import { authed } from '../../orpc/base.ts';
+import { authenticated } from '../../orpc/base.ts';
 import { Message, messageColumns } from '../messages/model.ts';
 import { requireMember } from '../workspaces/access.ts';
 
 const Mention = z.object({ message: Message, readAt: z.date().nullable() });
 
 export const mentions = {
-  list: authed
+  list: authenticated
     .meta(
       openapi({
         method: 'GET',
@@ -53,7 +53,7 @@ export const mentions = {
         .limit(input.limit);
     }),
 
-  markRead: authed
+  markRead: authenticated
     .meta(openapi({ method: 'POST', path: '/mentions/read', summary: 'Mark mentions as read' }))
     .input(z.object({ messageIds: z.array(z.uuid()).min(1).max(100) }))
     .handler(async ({ input, context }) => {

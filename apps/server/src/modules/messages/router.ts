@@ -4,7 +4,7 @@ import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { mentions, messages as table } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
-import { authed } from '../../orpc/base.ts';
+import { authenticated } from '../../orpc/base.ts';
 import { isManager, requireActive, requireChannel, requireJoined } from '../channels/access.ts';
 import { advanceRead } from '../channels/read-state.ts';
 import { syncMentions } from './mentions.ts';
@@ -16,7 +16,7 @@ const Limit = z.coerce.number().int().min(1).max(100).default(50);
 const clockSkew = 5 * 60 * 1000;
 
 export const messages = {
-  send: authed
+  send: authenticated
     .meta(
       openapi({
         method: 'POST',
@@ -80,7 +80,7 @@ export const messages = {
       });
     }),
 
-  list: authed
+  list: authenticated
     .meta(
       openapi({
         method: 'GET',
@@ -106,7 +106,7 @@ export const messages = {
         .limit(input.limit);
     }),
 
-  replies: authed
+  replies: authenticated
     .meta(
       openapi({
         method: 'GET',
@@ -131,7 +131,7 @@ export const messages = {
         .limit(input.limit);
     }),
 
-  get: authed
+  get: authenticated
     .meta(openapi({ method: 'GET', path: '/messages/{messageId}', summary: 'Get a message' }))
     .input(MessageId)
     .output(Message)
@@ -140,7 +140,7 @@ export const messages = {
       return find(context.db, input.messageId);
     }),
 
-  edit: authed
+  edit: authenticated
     .meta(openapi({ method: 'PATCH', path: '/messages/{messageId}', summary: 'Edit your message' }))
     .input(MessageId.extend({ body: Body }))
     .output(Message)
@@ -174,7 +174,7 @@ export const messages = {
       });
     }),
 
-  delete: authed
+  delete: authenticated
     .meta(openapi({ method: 'DELETE', path: '/messages/{messageId}', summary: 'Delete a message' }))
     .input(MessageId)
     .handler(async ({ input, context }) => {

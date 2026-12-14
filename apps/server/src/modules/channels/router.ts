@@ -12,7 +12,7 @@ import {
 } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import type { Emit } from '../../events/log.ts';
-import { authed } from '../../orpc/base.ts';
+import { authenticated } from '../../orpc/base.ts';
 import { requireMember } from '../workspaces/access.ts';
 import { isManager, requireActive, requireChannel, requireJoined } from './access.ts';
 import { advanceRead, readStateColumns } from './read-state.ts';
@@ -53,7 +53,7 @@ const columns = {
 };
 
 export const channels = {
-  create: authed
+  create: authenticated
     .meta(
       openapi({
         method: 'POST',
@@ -93,7 +93,7 @@ export const channels = {
       });
     }),
 
-  openDirect: authed
+  openDirect: authenticated
     .meta(
       openapi({
         method: 'POST',
@@ -148,7 +148,7 @@ export const channels = {
       });
     }),
 
-  list: authed
+  list: authenticated
     .meta(
       openapi({
         method: 'GET',
@@ -170,7 +170,7 @@ export const channels = {
         .orderBy(asc(table.kind), asc(table.name), asc(table.id));
     }),
 
-  get: authed
+  get: authenticated
     .meta(openapi({ method: 'GET', path: '/channels/{channelId}', summary: 'Get a channel' }))
     .input(ChannelId)
     .output(Channel)
@@ -179,7 +179,7 @@ export const channels = {
       return findChannel(context.db, input.channelId, context.actor.id);
     }),
 
-  markRead: authed
+  markRead: authenticated
     .meta(
       openapi({
         method: 'POST',
@@ -224,7 +224,7 @@ export const channels = {
       });
     }),
 
-  members: authed
+  members: authenticated
     .meta(
       openapi({
         method: 'GET',
@@ -258,7 +258,7 @@ export const channels = {
         .orderBy(asc(users.name));
     }),
 
-  join: authed
+  join: authenticated
     .meta(
       openapi({
         method: 'POST',
@@ -277,7 +277,7 @@ export const channels = {
       );
     }),
 
-  addMember: authed
+  addMember: authenticated
     .meta(
       openapi({
         method: 'POST',
@@ -297,7 +297,7 @@ export const channels = {
       );
     }),
 
-  leave: authed
+  leave: authenticated
     .meta(
       openapi({ method: 'POST', path: '/channels/{channelId}/leave', summary: 'Leave a channel' }),
     )
@@ -328,7 +328,7 @@ export const channels = {
       });
     }),
 
-  archive: authed
+  archive: authenticated
     .meta(
       openapi({
         method: 'POST',

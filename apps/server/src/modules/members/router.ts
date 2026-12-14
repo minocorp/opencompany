@@ -11,7 +11,7 @@ import {
 } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import type { Emit } from '../../events/log.ts';
-import { authed, human } from '../../orpc/base.ts';
+import { authenticated, human } from '../../orpc/base.ts';
 import { requireMember, Role } from '../workspaces/access.ts';
 
 const rank = { member: 1, admin: 2, owner: 3 } satisfies Record<Role, number>;
@@ -29,7 +29,7 @@ const Target = z.object({ workspaceId: z.uuid(), userId: z.uuid() });
 type Membership = { userId: string; role: Role; kind: 'human' | 'bot' };
 
 export const members = {
-  list: authed
+  list: authenticated
     .meta(
       openapi({
         method: 'GET',
@@ -55,7 +55,7 @@ export const members = {
         .orderBy(asc(users.name));
     }),
 
-  updateRole: authed
+  updateRole: authenticated
     .meta(
       openapi({
         method: 'PATCH',
@@ -93,7 +93,7 @@ export const members = {
       }),
     ),
 
-  remove: authed
+  remove: authenticated
     .meta(
       openapi({
         method: 'DELETE',

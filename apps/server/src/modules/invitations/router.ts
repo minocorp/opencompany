@@ -4,7 +4,7 @@ import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { invitations as table, members, workspaces } from '@opencompany/db/schema';
 import { generateToken, hashToken } from '../../auth/token.ts';
-import { authed, human, procedure } from '../../orpc/base.ts';
+import { authenticated, human, procedure } from '../../orpc/base.ts';
 import { requireManager } from '../workspaces/access.ts';
 
 const day = 24 * 60 * 60 * 1000;
@@ -33,7 +33,7 @@ const columns = {
 };
 
 export const invitations = {
-  create: authed
+  create: authenticated
     .meta(
       openapi({
         method: 'POST',
@@ -65,7 +65,7 @@ export const invitations = {
       return { ...invitation!, token };
     }),
 
-  list: authed
+  list: authenticated
     .meta(
       openapi({
         method: 'GET',
@@ -84,7 +84,7 @@ export const invitations = {
         .orderBy(asc(table.createdAt));
     }),
 
-  revoke: authed
+  revoke: authenticated
     .meta(
       openapi({
         method: 'DELETE',
