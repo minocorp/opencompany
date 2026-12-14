@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { AnyExtension } from '@tiptap/core';
 import { useEditor, type UseEditorOptions } from '@tiptap/react';
-import { useState, type DependencyList } from 'react';
+import { useEffect, useRef, useState, type DependencyList } from 'react';
 import { teamsQuery } from '@/entities/issue';
 import { richTextExtensions, type RichTextMenus } from './extensions.ts';
 import type { ImageTarget } from './images.ts';
@@ -41,6 +41,7 @@ export function useRichEditor(
     blocks: new MenuStore(),
     links: new MenuStore(),
   }));
+  const currentPlaceholder = useRef(placeholder);
   const editor = useEditor(
     {
       ...options,
@@ -53,7 +54,7 @@ export function useRichEditor(
             (queryClient.getQueryData(teamsQuery(workspace.id).queryKey) ?? []).map(
               ({ key }) => key,
             ),
-          placeholder,
+          placeholder: () => currentPlaceholder.current,
           images,
           collaborative,
           openLink: (href) => {
@@ -66,5 +67,10 @@ export function useRichEditor(
     },
     dependencies,
   );
+  useEffect(() => {
+    if (currentPlaceholder.current === placeholder) return;
+    currentPlaceholder.current = placeholder;
+    if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr);
+  }, [editor, placeholder]);
   return { editor, menus };
 }

@@ -77,7 +77,7 @@ export function richTextExtensions({
   links: LinkSource;
   blocks: boolean;
   issueKeys: () => string[];
-  placeholder: string;
+  placeholder: () => string;
   images: ImageTarget | undefined;
   openLink: (href: string) => void;
   collaborative: boolean;
@@ -96,7 +96,7 @@ export function richTextExtensions({
       },
     }),
     Placeholder.configure({
-      placeholder: ({ node }) => (node.type.name === 'heading' ? 'Heading' : placeholder),
+      placeholder: ({ node }) => (node.type.name === 'heading' ? 'Heading' : placeholder()),
     }),
     menuTrigger('linkMenu', '@', menus.links, links),
     ...(blocks
