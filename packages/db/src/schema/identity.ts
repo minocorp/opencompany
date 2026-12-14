@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, index, pgEnum, snakeCase, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { check, index, jsonb, pgEnum, snakeCase, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { createdAt, id, updatedAt } from './columns.ts';
 
 export const userKind = pgEnum('user_kind', ['human', 'bot']);
@@ -12,6 +12,10 @@ export const users = snakeCase.table(
     name: text().notNull(),
     email: text().unique(),
     passwordHash: text(),
+    avatar: jsonb().$type<{ id: string; contentType: string; size: number }>(),
+    statusEmoji: text(),
+    statusText: text(),
+    statusExpiresAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
