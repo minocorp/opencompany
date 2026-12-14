@@ -3,6 +3,9 @@
   "workspaces": {
     "apps/server": {
       "ignoreDependencies": ["pino-pretty"]
+    },
+    "packages/ui": {
+      "ignoreDependencies": ["@typescript/typescript6"]
     }
   }
 }

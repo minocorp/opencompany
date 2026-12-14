@@ -27,10 +27,13 @@ The server listens on `http://localhost:3000`:
 
 ```sh
 vp check         # format + lint + type check
-vp test          # tests
+vp test          # tests, including component stories in Chromium
 vp run -r build  # build every package
 pnpm knip        # unused files, exports and deps
 ```
+
+The design system lives in `packages/ui` (shadcn on Base UI, Tailwind 4).
+Browse it with `pnpm --filter @opencompany/ui storybook`.
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
