@@ -41,6 +41,16 @@ const limitOf = (value: string) => (value.trim() === '' ? null : Number(value));
 
 const shownLimit = (value: number | null) => (value === null ? '' : String(value));
 
+const surfaceNames = {
+  slash: 'Slash command',
+  message_action: 'Message menu',
+  issue_action: 'Issue menu',
+  ui: 'Buttons',
+  app: 'Apps',
+  voice: 'Calls',
+  mcp: 'MCP',
+} as const;
+
 export function BotSettingsDialog({ bot, onClose }: { bot: Bot | null; onClose: () => void }) {
   return (
     <Dialog open={bot !== null} onOpenChange={(open) => !open && onClose()}>
@@ -393,8 +403,15 @@ function BotForm({
           <ul className="grid gap-1 text-sm">
             {tools.map((tool) => (
               <li key={tool.name} className="flex gap-2">
-                <span className="font-medium">/{tool.name}</span>
-                <span className="truncate text-muted-foreground">{tool.description}</span>
+                <span className="font-medium">
+                  {tool.surfaces.includes('slash') ? `/${tool.name}` : tool.name}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                  {tool.description}
+                </span>
+                <span className="shrink-0 text-muted-foreground">
+                  {tool.surfaces.map((surface) => surfaceNames[surface]).join(', ')}
+                </span>
               </li>
             ))}
           </ul>
