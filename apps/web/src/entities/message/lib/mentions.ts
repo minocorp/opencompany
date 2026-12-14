@@ -5,3 +5,7 @@ export function mentionedIds(body: string) {
     ...new Set(Array.from(body.matchAll(mentionPattern), (match) => match[1]!.toLowerCase())),
   ];
 }
+
+export function plainText(body: string, nameOf: (userId: string) => string) {
+  return body.replaceAll(mentionPattern, (_, id: string) => `@${nameOf(id.toLowerCase())}`);
+}

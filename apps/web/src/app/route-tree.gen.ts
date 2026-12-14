@@ -18,6 +18,7 @@ import { Route as AuthedNewRouteImport } from './routes/_authed/new'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AuthedWorkspaceIndexRouteImport } from './routes/_authed/$workspace/index'
 import { Route as AuthedWorkspaceMentionsRouteImport } from './routes/_authed/$workspace/mentions'
+import { Route as AuthedWorkspaceSearchRouteImport } from './routes/_authed/$workspace/search'
 import { Route as AuthedWorkspaceSettingsRouteImport } from './routes/_authed/$workspace/settings'
 import { Route as AuthedWorkspaceCChannelIdRouteImport } from './routes/_authed/$workspace/c.$channelId'
 
@@ -65,6 +66,11 @@ const AuthedWorkspaceMentionsRoute = AuthedWorkspaceMentionsRouteImport.update({
   path: '/mentions',
   getParentRoute: () => AuthedWorkspaceRouteRoute,
 } as any)
+const AuthedWorkspaceSearchRoute = AuthedWorkspaceSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => AuthedWorkspaceRouteRoute,
+} as any)
 const AuthedWorkspaceSettingsRoute = AuthedWorkspaceSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -85,6 +91,7 @@ export interface FileRoutesByFullPath {
   '/new': typeof AuthedNewRoute
   '/invite/$token': typeof InviteTokenRoute
   '/$workspace/mentions': typeof AuthedWorkspaceMentionsRoute
+  '/$workspace/search': typeof AuthedWorkspaceSearchRoute
   '/$workspace/settings': typeof AuthedWorkspaceSettingsRoute
   '/$workspace/': typeof AuthedWorkspaceIndexRoute
   '/$workspace/c/$channelId': typeof AuthedWorkspaceCChannelIdRoute
@@ -96,6 +103,7 @@ export interface FileRoutesByTo {
   '/invite/$token': typeof InviteTokenRoute
   '/': typeof AuthedIndexRoute
   '/$workspace/mentions': typeof AuthedWorkspaceMentionsRoute
+  '/$workspace/search': typeof AuthedWorkspaceSearchRoute
   '/$workspace/settings': typeof AuthedWorkspaceSettingsRoute
   '/$workspace': typeof AuthedWorkspaceIndexRoute
   '/$workspace/c/$channelId': typeof AuthedWorkspaceCChannelIdRoute
@@ -110,6 +118,7 @@ export interface FileRoutesById {
   '/invite/$token': typeof InviteTokenRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/$workspace/mentions': typeof AuthedWorkspaceMentionsRoute
+  '/_authed/$workspace/search': typeof AuthedWorkspaceSearchRoute
   '/_authed/$workspace/settings': typeof AuthedWorkspaceSettingsRoute
   '/_authed/$workspace/': typeof AuthedWorkspaceIndexRoute
   '/_authed/$workspace/c/$channelId': typeof AuthedWorkspaceCChannelIdRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/new'
     | '/invite/$token'
     | '/$workspace/mentions'
+    | '/$workspace/search'
     | '/$workspace/settings'
     | '/$workspace/'
     | '/$workspace/c/$channelId'
@@ -135,6 +145,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/'
     | '/$workspace/mentions'
+    | '/$workspace/search'
     | '/$workspace/settings'
     | '/$workspace'
     | '/$workspace/c/$channelId'
@@ -148,6 +159,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/_authed/'
     | '/_authed/$workspace/mentions'
+    | '/_authed/$workspace/search'
     | '/_authed/$workspace/settings'
     | '/_authed/$workspace/'
     | '/_authed/$workspace/c/$channelId'
@@ -225,6 +237,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWorkspaceMentionsRouteImport
       parentRoute: typeof AuthedWorkspaceRouteRoute
     }
+    '/_authed/$workspace/search': {
+      id: '/_authed/$workspace/search'
+      path: '/search'
+      fullPath: '/$workspace/search'
+      preLoaderRoute: typeof AuthedWorkspaceSearchRouteImport
+      parentRoute: typeof AuthedWorkspaceRouteRoute
+    }
     '/_authed/$workspace/settings': {
       id: '/_authed/$workspace/settings'
       path: '/settings'
@@ -244,6 +263,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthedWorkspaceRouteRouteChildren {
   AuthedWorkspaceMentionsRoute: typeof AuthedWorkspaceMentionsRoute
+  AuthedWorkspaceSearchRoute: typeof AuthedWorkspaceSearchRoute
   AuthedWorkspaceSettingsRoute: typeof AuthedWorkspaceSettingsRoute
   AuthedWorkspaceIndexRoute: typeof AuthedWorkspaceIndexRoute
   AuthedWorkspaceCChannelIdRoute: typeof AuthedWorkspaceCChannelIdRoute
@@ -251,6 +271,7 @@ interface AuthedWorkspaceRouteRouteChildren {
 
 const AuthedWorkspaceRouteRouteChildren: AuthedWorkspaceRouteRouteChildren = {
   AuthedWorkspaceMentionsRoute: AuthedWorkspaceMentionsRoute,
+  AuthedWorkspaceSearchRoute: AuthedWorkspaceSearchRoute,
   AuthedWorkspaceSettingsRoute: AuthedWorkspaceSettingsRoute,
   AuthedWorkspaceIndexRoute: AuthedWorkspaceIndexRoute,
   AuthedWorkspaceCChannelIdRoute: AuthedWorkspaceCChannelIdRoute,

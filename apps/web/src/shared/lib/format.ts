@@ -14,3 +14,11 @@ export function initials(name: string) {
     .map((part) => part[0]!.toUpperCase())
     .join('');
 }
+
+const units = ['B', 'KB', 'MB', 'GB'];
+
+export function formatBytes(bytes: number) {
+  const exponent = Math.min(Math.floor(Math.log(Math.max(bytes, 1)) / Math.log(1024)), 3);
+  const value = bytes / 1024 ** exponent;
+  return `${value.toFixed(exponent === 0 || value >= 10 ? 0 : 1)} ${units[exponent]}`;
+}

@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite-plus';
+import { emojibase } from './emojibase.ts';
 
 const server = 'http://localhost:3000';
 
@@ -15,13 +16,14 @@ export default defineConfig({
     }),
     react(),
     tailwindcss(),
+    emojibase(),
   ],
   resolve: {
     alias: { '@': `${import.meta.dirname}/src` },
   },
   server: {
     proxy: Object.fromEntries(
-      ['/rpc', '/api', '/auth', '/mcp', '/health'].map((path) => [path, server]),
+      ['/rpc', '/api', '/auth', '/files', '/mcp', '/health'].map((path) => [path, server]),
     ),
   },
 });

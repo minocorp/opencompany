@@ -9,3 +9,12 @@ export function channelLabel(
   const others = channel.participantIds.filter((id) => id !== viewerId);
   return (others.length > 0 ? others : [viewerId]).map(nameOf).join(', ');
 }
+
+export function channelPlace(
+  channel: Pick<Channel, 'kind' | 'name' | 'participantIds'>,
+  viewerId: string,
+  nameOf: (userId: string) => string,
+) {
+  const label = channelLabel(channel, viewerId, nameOf);
+  return channel.kind === 'direct' ? label : `#${label}`;
+}
