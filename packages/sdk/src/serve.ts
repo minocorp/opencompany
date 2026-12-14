@@ -54,11 +54,14 @@ export async function serve(connection: ClientOptions, options: ServeOptions): P
     options.onError ?? ((error, context) => console.error('opencompany bot', context, error));
   const status = options.onStatus ?? (() => {});
   let attempt = 0;
+  let lastClose: string | undefined;
 
   for (;;) {
     if (options.signal?.aborted) return status('closed');
-    status(attempt === 0 ? 'connecting' : 'reconnecting');
+    if (attempt === 0) status('connecting');
+    else status('reconnecting', lastClose);
     const closed = await connect();
+    lastClose = `closed ${closed.code}${closed.reason ? `: ${closed.reason}` : ''}`;
     if (options.signal?.aborted) return status('closed');
     if (final.has(closed.code)) {
       status('closed', closed.reason);
