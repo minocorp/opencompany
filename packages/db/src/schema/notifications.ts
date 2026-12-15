@@ -1,4 +1,4 @@
-import { check, index, snakeCase, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, index, snakeCase, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { messages } from './chat.ts';
 import { documents } from './documents.ts';
@@ -20,6 +20,20 @@ export const pushSubscriptions = snakeCase.table(
     createdAt: createdAt(),
   },
   (table) => [index().on(table.userId)],
+);
+
+export const desktopConnections = snakeCase.table(
+  'desktop_connections',
+  {
+    id: uuid().primaryKey(),
+    instanceId: uuid().notNull(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    away: boolean().notNull().default(false),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [index().on(table.userId), index().on(table.instanceId), index().on(table.expiresAt)],
 );
 
 export const settings = snakeCase.table('settings', {

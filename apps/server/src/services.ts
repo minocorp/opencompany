@@ -9,6 +9,7 @@ import type { Media } from './modules/calls/media.ts';
 import type { Live } from './live/live.ts';
 import type { Announcer } from './bots/announce.ts';
 import type { BotPlatform } from './bots/platform.ts';
+import type { Desktop } from './notifications/desktop.ts';
 import type { Inbox } from './notifications/inbox.ts';
 import type { Push } from './notifications/push.ts';
 import type { Storage } from './storage/file.ts';
@@ -24,6 +25,7 @@ export type Services = {
   secureCookies: boolean;
   storage: Storage;
   push: Push;
+  desktop: Desktop;
   bots: BotPlatform;
   announce: Announcer;
   inbox: Inbox;

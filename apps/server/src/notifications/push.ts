@@ -6,6 +6,7 @@ import type { Database } from '@opencompany/db';
 import type { Logger } from '../lib/logger.ts';
 import { recipientsOf, type Delivery } from './recipients.ts';
 import { assignmentOf } from './assignment.ts';
+import type { Desktop } from './desktop.ts';
 
 export type Push = ReturnType<typeof createPush>;
 
@@ -23,7 +24,7 @@ export function pushSubject(publicUrl: URL) {
 export function createPush(
   db: Database,
   logger: Logger,
-  { subject, send = sendNotification }: { subject: string; send?: Send },
+  { subject, desktop, send = sendNotification }: { subject: string; desktop: Desktop; send?: Send },
 ) {
   let keys: Promise<VapidKeys> | undefined;
 
@@ -37,8 +38,11 @@ export function createPush(
 
   async function deliver({ userIds, notification }: Delivery) {
     if (userIds.length === 0) return;
+    const atDesktop = await desktop.deliver(userIds, notification);
+    const away = userIds.filter((userId) => !atDesktop.has(userId));
+    if (away.length === 0) return;
     const [subscriptions, { publicKey, privateKey }] = await Promise.all([
-      db.select().from(pushSubscriptions).where(inArray(pushSubscriptions.userId, userIds)),
+      db.select().from(pushSubscriptions).where(inArray(pushSubscriptions.userId, away)),
       vapidKeys(),
     ]);
     const payload = JSON.stringify(notification);

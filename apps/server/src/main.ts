@@ -8,6 +8,7 @@ import { createEventLog } from './events/log.ts';
 import { createLifecycle } from './lifecycle.ts';
 import { createLogger } from './lib/logger.ts';
 import { createLive } from './live/live.ts';
+import { createDesktop } from './notifications/desktop.ts';
 import { createPush, pushSubject } from './notifications/push.ts';
 import { createJanitor } from './storage/janitor.ts';
 import { createStorage } from './storage/storage.ts';
@@ -31,6 +32,8 @@ const broker = createBroker(database.db, database.channel, logger);
 await broker.start();
 const live = createLive(database.db, database.channel, logger);
 await live.start();
+const desktop = createDesktop(database.db, database.channel, logger);
+await desktop.start();
 const storage = createStorage(config.storage);
 const janitor = createJanitor(database.db, storage, logger);
 const events = createEventLog(database.db, broker);
@@ -74,7 +77,8 @@ const services = {
   callKeeper,
   secureCookies: config.publicUrl.protocol === 'https:',
   storage,
-  push: createPush(database.db, logger, { subject: pushSubject(config.publicUrl) }),
+  push: createPush(database.db, logger, { subject: pushSubject(config.publicUrl), desktop }),
+  desktop,
   bots,
   announce,
   inbox,
@@ -104,6 +108,7 @@ injectWebSocket(server);
 
 lifecycle.onShutdown(() => broker.stop());
 lifecycle.onShutdown(() => live.stop());
+lifecycle.onShutdown(() => desktop.stop());
 lifecycle.onShutdown(() => janitor.stop());
 lifecycle.onShutdown(() => bots.stop());
 lifecycle.onShutdown(() => cycleClock.stop());

@@ -17,6 +17,7 @@ import { createBroker } from '../events/broker.ts';
 import { createEventLog } from '../events/log.ts';
 import { createLifecycle } from '../lifecycle.ts';
 import { createLive } from '../live/live.ts';
+import { createDesktop } from '../notifications/desktop.ts';
 import { createPush } from '../notifications/push.ts';
 import type { ApiClient } from '../orpc/router.ts';
 import { diskStorage } from '../storage/disk.ts';
@@ -96,12 +97,21 @@ export async function createHarness() {
     webRoot,
     signUpMode = 'open',
     google: offersGoogle = true,
-  }: { webRoot?: string; signUpMode?: 'open' | 'invite'; google?: boolean } = {}) {
+    publicOrigin = origin,
+  }: {
+    webRoot?: string;
+    signUpMode?: 'open' | 'invite';
+    google?: boolean;
+    /** Where a real browser reaches this instance, for tests that drive one. */
+    publicOrigin?: string;
+  } = {}) {
     const logger = pino({ level: process.env.TEST_LOG_LEVEL ?? 'silent' });
     const broker = createBroker(db, channel, logger);
     await broker.start();
     const live = createLive(db, channel, logger);
     await live.start();
+    const desktop = createDesktop(db, channel, logger);
+    await desktop.start();
 
     const events = createEventLog(db, broker);
     const inbox = createInbox(db, events, logger);
@@ -127,6 +137,7 @@ export async function createHarness() {
     lifecycle.onShutdown(() => collaboration.stop());
     lifecycle.onShutdown(() => broker.stop());
     lifecycle.onShutdown(() => live.stop());
+    lifecycle.onShutdown(() => desktop.stop());
 
     const services = {
       db,
@@ -138,23 +149,24 @@ export async function createHarness() {
       callKeeper,
       secureCookies: false,
       storage,
-      push: createPush(db, logger, { subject: 'mailto:push@localhost', send }),
+      push: createPush(db, logger, { subject: 'mailto:push@localhost', desktop, send }),
+      desktop,
       bots,
       announce,
       inbox,
-      publicUrl: origin,
+      publicUrl: publicOrigin,
       maxUploadBytes: 1024 * 1024,
       mailer,
       signUpMode,
       google: offersGoogle ? google : null,
     };
     bots.onInterrupted(createStreamCloser(services));
-    const { app, injectWebSocket } = createApp(services, lifecycle, origin, webRoot);
+    const { app, injectWebSocket } = createApp(services, lifecycle, publicOrigin, webRoot);
 
-    async function listen() {
+    async function listen(requestedPort = 0) {
       const server = await new Promise<ServerType>((resolve) => {
         const started: ServerType = serve(
-          { fetch: app.fetch, port: 0, hostname: '127.0.0.1' },
+          { fetch: app.fetch, port: requestedPort, hostname: '127.0.0.1' },
           () => resolve(started),
         );
       });
@@ -174,11 +186,11 @@ export async function createHarness() {
       app.fetch(
         input instanceof Request
           ? new Request(input, init)
-          : new Request(new URL(input, origin), init),
+          : new Request(new URL(input, publicOrigin), init),
       );
 
     const client = (headers: Record<string, string>): ApiClient =>
-      createORPCClient(new RPCLink({ origin, url: '/rpc', fetch, headers }));
+      createORPCClient(new RPCLink({ origin: publicOrigin, url: '/rpc', fetch, headers }));
 
     async function signUp(email: string) {
       const response = await fetch(
@@ -186,13 +198,13 @@ export async function createHarness() {
         json({ name: email.split('@')[0], email, password: 'correct-horse-battery' }),
       );
       const cookie = response.headers.get('set-cookie')?.split(';')[0] ?? '';
-      return { response, cookie, rpc: client({ cookie, origin }) };
+      return { response, cookie, rpc: client({ cookie, origin: publicOrigin }) };
     }
 
     async function connectMcp(token: string) {
       const mcp = new Client({ name: 'test-agent', version: '0.0.0' });
       await mcp.connect(
-        new StreamableHTTPClientTransport(new URL('/mcp', origin), {
+        new StreamableHTTPClientTransport(new URL('/mcp', publicOrigin), {
           fetch,
           requestInit: { headers: { authorization: `Bearer ${token}` } },
         }),
