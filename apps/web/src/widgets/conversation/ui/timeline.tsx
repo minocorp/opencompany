@@ -115,12 +115,9 @@ export function Timeline({
                 key={row.key}
                 role="separator"
                 aria-label="New messages"
-                className={cn('flex items-center gap-2 px-4 pt-2', inset && 'md:px-8')}
+                className={cn('px-4 pt-3 pb-1', inset && 'md:px-8')}
               >
-                <div className="h-px flex-1 bg-destructive/60" />
-                <span className="rounded-sm bg-destructive px-1 text-2xs leading-4 font-semibold text-destructive-foreground uppercase">
-                  New
-                </span>
+                <span className="text-xs font-medium text-destructive">New messages</span>
               </div>
             );
           }
