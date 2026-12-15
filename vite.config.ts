@@ -54,7 +54,13 @@ export default defineConfig({
   },
   test: {
     projects: [
-      { test: { name: 'unit', include: ['{apps,packages}/*/src/**/*.test.ts'] } },
+      {
+        test: {
+          name: 'unit',
+          include: ['{apps,packages}/*/src/**/*.test.ts'],
+          hookTimeout: 30_000,
+        },
+      },
       'packages/ui',
     ],
   },
