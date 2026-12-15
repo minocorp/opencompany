@@ -93,6 +93,21 @@ export const passwordResets = snakeCase.table(
   (table) => [index().on(table.userId)],
 );
 
+export const desktopSignIns = snakeCase.table(
+  'desktop_sign_ins',
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: text().notNull().unique(),
+    challenge: text().notNull(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index().on(table.userId)],
+);
+
 export const apiKeys = snakeCase.table(
   'api_keys',
   {

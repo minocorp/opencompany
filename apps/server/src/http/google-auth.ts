@@ -4,6 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { userIdentities, users } from '@opencompany/db/schema';
 import { sessionCookie } from '../auth/cookie.ts';
+import { Challenge, desktopReturn, issueDesktopCode } from '../auth/desktop.ts';
 import type { ExternalIdentity } from '../auth/google.ts';
 import { mayJoin } from '../auth/join.ts';
 import { validateSession } from '../auth/sessions.ts';
@@ -19,6 +20,7 @@ const Flow = z.object({
   verifier: z.string(),
   redirect: z.string(),
   intent: z.enum(['sign-in', 'link']),
+  challenge: Challenge.optional(),
 });
 type Flow = z.infer<typeof Flow>;
 
@@ -72,7 +74,8 @@ export function googleAuth(services: Services) {
     return url.pathname + url.search;
   }
 
-  function fail(c: Context, flow: Pick<Flow, 'intent' | 'redirect'>, error: Failure) {
+  function fail(c: Context, flow: Pick<Flow, 'intent' | 'redirect' | 'challenge'>, error: Failure) {
+    if (flow.challenge) return c.redirect(desktopReturn({ error, redirect: flow.redirect }));
     return c.redirect(
       flow.intent === 'link' ? withError(flow.redirect, error) : signInPage(flow.redirect, error),
     );
@@ -84,7 +87,11 @@ export function googleAuth(services: Services) {
     return session?.user.kind === 'human' ? session.user : null;
   }
 
-  async function enter(c: Context, userId: string, redirect: string) {
+  async function enter(c: Context, userId: string, { redirect, challenge }: Flow) {
+    if (challenge) {
+      const code = await issueDesktopCode(db, userId, challenge);
+      return c.redirect(desktopReturn({ code, redirect }));
+    }
     const headers = await startSession(services, c, userId);
     c.header('Set-Cookie', headers['Set-Cookie'], { append: true });
     return c.redirect(redirect);
@@ -111,7 +118,7 @@ export function googleAuth(services: Services) {
 
   async function signIn(c: Context, flow: Flow, identity: ExternalIdentity) {
     const linked = await ownerOf(identity);
-    if (linked) return enter(c, linked, flow.redirect);
+    if (linked) return enter(c, linked, flow);
 
     const [existing] = await db
       .select({ id: users.id, emailVerifiedAt: users.emailVerifiedAt })
@@ -120,7 +127,7 @@ export function googleAuth(services: Services) {
     if (existing) {
       if (!existing.emailVerifiedAt || !(await connect(existing.id, identity)))
         return fail(c, flow, 'account_exists');
-      return enter(c, existing.id, flow.redirect);
+      return enter(c, existing.id, flow);
     }
 
     if (!(await mayJoin(db, signUpMode, invitationOf(flow.redirect))))
@@ -146,7 +153,7 @@ export function googleAuth(services: Services) {
       return user.id;
     });
     if (!created) return fail(c, flow, 'account_exists');
-    return enter(c, created, flow.redirect);
+    return enter(c, created, flow);
   }
 
   async function link(c: Context, flow: Flow, identity: ExternalIdentity) {
@@ -168,10 +175,13 @@ export function googleAuth(services: Services) {
       const redirect = safeRedirect(c.req.query('redirect'));
       const intent = c.req.query('intent') === 'link' ? 'link' : 'sign-in';
       if (intent === 'link' && !(await signedInHuman(c))) return c.redirect(signInPage(redirect));
+      const desktop = intent === 'sign-in' && c.req.query('client') === 'desktop';
+      const challenge = desktop ? Challenge.safeParse(c.req.query('challenge')).data : undefined;
+      if (desktop && !challenge) return c.text('A desktop sign-in needs a challenge', 400);
 
       try {
         const { url, checks } = await google.start();
-        const flow: Flow = { ...checks, redirect, intent };
+        const flow: Flow = { ...checks, redirect, intent, ...(challenge && { challenge }) };
         setCookie(c, flowCookie, Buffer.from(JSON.stringify(flow)).toString('base64url'), {
           ...cookieOptions,
           maxAge: flowLifetime,
@@ -179,15 +189,17 @@ export function googleAuth(services: Services) {
         return c.redirect(url.href);
       } catch (error) {
         logger.error({ error }, 'google sign-in could not start');
-        return fail(c, { intent, redirect }, 'google_failed');
+        return fail(c, { intent, redirect, ...(challenge && { challenge }) }, 'google_failed');
       }
     })
     .get('/callback', async (c) => {
       const flow = readFlow(getCookie(c, flowCookie));
       deleteCookie(c, flowCookie, cookieOptions);
       if (!google || !flow) return c.redirect(signInPage('/', 'google_failed'));
-      if (c.req.query('error'))
+      if (c.req.query('error')) {
+        if (flow.challenge) return c.redirect(desktopReturn({ redirect: flow.redirect }));
         return c.redirect(flow.intent === 'link' ? flow.redirect : signInPage(flow.redirect));
+      }
 
       const requested = new URL(c.req.url);
       let identity: ExternalIdentity;

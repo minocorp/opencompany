@@ -3,6 +3,7 @@ import { and, eq, gt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { passwordResets, sessions, users } from '@opencompany/db/schema';
 import { sessionCookie } from '../auth/cookie.ts';
+import { DesktopRedemption, redeemDesktopCode } from '../auth/desktop.ts';
 import { hashPassword, verifyPassword } from '../auth/password.ts';
 import { mayJoin } from '../auth/join.ts';
 import { deleteSession, guestLifetime } from '../auth/sessions.ts';
@@ -136,6 +137,14 @@ export function auth(services: Services) {
         return reset.userId;
       });
       if (!userId) return c.json({ error: 'invalid_token' }, 400);
+      return c.body(null, 204, await startSession(services, c, userId));
+    })
+    .post('/desktop', async (c) => {
+      const input = DesktopRedemption.safeParse(await c.req.json().catch(() => null));
+      if (!input.success)
+        return c.json({ error: 'invalid_input', issues: input.error.issues }, 400);
+      const userId = await redeemDesktopCode(db, input.data.code, input.data.verifier);
+      if (!userId) return c.json({ error: 'invalid_code' }, 400);
       return c.body(null, 204, await startSession(services, c, userId));
     })
     .post('/guest', async (c) => {

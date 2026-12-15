@@ -27,6 +27,7 @@ catalog:
   zod: ^4.6.7
 
 allowBuilds:
+  electron-winstaller: false
   esbuild: false
 
 minimumReleaseAgeExclude:

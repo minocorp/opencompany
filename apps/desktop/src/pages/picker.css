@@ -1,0 +1,77 @@
+body.picker {
+  display: flex;
+  flex-direction: column;
+  place-items: stretch;
+  height: 100vh;
+  padding: 0;
+  background: var(--background);
+}
+
+.picker header {
+  padding: 20px 20px 12px;
+}
+
+.sources {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  align-content: start;
+  gap: 12px;
+  padding: 4px 20px 20px;
+  overflow-y: auto;
+}
+
+.source {
+  display: grid;
+  gap: 8px;
+  height: auto;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--foreground);
+  font-weight: 400;
+  text-align: left;
+}
+
+.source[aria-checked='true'] {
+  border-color: var(--foreground);
+  background: var(--muted);
+}
+
+.source img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+  border-radius: 6px;
+  background: var(--muted);
+}
+
+.source span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.picker footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.audio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+}
+
+.audio[hidden] {
+  display: none;
+}

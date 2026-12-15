@@ -1,0 +1,176 @@
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { BrowserWindow, nativeTheme, screen, shell, type WebContents } from 'electron';
+import { openedAtLogin } from './login.ts';
+import { googleSignIn, isExternal, isInside } from './rules.ts';
+import { store } from './store.ts';
+
+export type Page = 'setup' | 'offline' | 'picker';
+
+const pagesDir = join(__dirname, 'pages');
+export const preloadPath = join(__dirname, 'preload.cjs');
+
+export function pageUrl(name: Page, query: Record<string, string> = {}) {
+  const url = pathToFileURL(join(pagesDir, `${name}.html`));
+  for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
+  return url.href;
+}
+
+/** Whether a URL is one of the app's own pages. */
+export function isPage(url: string, name?: Page) {
+  const bare = url.split(/[?#]/)[0];
+  const names: Page[] = name ? [name] : ['setup', 'offline', 'picker'];
+  return names.some((page) => bare === pathToFileURL(join(pagesDir, `${page}.html`)).href);
+}
+
+const isGoogleAccounts = (url: string) => {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return protocol === 'https:' && hostname === 'accounts.google.com';
+  } catch {
+    return false;
+  }
+};
+
+let main: BrowserWindow | null = null;
+let quitting = false;
+let onGoogleSignIn: (redirect: string) => void = () => {};
+
+export const mainWindow = () => main;
+
+export function setQuitting() {
+  quitting = true;
+}
+
+export function reveal() {
+  if (!main) return;
+  if (main.isMinimized()) main.restore();
+  main.show();
+  main.focus();
+}
+
+export function showServer(path = '/') {
+  const origin = store.server();
+  if (!main) return;
+  if (!origin) return void main.loadURL(pageUrl('setup'));
+  void main.loadURL(new URL(path, origin).href);
+}
+
+export function showSetup() {
+  void main?.loadURL(pageUrl('setup'));
+}
+
+/** Keeps every page of the app on its server: other links open in the system browser. */
+export function guard(contents: WebContents) {
+  contents.on('will-attach-webview', (event) => event.preventDefault());
+
+  contents.on('will-navigate', (event, url) => {
+    const origin = store.server();
+    const signIn = googleSignIn(url, origin);
+    if (signIn !== null) {
+      event.preventDefault();
+      return onGoogleSignIn(signIn);
+    }
+    // Connecting Google to a signed-in account happens on Google's own pages.
+    if (isInside(url, origin) || isGoogleAccounts(url)) return;
+    event.preventDefault();
+    if (isExternal(url)) void shell.openExternal(url);
+  });
+
+  contents.setWindowOpenHandler(({ url }) => {
+    const origin = store.server();
+    const signIn = googleSignIn(url, origin);
+    if (signIn !== null) {
+      onGoogleSignIn(signIn);
+      return { action: 'deny' };
+    }
+    // Files and previews need the session, so they open in an app window.
+    if (isInside(url, origin))
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          autoHideMenuBar: true,
+          webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+        },
+      };
+    if (isExternal(url)) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+}
+
+function visibleBounds() {
+  const saved = store.get().window;
+  if (!saved) return null;
+  const visible = screen.getAllDisplays().some(({ workArea }) => {
+    const right = Math.min(saved.x + saved.width, workArea.x + workArea.width);
+    const bottom = Math.min(saved.y + saved.height, workArea.y + workArea.height);
+    return (
+      right - Math.max(saved.x, workArea.x) > 100 && bottom - Math.max(saved.y, workArea.y) > 100
+    );
+  });
+  return visible ? saved : null;
+}
+
+export function createMainWindow(options: { onGoogleSignIn: (redirect: string) => void }) {
+  onGoogleSignIn = options.onGoogleSignIn;
+  const bounds = visibleBounds();
+  const window = new BrowserWindow({
+    width: bounds?.width ?? 1280,
+    height: bounds?.height ?? 820,
+    ...(bounds && { x: bounds.x, y: bounds.y }),
+    minWidth: 720,
+    minHeight: 480,
+    show: false,
+    title: 'opencompany',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff',
+    webPreferences: {
+      preload: preloadPath,
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      webSecurity: true,
+      spellcheck: true,
+      // Notifications arrive through the page, so it keeps running while hidden.
+      backgroundThrottling: false,
+    },
+  });
+  main = window;
+  if (bounds?.maximized) window.maximize();
+  window.once('ready-to-show', () => {
+    if (!openedAtLogin()) window.show();
+  });
+
+  let saveTimer: NodeJS.Timeout | undefined;
+  const saveBounds = () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      if (window.isDestroyed() || window.isMinimized() || window.isFullScreen()) return;
+      store.set({ window: { ...window.getNormalBounds(), maximized: window.isMaximized() } });
+    }, 500);
+  };
+  window.on('resize', saveBounds);
+  window.on('move', saveBounds);
+
+  window.on('close', (event) => {
+    if (quitting) return;
+    if (process.platform === 'darwin' || store.get().closeToTray) {
+      event.preventDefault();
+      if (window.isFullScreen()) {
+        window.once('leave-full-screen', () => window.hide());
+        window.setFullScreen(false);
+      } else window.hide();
+    }
+  });
+  window.on('closed', () => {
+    main = null;
+  });
+
+  window.webContents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
+    // -3 is a navigation the app itself cancelled.
+    if (!isMainFrame || code === -3 || isPage(url)) return;
+    void window.loadURL(pageUrl('offline', { server: store.server() ?? '', error: description }));
+  });
+
+  showServer();
+  return window;
+}

@@ -1,0 +1,27 @@
+{
+  "name": "@opencompany/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The opencompany desktop app",
+  "homepage": "https://github.com/minocorp/opencompany",
+  "author": "minocorp",
+  "type": "module",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "vp pack",
+    "start": "vp pack && install-electron && electron .",
+    "package": "vp pack && electron-builder",
+    "e2e": "vp pack && install-electron && vp test --run"
+  },
+  "devDependencies": {
+    "@opencompany/db": "workspace:*",
+    "@opencompany/server": "workspace:*",
+    "@types/node": "catalog:",
+    "drizzle-orm": "catalog:",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "electron-updater": "6.8.11",
+    "playwright": "catalog:"
+  },
+  "productName": "opencompany"
+}

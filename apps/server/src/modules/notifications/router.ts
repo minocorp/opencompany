@@ -1,6 +1,13 @@
 import { openapi } from '@orpc/openapi';
+import { ORPCError, eventIterator } from '@orpc/server';
 import { z } from 'zod';
+import { DesktopNotification } from '../../notifications/desktop.ts';
 import { human } from '../../orpc/base.ts';
+
+const DesktopItem = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('connected'), data: z.object({ connectionId: z.uuid() }) }),
+  z.object({ type: z.literal('notification'), data: DesktopNotification }),
+]);
 
 const Endpoint = z.url().startsWith('https://').max(2048);
 const Key = z
@@ -44,5 +51,42 @@ export const notifications = {
     .input(z.object({ endpoint: Endpoint }))
     .handler(async ({ input, context }) => {
       await context.push.unsubscribe(context.actor.id, input.endpoint);
+    }),
+
+  stream: human
+    .meta(
+      openapi({
+        method: 'GET',
+        path: '/notifications/stream',
+        summary: 'Stream notifications to a desktop app',
+        description:
+          'Sends `connected` first, with the id to report away status for, then each notification as push would. While a stream is open and not away, push to browsers skips this person.',
+      }),
+    )
+    .output(eventIterator(DesktopItem))
+    .handler(async function* ({ context, signal }) {
+      const connection = await context.desktop.connect(context.actor.id);
+      try {
+        yield { type: 'connected' as const, data: { connectionId: connection.id } };
+        for await (const notification of connection.follow(signal))
+          yield { type: 'notification' as const, data: notification };
+      } finally {
+        await connection.close();
+      }
+    }),
+
+  setAway: human
+    .meta(
+      openapi({
+        method: 'PUT',
+        path: '/notifications/stream/{connectionId}/away',
+        summary: 'Say whether the person at a desktop app is away',
+        description: 'While away, browsers get push again.',
+      }),
+    )
+    .input(z.object({ connectionId: z.uuid(), away: z.boolean() }))
+    .handler(async ({ input, context }) => {
+      if (!(await context.desktop.setAway(context.actor.id, input.connectionId, input.away)))
+        throw new ORPCError('NOT_FOUND', { message: 'No such desktop connection' });
     }),
 };

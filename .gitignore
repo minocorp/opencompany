@@ -9,3 +9,4 @@ coverage/
 .DS_Store
 storybook-static
 apps/server/data/
+apps/desktop/release/
