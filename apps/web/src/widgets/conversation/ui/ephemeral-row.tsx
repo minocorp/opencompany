@@ -25,15 +25,29 @@ const botAvatar = (member: Member | undefined) =>
     <UserAvatar name="?" kind="bot" className="size-8" />
   );
 
-function Privately({ onDismiss }: { onDismiss: () => void }) {
+function Privately({ tool, onDismiss }: { tool: string | null; onDismiss?: () => void }) {
   return (
-    <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-      <EyeIcon className="size-3" />
-      Only visible to you ·
-      <button type="button" className="cursor-pointer hover:underline" onClick={onDismiss}>
-        Dismiss
-      </button>
-    </p>
+    <span className="flex items-center gap-1.5">
+      <EyeIcon className="size-3 shrink-0" />
+      <span className="truncate">
+        Only visible to you
+        {tool && (
+          <>
+            {' · '}
+            <span className="font-mono">/{tool}</span>
+          </>
+        )}
+      </span>
+      {onDismiss && (
+        <button
+          type="button"
+          className="ml-auto shrink-0 cursor-pointer rounded px-1 hover:bg-muted hover:text-foreground"
+          onClick={onDismiss}
+        >
+          Dismiss
+        </button>
+      )}
+    </span>
   );
 }
 
@@ -68,12 +82,12 @@ export function EphemeralRow({
   return (
     <MessageView
       message={{ createdAt: ephemeral.createdAt, editedAt: null, deletedAt: null }}
+      audience="viewer"
       preface={
-        ephemeral.toolUse?.tool && (
-          <>
-            You used <span className="font-mono">/{ephemeral.toolUse.tool}</span>
-          </>
-        )
+        <Privately
+          tool={ephemeral.toolUse?.tool ?? null}
+          onDismiss={() => dismiss.mutate({ ephemeralId: ephemeral.id })}
+        />
       }
       avatar={botAvatar(author)}
       author={<BotAuthor member={author} fallback="Bot" />}
@@ -90,7 +104,6 @@ export function EphemeralRow({
           <MessageBody body={ephemeral.body} {...renderers} />
         )
       }
-      footer={<Privately onDismiss={() => dismiss.mutate({ ephemeralId: ephemeral.id })} />}
     />
   );
 }
@@ -113,10 +126,12 @@ export function PendingCallRow({
   return (
     <MessageView
       message={{ createdAt: call.startedAt, editedAt: null, deletedAt: null }}
+      audience="viewer"
       preface={
-        <>
-          You used <span className="font-mono">/{call.tool}</span>
-        </>
+        <Privately
+          tool={call.tool}
+          {...(call.state !== 'working' && { onDismiss: () => dismissPendingCall(call.id) })}
+        />
       }
       avatar={botAvatar(bot)}
       author={<BotAuthor member={bot} fallback="Bot" />}
@@ -125,9 +140,6 @@ export function PendingCallRow({
           {call.state === 'working' && <Spinner className="size-3.5" />}
           {text}
         </p>
-      }
-      footer={
-        call.state !== 'working' && <Privately onDismiss={() => dismissPendingCall(call.id)} />
       }
     />
   );

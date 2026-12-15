@@ -33,6 +33,7 @@ export function MessageView({
   preface,
   compact = false,
   state = 'sent',
+  audience = 'everyone',
 }: {
   message: Pick<Message, 'createdAt' | 'editedAt' | 'deletedAt'>;
   avatar: ReactNode;
@@ -43,6 +44,7 @@ export function MessageView({
   preface?: ReactNode;
   compact?: boolean;
   state?: 'sent' | 'pending' | 'failed';
+  audience?: 'everyone' | 'viewer';
 }) {
   return (
     <div
@@ -51,10 +53,14 @@ export function MessageView({
         'group/message relative flex flex-wrap gap-x-3 px-4 outline-none hover:bg-muted/40 focus-within:bg-muted/40 has-data-popup-open:bg-muted/40',
         compact ? 'py-0.5' : 'pt-2 pb-0.5',
         state === 'pending' && 'opacity-60',
+        audience === 'viewer' &&
+          'mx-2 my-1 rounded-lg bg-muted/40 px-2 pb-1.5 before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-muted-foreground/30 hover:bg-muted/60',
       )}
     >
       {preface && !compact && (
-        <div className="basis-full truncate pl-11 text-xs text-muted-foreground">{preface}</div>
+        <div className="basis-full truncate pb-0.5 pl-11 text-xs text-muted-foreground">
+          {preface}
+        </div>
       )}
       <div className="w-8 shrink-0">
         {compact ? (
