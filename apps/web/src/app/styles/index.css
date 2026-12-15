@@ -6,7 +6,7 @@
 }
 
 ::highlight(search-match) {
-  background-color: color-mix(in oklch, var(--color-yellow-400) 45%, transparent);
+  background-color: color-mix(in oklch, var(--highlight) 45%, transparent);
   color: inherit;
 }
 
@@ -17,14 +17,14 @@
 
   & ins[data-suggestion] {
     text-decoration: underline;
-    text-decoration-color: var(--color-emerald-600);
-    background: color-mix(in oklab, var(--color-emerald-500) 15%, transparent);
+    text-decoration-color: var(--success);
+    background: color-mix(in oklab, var(--success) 15%, transparent);
   }
 
   & del[data-suggestion] {
     text-decoration: line-through;
-    text-decoration-color: var(--color-red-600);
-    background: color-mix(in oklab, var(--color-red-500) 12%, transparent);
+    text-decoration-color: var(--destructive);
+    background: color-mix(in oklab, var(--destructive) 12%, transparent);
   }
 
   & .is-empty::before {
@@ -281,84 +281,4 @@
 
 .message-highlight {
   animation: message-highlight 2.4s ease-out 0.3s backwards;
-}
-
-:root {
-  --code-keyword: #cf222e;
-  --code-string: #0a3069;
-  --code-number: #0550ae;
-  --code-title: #8250df;
-  --code-type: #953800;
-  --code-comment: #6e7781;
-  --code-attribute: #116329;
-}
-
-.dark {
-  --code-keyword: #ff7b72;
-  --code-string: #a5d6ff;
-  --code-number: #79c0ff;
-  --code-title: #d2a8ff;
-  --code-type: #ffa657;
-  --code-comment: #8b949e;
-  --code-attribute: #7ee787;
-}
-
-.hljs-keyword,
-.hljs-selector-tag,
-.hljs-meta .hljs-keyword,
-.hljs-doctag,
-.hljs-template-tag {
-  color: var(--code-keyword);
-}
-
-.hljs-string,
-.hljs-regexp,
-.hljs-meta .hljs-string {
-  color: var(--code-string);
-}
-
-.hljs-number,
-.hljs-literal,
-.hljs-variable,
-.hljs-attr,
-.hljs-selector-attr,
-.hljs-selector-class,
-.hljs-selector-id,
-.hljs-built_in,
-.hljs-symbol {
-  color: var(--code-number);
-}
-
-.hljs-title,
-.hljs-title.function_,
-.hljs-section {
-  color: var(--code-title);
-}
-
-.hljs-type,
-.hljs-title.class_,
-.hljs-params {
-  color: var(--code-type);
-}
-
-.hljs-comment,
-.hljs-quote,
-.hljs-meta {
-  color: var(--code-comment);
-}
-
-.hljs-name,
-.hljs-tag,
-.hljs-attribute,
-.hljs-bullet,
-.hljs-addition {
-  color: var(--code-attribute);
-}
-
-.hljs-emphasis {
-  font-style: italic;
-}
-
-.hljs-strong {
-  font-weight: 600;
 }

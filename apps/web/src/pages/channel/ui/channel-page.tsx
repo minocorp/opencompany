@@ -145,11 +145,9 @@ export function ChannelPage({
       canPost={current.joined && !current.archivedAt}
       unavailable={
         current.archivedAt ? (
-          <p className="rounded-lg border bg-muted/40 p-3 text-center text-sm text-muted-foreground">
-            This channel is archived.
-          </p>
+          <p className="p-3 text-center text-sm text-muted-foreground">This channel is archived.</p>
         ) : (
-          <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/40 p-3">
+          <div className="flex items-center justify-between gap-3 p-3">
             <p className="text-sm text-muted-foreground">You are viewing #{label}.</p>
             <Button size="sm" disabled={join.isPending} onClick={() => join.mutate({ channelId })}>
               Join channel

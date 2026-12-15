@@ -17,14 +17,14 @@ export function ThreadSummary({
     <button
       type="button"
       onClick={onOpen}
-      className="group/thread mt-1 -ml-1 flex w-full max-w-md cursor-pointer items-center gap-2 rounded-md border border-transparent p-1 text-left text-xs transition-colors hover:border-border hover:bg-background"
+      className="group/thread mt-1 -ml-1 flex w-full max-w-md cursor-pointer items-center gap-2 rounded-md p-1 text-left text-xs transition-colors hover:bg-muted/60"
     >
       <span className="flex -space-x-1">
         {repliers.map((member) => (
           <MemberAvatar
             key={member.userId}
             member={member}
-            className="size-5 rounded-sm text-[0.5rem] ring-2 ring-background"
+            className="size-5 ring-2 ring-background"
           />
         ))}
       </span>

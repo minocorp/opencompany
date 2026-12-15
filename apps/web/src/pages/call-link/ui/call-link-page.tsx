@@ -21,10 +21,8 @@ export function CallLinkPage({ code }: { code: string }) {
 
 function Screen({ children }: { children: ReactNode }) {
   return (
-    <main className="flex min-h-svh items-center justify-center bg-muted/40 p-6">
-      <div className="grid w-full max-w-sm gap-6 rounded-xl border bg-background p-6 shadow-sm">
-        {children}
-      </div>
+    <main className="flex min-h-svh items-center justify-center p-6">
+      <div className="grid w-full max-w-sm gap-6 p-6">{children}</div>
     </main>
   );
 }
@@ -97,7 +95,7 @@ function DeviceToggles() {
   return (
     <div className="flex justify-center gap-2">
       <Button
-        variant={preference.microphone ? 'secondary' : 'outline'}
+        variant={preference.microphone ? 'default' : 'secondary'}
         size="icon-lg"
         className="rounded-full"
         aria-label={preference.microphone ? 'Join muted' : 'Join with microphone on'}
@@ -107,7 +105,7 @@ function DeviceToggles() {
         {preference.microphone ? <MicIcon /> : <MicOffIcon />}
       </Button>
       <Button
-        variant={preference.camera ? 'secondary' : 'outline'}
+        variant={preference.camera ? 'default' : 'secondary'}
         size="icon-lg"
         className="rounded-full"
         aria-label={preference.camera ? 'Join with camera off' : 'Join with camera on'}

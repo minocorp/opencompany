@@ -63,15 +63,15 @@ export function CallCard({
   return (
     <div
       className={cn(
-        'my-1 flex max-w-md items-center gap-3 rounded-lg border px-3 py-2.5',
-        live && 'border-emerald-500/40 bg-emerald-500/5',
+        'my-1 flex max-w-md items-center gap-3 rounded-lg bg-muted/50 px-3 py-2.5',
+        live && 'bg-success/8',
       )}
     >
       <span
         className={cn(
           'flex size-8 shrink-0 items-center justify-center rounded-full',
           live
-            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+            ? 'bg-success/15 text-success'
             : missed
               ? 'bg-destructive/10 text-destructive'
               : 'bg-muted text-muted-foreground',
@@ -89,11 +89,11 @@ export function CallCard({
             <MemberAvatar
               key={member.userId}
               member={member}
-              className="size-6 text-[0.625rem] ring-2 ring-background"
+              className="size-6 ring-2 ring-background"
             />
           ))}
           {known.length > 4 || others > 0 ? (
-            <span className="flex h-6 min-w-6 items-center justify-center rounded-md bg-muted px-1 text-[0.625rem] font-medium ring-2 ring-background">
+            <span className="flex h-6 min-w-6 items-center justify-center rounded-md bg-muted px-1 text-2xs font-medium ring-2 ring-background">
               +{Math.max(known.length - 4, 0) + others}
             </span>
           ) : null}
@@ -102,8 +102,7 @@ export function CallCard({
       {live ? (
         <Button
           size="sm"
-          className={cn(!inside && 'bg-emerald-600 text-white hover:bg-emerald-600/90')}
-          variant={inside ? 'secondary' : 'default'}
+          variant={inside ? 'secondary' : 'success'}
           disabled={session.connecting}
           onClick={() => (inside ? session.setExpanded(true) : void session.join(call.id))}
         >
@@ -135,7 +134,7 @@ function CallChatDialog({ callId, onClose }: { callId: string; onClose: () => vo
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="flex h-[min(32rem,80vh)] flex-col gap-0 p-0">
-        <DialogHeader className="border-b px-4 py-3">
+        <DialogHeader className="px-4 py-3">
           <DialogTitle>Call chat</DialogTitle>
         </DialogHeader>
         <CallChat callId={callId} people={people} readOnly />

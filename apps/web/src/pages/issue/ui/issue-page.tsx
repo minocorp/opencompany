@@ -93,11 +93,11 @@ export function IssuePage({
           <ParentLink issue={current} workspace={workspace} />
           <IssueTitle key={current.id} issue={current} />
           <IssueDescription issue={current} workspace={workspace} viewer={viewer} />
-          <div className="rounded-lg border p-2 md:hidden">
+          <div className="md:hidden">
             <IssueProperties issue={current} team={team} workspace={workspace} />
           </div>
           <SubIssues issue={current} team={team} workspace={workspace} />
-          <h2 className="border-t pt-4 text-sm font-medium">Activity</h2>
+          <h2 className="pt-4 text-sm font-medium">Activity</h2>
         </div>
       }
       layout="comments"
@@ -114,7 +114,7 @@ export function IssuePage({
         })
       }
       aside={
-        <aside className="hidden w-72 shrink-0 overflow-y-auto border-l p-3 md:block">
+        <aside className="hidden w-72 shrink-0 overflow-y-auto p-3 md:block">
           <IssueProperties issue={current} team={team} workspace={workspace} />
         </aside>
       }

@@ -33,7 +33,7 @@ export function ProjectIssues({ project, workspace }: { project: Project; worksp
           Add issues from any team to track them here.
         </p>
       ) : (
-        <div className="border-t">
+        <div>
           <IssueList
             workspace={workspace}
             groups={categoryGroups.map(({ category, title, color }) => ({

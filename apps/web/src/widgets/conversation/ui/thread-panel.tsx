@@ -117,9 +117,9 @@ export function ThreadPanel({
     <aside
       ref={panel}
       aria-label="Thread"
-      className="flex h-full w-full flex-col border-l bg-background md:w-[420px]"
+      className="flex h-full w-full flex-col bg-background md:shadow-popover md:w-[420px]"
     >
-      <header className="flex h-12 shrink-0 items-center border-b px-4">
+      <header className="flex h-12 shrink-0 items-center px-4">
         <h2 className="flex min-w-0 items-baseline gap-2">
           <span className="font-semibold">Thread</span>
           <span className="truncate text-sm text-muted-foreground">{place}</span>
@@ -153,7 +153,6 @@ export function ThreadPanel({
               <span className="text-xs text-muted-foreground">
                 {root.data.replyCount} {root.data.replyCount === 1 ? 'reply' : 'replies'}
               </span>
-              <div className="h-px flex-1 bg-border" />
             </div>
             {rows.map((row) =>
               row.kind === 'message' ? (

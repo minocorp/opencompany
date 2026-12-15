@@ -38,15 +38,6 @@ export function formatRelative(value: Date, now = Date.now()) {
 export const formatDay = (value: Date) => day.format(value);
 export const formatDate = (value: Date) => date.format(value);
 
-export function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]!.toUpperCase())
-    .join('');
-}
-
 const units = ['B', 'KB', 'MB', 'GB'];
 
 export function formatBytes(bytes: number) {

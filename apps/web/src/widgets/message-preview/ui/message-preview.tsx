@@ -19,7 +19,13 @@ export function MessagePreview({
   const author = message.authorId ? members.get(message.authorId) : undefined;
   const nameOf = (userId: string) => members.get(userId)?.name ?? 'Unknown';
   return (
-    <article className={cn('relative', unread && 'border-l-2 border-primary')}>
+    <article
+      className={cn(
+        'relative',
+        unread &&
+          'before:absolute before:top-1/2 before:left-1.5 before:size-1.5 before:-translate-y-1/2 before:rounded-full before:bg-info',
+      )}
+    >
       <button
         type="button"
         className="px-4 pt-2 text-left text-xs text-muted-foreground after:absolute after:inset-0 after:z-10 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"

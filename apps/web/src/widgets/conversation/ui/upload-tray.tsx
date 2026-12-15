@@ -18,9 +18,9 @@ export function UploadTray({
           key={item.key}
           title={item.error ?? item.name}
           className={cn(
-            'group/upload relative flex h-14 max-w-56 items-center gap-2 rounded-md border bg-muted/40 pr-3',
+            'group/upload relative flex h-14 max-w-56 items-center gap-2 rounded-lg bg-muted pr-3',
             item.preview ? 'w-14 pr-0' : 'pl-3',
-            item.status === 'failed' && 'border-destructive',
+            item.status === 'failed' && 'ring-1 ring-destructive/50',
           )}
         >
           {item.preview ? (
@@ -45,7 +45,7 @@ export function UploadTray({
             type="button"
             aria-label={`Remove ${item.name}`}
             onClick={() => onRemove(item.key)}
-            className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-sm hover:text-foreground"
+            className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-popover text-muted-foreground shadow-popover hover:text-foreground"
           >
             <XIcon className="size-3" />
           </button>

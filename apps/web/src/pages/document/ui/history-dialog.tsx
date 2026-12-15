@@ -57,7 +57,7 @@ export function HistoryDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex h-[80vh] flex-col gap-0 p-0 sm:max-w-5xl">
-        <DialogHeader className="border-b p-4">
+        <DialogHeader className="p-4">
           <DialogTitle>Page history</DialogTitle>
           <DialogDescription>
             Edits are saved as one version every ten minutes. Restoring keeps the current content as
@@ -77,7 +77,7 @@ export function HistoryDialog({
           </Empty>
         ) : (
           <div className="flex min-h-0 flex-1">
-            <ul aria-label="Versions" className="w-64 shrink-0 overflow-y-auto border-r p-2">
+            <ul aria-label="Versions" className="w-64 shrink-0 overflow-y-auto p-2">
               {list.map((version, index) => (
                 <li key={version.id}>
                   <button
@@ -110,7 +110,7 @@ export function HistoryDialog({
                   issueKeys={issueKeys}
                 />
               </div>
-              <div className="flex justify-end border-t p-3">
+              <div className="flex justify-end p-3">
                 <Button
                   disabled={selected.id === list[0]?.id || restore.isPending}
                   onClick={() =>

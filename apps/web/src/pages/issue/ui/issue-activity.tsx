@@ -185,7 +185,7 @@ export function useIssueActivity(
         createdAt: entry.createdAt,
         content: (
           <p className="flex flex-wrap items-center gap-x-1.5 text-xs leading-6 text-muted-foreground">
-            {actor && <MemberAvatar member={actor} className="size-4 text-[0.5rem]" />}
+            {actor && <MemberAvatar member={actor} className="size-4" />}
             {(entry.actorId || entry.field !== 'cycle') && <Strong>{person(entry.actorId)}</Strong>}
             <span>{describe(entry)}</span>
             <Tooltip>

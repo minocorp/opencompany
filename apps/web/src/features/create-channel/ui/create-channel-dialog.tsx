@@ -95,7 +95,7 @@ export function CreateChannelDialog({
                     <Button
                       key={kind}
                       type="button"
-                      variant={field.state.value === kind ? 'secondary' : 'outline'}
+                      variant={field.state.value === kind ? 'default' : 'secondary'}
                       aria-pressed={field.state.value === kind}
                       onClick={() => field.handleChange(kind)}
                     >

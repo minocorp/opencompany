@@ -40,7 +40,7 @@ export function SlashMenu({
       ref={list}
       role="listbox"
       aria-label="Commands"
-      className="absolute inset-x-0 bottom-full z-20 mb-1 max-h-72 overflow-y-auto rounded-lg border bg-popover p-1 text-popover-foreground shadow-md"
+      className="absolute inset-x-0 bottom-full z-20 mb-1 max-h-72 overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-popover"
     >
       {commands.length === 0 ? (
         <p className="px-2 py-1.5 text-sm text-muted-foreground">No matching commands</p>
@@ -85,7 +85,7 @@ export function SlashMenu({
 
 export function CommandHint({ command }: { command: SlashCommand }) {
   return (
-    <div className="absolute inset-x-0 bottom-full z-10 mb-1 flex items-center gap-2 truncate rounded-lg border bg-popover px-3 py-1.5 text-xs text-muted-foreground shadow-sm">
+    <div className="absolute inset-x-0 bottom-full z-10 mb-1 flex items-center gap-2 truncate rounded-lg bg-popover px-3 py-1.5 text-xs text-muted-foreground shadow-popover">
       <span className="font-medium text-foreground">/{command.name}</span>
       <span className="font-mono">{signature(command.options)}</span>
       <span className="truncate">{command.description}</span>

@@ -23,12 +23,12 @@ const base: Components = {
     <blockquote className="border-l-2 pl-3 text-muted-foreground">{children}</blockquote>
   ),
   pre: ({ children }) => (
-    <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-[0.8125rem] [&>code]:bg-transparent [&>code]:p-0">
+    <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-code [&>code]:bg-transparent [&>code]:p-0">
       {children}
     </pre>
   ),
   code: ({ children }) => (
-    <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.8125rem]">{children}</code>
+    <code className="rounded bg-muted px-1 py-0.5 font-mono text-code">{children}</code>
   ),
   h1: heading,
   h2: heading,

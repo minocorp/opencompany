@@ -230,7 +230,7 @@ function CommentsPanel({
   return (
     <aside
       aria-label="Comments"
-      className="fixed inset-0 z-40 flex flex-col bg-background md:static md:z-auto md:w-96 md:shrink-0 md:border-l"
+      className="fixed inset-0 z-40 flex flex-col bg-background md:static md:z-auto md:w-96 md:shrink-0 md:shadow-popover"
     >
       {channel.data ? (
         <Conversation
@@ -239,7 +239,7 @@ function CommentsPanel({
           viewer={viewer}
           channel={channel.data}
           header={
-            <header className="flex h-12 shrink-0 items-center justify-between border-b px-4">
+            <header className="flex h-12 shrink-0 items-center justify-between px-4">
               <h2 className="font-semibold">Comments</h2>
               <Button size="icon-sm" variant="ghost" aria-label="Close comments" onClick={onClose}>
                 <XIcon />

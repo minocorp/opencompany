@@ -4,12 +4,13 @@ import { expect, fn, userEvent } from 'storybook/test';
 import { Button } from './button.tsx';
 
 const meta = {
+  title: 'Primitives/Button',
   component: Button,
   args: { children: 'Button', onClick: fn() },
   argTypes: {
     variant: {
       control: 'select',
-      options: ['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'],
+      options: ['default', 'secondary', 'outline', 'ghost', 'destructive', 'success', 'link'],
     },
     size: { control: 'select', options: ['default', 'xs', 'sm', 'lg', 'icon'] },
   },
@@ -29,13 +30,13 @@ export const Default: Story = {
 export const Variants: Story = {
   render: (args) => (
     <div className="flex flex-wrap gap-2">
-      {(['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'] as const).map(
-        (variant) => (
-          <Button key={variant} {...args} variant={variant}>
-            {variant}
-          </Button>
-        ),
-      )}
+      {(
+        ['default', 'secondary', 'outline', 'ghost', 'destructive', 'success', 'link'] as const
+      ).map((variant) => (
+        <Button key={variant} {...args} variant={variant}>
+          {variant}
+        </Button>
+      ))}
     </div>
   ),
 };

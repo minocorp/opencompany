@@ -49,6 +49,16 @@ Server state lives in TanStack Query. The workspace event stream keeps it curren
 pnpm dlx shadcn@4.24.1 add <component>
 ```
 
+Tokens live in `packages/ui/src/styles/tokens.css`, and the Storybook pages under Foundations show them. Rules:
+
+- Color comes from a token: `text-success`, `bg-warning/10`, `bg-status-progress`, `style={{ color: 'var(--status-done)' }}`. No raw palette classes (`text-emerald-600`) and no hex values in product code. The exceptions are user-chosen colors such as labels and media overlays (`bg-black/60`, `text-white`) that sit on photos or video.
+- Text sizes come from the scale: `text-2xs` (11px) up to `text-2xl`, plus `text-code` for code. No `text-[0.625rem]`.
+- Group with space and type, not lines, bands or boxes: no borders, dividers, separator lines or tinted bands inside a surface. A tinted box is only for something you act on (a field, an attachment, a draggable card). A side panel that has to stand apart floats with `shadow-popover`.
+- Floating layers use `shadow-popover` (menus, popovers, toolbars) or `shadow-dialog` (dialogs, sheets). Never add `border` or another shadow on top.
+- Focus is one rule in `globals.css`: a 2px `ring` outline on `:focus-visible`. Don't add `outline-none` or `focus-visible:ring-*` to controls.
+- Avatars: people are circles with a gradient from their id (`AvatarFallback seed`), bots and workspaces are rounded squares (`rounded-[28%]`). No letters, no borders.
+- Badges have `success`, `warning`, `info` and `destructive` tones, and buttons have a solid `success` variant, for joining a call and the like.
+
 Write a `*.stories.tsx` next to a component when you add or change it. Stories are tests: their `play` functions run and every story is checked by axe, so an accessibility violation fails the build.
 
 ## Before you open a PR

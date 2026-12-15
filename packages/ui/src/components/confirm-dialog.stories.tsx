@@ -5,6 +5,7 @@ import { Button } from './button.tsx';
 import { ConfirmDialog } from './confirm-dialog.tsx';
 
 const meta = {
+  title: 'Components/ConfirmDialog',
   component: ConfirmDialog,
   args: {
     open: false,

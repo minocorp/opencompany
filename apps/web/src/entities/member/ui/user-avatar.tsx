@@ -6,35 +6,36 @@ import {
   AvatarImage,
 } from '@opencompany/ui/components/avatar';
 import { cn } from '@opencompany/ui/lib/utils';
-import { initials } from '@/shared/lib';
 import type { Member } from '../api/members.ts';
 import { avatarUrl } from '../lib/profile.ts';
 
 export function UserAvatar({
   name,
   kind,
+  seed,
   src,
   online,
   className,
 }: {
   name: string;
   kind: 'human' | 'bot';
+  seed?: string | undefined;
   src?: string | undefined;
   online?: boolean;
   className?: string;
 }) {
+  const bot = kind === 'bot';
   return (
-    <Avatar className={cn('overflow-visible rounded-md after:rounded-md', className)}>
-      {src && <AvatarImage src={src} alt="" className="rounded-md" />}
-      <AvatarFallback className="rounded-md text-xs font-medium">
-        {kind === 'bot' ? <BotIcon className="size-4" /> : initials(name)}
-      </AvatarFallback>
-      {online && (
-        <AvatarBadge
-          aria-label="Online"
-          className="-right-0.5 -bottom-0.5 size-[30%] min-h-2 min-w-2 bg-emerald-500"
-        />
+    <Avatar className={cn(bot && 'rounded-[28%]', className)}>
+      {src && <AvatarImage src={src} alt="" />}
+      {bot ? (
+        <AvatarFallback className="text-foreground/70">
+          <BotIcon />
+        </AvatarFallback>
+      ) : (
+        <AvatarFallback seed={seed ?? name} />
       )}
+      {online && <AvatarBadge role="img" aria-label="Online" className="bg-status-done" />}
     </Avatar>
   );
 }
@@ -52,6 +53,7 @@ export function MemberAvatar({
     <UserAvatar
       name={member.name}
       kind={member.kind}
+      seed={member.userId}
       src={avatarUrl(member.userId, member.avatarId)}
       {...(online !== undefined && { online })}
       {...(className !== undefined && { className })}

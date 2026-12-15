@@ -53,8 +53,7 @@ export function MessageView({
         'group/message relative flex flex-wrap gap-x-3 px-4 outline-none hover:bg-muted/40 focus-within:bg-muted/40 has-data-popup-open:bg-muted/40',
         compact ? 'py-0.5' : 'pt-2 pb-0.5',
         state === 'pending' && 'opacity-60',
-        audience === 'viewer' &&
-          'mx-2 my-1 rounded-lg bg-muted/40 px-2 pb-1.5 before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-muted-foreground/30 hover:bg-muted/60',
+        audience === 'viewer' && 'mx-2 my-1 rounded-lg bg-muted/40 px-2 pb-1.5 hover:bg-muted/60',
       )}
     >
       {preface && !compact && (
@@ -66,7 +65,7 @@ export function MessageView({
         {compact ? (
           <Timestamp
             value={message.createdAt}
-            className="invisible block text-right text-[0.6875rem] leading-5 whitespace-nowrap text-muted-foreground tabular-nums group-hover/message:visible group-focus-within/message:visible"
+            className="invisible block text-right text-2xs leading-5 whitespace-nowrap text-muted-foreground tabular-nums group-hover/message:visible group-focus-within/message:visible"
           >
             {formatClock(message.createdAt)}
           </Timestamp>
@@ -100,7 +99,7 @@ export function MessageView({
         {footer}
       </div>
       {actions && !message.deletedAt && (
-        <div className="absolute -top-4 right-4 z-10 hidden items-center gap-0.5 rounded-lg border bg-popover p-0.5 shadow-sm group-focus-within/message:flex group-hover/message:flex has-data-popup-open:flex">
+        <div className="absolute -top-4 right-4 z-10 hidden items-center gap-0.5 rounded-lg bg-popover p-0.5 shadow-popover group-focus-within/message:flex group-hover/message:flex has-data-popup-open:flex">
           {actions}
         </div>
       )}

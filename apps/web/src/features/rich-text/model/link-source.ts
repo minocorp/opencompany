@@ -38,7 +38,7 @@ export function linkSource(
         key: member.userId,
         label: member.name,
         section: 'People',
-        leading: createElement(MemberAvatar, { member, className: 'size-4 text-[0.5rem]' }),
+        leading: createElement(MemberAvatar, { member, className: 'size-4' }),
         run: (editor, range) => insertMention(editor, range, member.userId, member.name),
       }));
     const pages: MenuItem[] = documents

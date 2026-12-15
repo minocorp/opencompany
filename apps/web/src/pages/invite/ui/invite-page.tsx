@@ -40,8 +40,8 @@ export function InvitePage({ token }: { token: string }) {
   }
 
   return (
-    <main className="flex min-h-svh items-center justify-center bg-muted/40 p-6">
-      <Card className="w-full max-w-sm">
+    <main className="flex min-h-svh items-center justify-center p-6">
+      <Card className="w-full max-w-sm bg-transparent ring-0">
         {preview.isPending ? (
           <CardContent className="flex justify-center py-10">
             <Spinner />

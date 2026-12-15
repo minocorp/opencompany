@@ -15,11 +15,7 @@ export function GoogleOption({ redirect }: { redirect: string | undefined }) {
         <GoogleMark className="size-4" />
         Continue with Google
       </a>
-      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-        <span className="h-px flex-1 bg-border" />
-        or
-        <span className="h-px flex-1 bg-border" />
-      </div>
+      <p className="text-center text-xs text-muted-foreground">or</p>
     </div>
   );
 }

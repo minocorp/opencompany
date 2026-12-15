@@ -109,7 +109,7 @@ export function CyclesPage({ workspace, teamKey }: { workspace: Workspace; teamK
             const ordered = phase === 'past' ? entries.toReversed() : entries;
             return (
               <section key={phase} aria-label={title}>
-                <h2 className="sticky top-0 z-10 flex h-9 items-center border-b bg-muted/60 px-4 text-sm font-medium backdrop-blur">
+                <h2 className="sticky top-0 z-10 flex h-9 items-center bg-background/95 px-4 text-xs font-medium text-muted-foreground backdrop-blur">
                   {title}
                 </h2>
                 {ordered.map((cycle) => (
@@ -132,7 +132,7 @@ function CycleRow({ cycle, team, workspace }: { cycle: Cycle; team: Team; worksp
     <Link
       to="/$workspace/team/$teamKey/cycle/$number"
       params={{ workspace: workspace.slug, teamKey: team.key, number: String(cycle.number) }}
-      className="flex h-12 items-center gap-3 border-b px-4 text-sm hover:bg-muted/40"
+      className="flex h-12 items-center gap-3 px-4 text-sm hover:bg-muted/60"
     >
       <CycleIcon phase={phase} progress={percent / 100} />
       <span className="w-20 font-medium">{cycleName(cycle)}</span>

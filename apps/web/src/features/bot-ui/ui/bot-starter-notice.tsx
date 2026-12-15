@@ -16,7 +16,7 @@ export function BotStarterNotice({ workspaceId, botId }: { workspaceId: string; 
   if (!bot) return null;
   const busy = block.isPending || unblock.isPending;
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+    <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
       <p className="min-w-0 flex-1 text-muted-foreground">
         {bot.blocked
           ? `You turned off direct messages from ${bot.name}.`

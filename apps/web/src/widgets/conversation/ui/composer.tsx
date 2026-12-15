@@ -246,8 +246,8 @@ export function Composer({
     <div
       {...dragHandlers}
       className={cn(
-        'relative rounded-lg border bg-background transition-colors focus-within:border-ring',
-        dragging && 'border-ring bg-muted/40',
+        'relative rounded-xl bg-field transition-colors',
+        dragging && 'bg-info/10',
         className,
       )}
     >

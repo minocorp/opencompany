@@ -30,7 +30,7 @@ export function FavoriteButton({
           />
         }
       >
-        <StarIcon className={cn(favorite && 'fill-amber-400 text-amber-400')} />
+        <StarIcon className={cn(favorite && 'fill-highlight text-highlight')} />
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>

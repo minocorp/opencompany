@@ -16,9 +16,9 @@ export function JoinRequests({ callId }: { callId: string }) {
       {requests.map((request) => (
         <li
           key={request.id}
-          className="flex items-center gap-2 rounded-lg border bg-popover px-2.5 py-2 text-sm shadow-sm"
+          className="flex items-center gap-2 rounded-lg bg-popover px-2.5 py-2 text-sm shadow-popover"
         >
-          <UserAvatar name={request.name} kind="human" className="size-6 text-[0.625rem]" />
+          <UserAvatar name={request.name} kind="human" className="size-6" />
           <span className="min-w-0 flex-1 truncate">
             <span className="font-medium">{request.name}</span>
             <span className="text-muted-foreground"> wants to join</span>

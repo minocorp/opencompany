@@ -85,7 +85,7 @@ function CycleSettingsForm({ team, onDone }: { team: Team; onDone: () => void })
               role="radio"
               aria-checked={weeks === option}
               size="sm"
-              variant={weeks === option ? 'secondary' : 'outline'}
+              variant={weeks === option ? 'default' : 'secondary'}
               onClick={() => setWeeks(option)}
             >
               {option === null ? 'Off' : `${option} ${option === 1 ? 'week' : 'weeks'}`}

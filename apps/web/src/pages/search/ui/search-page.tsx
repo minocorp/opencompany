@@ -78,7 +78,7 @@ export function SearchPage({
   return (
     <div className="flex h-full flex-col">
       <PageHeader title="Search" />
-      <div className="border-b p-3">
+      <div className="p-3">
         <InputGroup className="mx-auto max-w-2xl">
           <InputGroupAddon>
             <SearchIcon />
@@ -141,7 +141,7 @@ export function SearchPage({
                   </Link>
                 ))}
                 {messages.length > 0 && (
-                  <h2 className="border-t px-2 pt-3 pb-1 text-xs font-medium text-muted-foreground">
+                  <h2 className="px-2 pt-3 pb-1 text-xs font-medium text-muted-foreground">
                     Messages
                   </h2>
                 )}

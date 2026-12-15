@@ -27,7 +27,7 @@ export function SuggestedEditMenu({ editor }: { editor: Editor }) {
       pluginKey="suggestedEdit"
       shouldShow={({ editor: current }) => current.isEditable && suggestionAt(current) !== null}
       options={{ placement: 'bottom' }}
-      className="flex items-center gap-1 rounded-lg border bg-popover p-1 pl-2 text-xs shadow-md"
+      className="flex items-center gap-1 rounded-lg bg-popover p-1 pl-2 text-xs shadow-popover"
     >
       <span className="text-muted-foreground">Suggested by {author ?? 'someone'}</span>
       <Button

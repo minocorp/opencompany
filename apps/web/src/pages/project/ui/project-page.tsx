@@ -73,7 +73,7 @@ export function ProjectPage({
                 label="Description"
                 placeholder="What is this project about?"
               />
-              <div className="rounded-lg border p-2 md:hidden">
+              <div className="md:hidden">
                 <ProjectProperties project={current} workspace={workspace} />
               </div>
               <ProjectProgress project={current} />
@@ -84,7 +84,7 @@ export function ProjectPage({
             </div>
           </div>
         </div>
-        <aside className="hidden w-72 shrink-0 overflow-y-auto border-l p-3 md:block">
+        <aside className="hidden w-72 shrink-0 overflow-y-auto p-3 md:block">
           <ProjectProperties project={current} workspace={workspace} />
         </aside>
       </div>

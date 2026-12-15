@@ -71,7 +71,7 @@ export function NewDirectDialog({
           <DialogTitle>New conversation</DialogTitle>
           <DialogDescription>Pick up to eight people or bots.</DialogDescription>
         </DialogHeader>
-        <Command className="rounded-lg border">
+        <Command className="rounded-lg">
           <CommandInput placeholder="Search people" />
           <CommandList>
             <CommandEmpty>No one found.</CommandEmpty>

@@ -211,7 +211,7 @@ export function CommandForm({
       ref={container}
       role="group"
       aria-label={`/${command.name}`}
-      className="rounded-lg border bg-background p-2 focus-within:border-ring"
+      className="rounded-xl bg-field p-2 transition-colors"
     >
       <div className="flex items-baseline gap-2 px-1">
         <span className="text-sm font-semibold">/{command.name}</span>

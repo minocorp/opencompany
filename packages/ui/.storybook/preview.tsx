@@ -9,6 +9,9 @@ const preview: Preview = {
   parameters: {
     a11y: { test: 'error' },
     layout: 'centered',
+    options: {
+      storySort: { order: ['Foundations', 'Primitives', 'Components'] },
+    },
   },
   tags: ['autodocs'],
 };

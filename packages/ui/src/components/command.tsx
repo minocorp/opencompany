@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Command as CommandPrimitive } from 'cmdk';
+import { Command as CommandPrimitive, useCommandState } from 'cmdk';
 import { cn } from 'cn';
 
 import {
@@ -55,14 +55,35 @@ function CommandDialog({
   );
 }
 
+function useActiveDescendant<T extends HTMLElement>(ref: React.Ref<T> | undefined) {
+  const node = React.useRef<T | null>(null);
+  useCommandState((state) => state.search);
+  useCommandState((state) => state.value);
+  useCommandState((state) => state.selectedItemId);
+  React.useLayoutEffect(() => {
+    const element = node.current;
+    if (!element) return;
+    const selected = element
+      .closest('[cmdk-root]')
+      ?.querySelector('[cmdk-item][aria-selected="true"]');
+    if (selected?.id) element.setAttribute('aria-activedescendant', selected.id);
+    else element.removeAttribute('aria-activedescendant');
+  });
+  React.useImperativeHandle(ref, () => node.current as T);
+  return node;
+}
+
 function CommandInput({
   className,
+  ref,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.Input>) {
+  const node = useActiveDescendant(ref);
   return (
     <div data-slot="command-input-wrapper" className="p-1 pb-0">
-      <InputGroup className="h-8! rounded-lg! border-input/30 bg-input/30 shadow-none! *:data-[slot=input-group-addon]:pl-2!">
+      <InputGroup className="h-8! rounded-lg! border-transparent bg-field shadow-none! *:data-[slot=input-group-addon]:pl-2!">
         <CommandPrimitive.Input
+          ref={node}
           data-slot="command-input"
           className={cn(
             'w-full text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50',
@@ -78,9 +99,15 @@ function CommandInput({
   );
 }
 
-function CommandList({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.List>) {
+function CommandList({
+  className,
+  ref,
+  ...props
+}: React.ComponentProps<typeof CommandPrimitive.List>) {
+  const node = useActiveDescendant(ref);
   return (
     <CommandPrimitive.List
+      ref={node}
       data-slot="command-list"
       className={cn(
         'no-scrollbar max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none',
@@ -127,7 +154,7 @@ function CommandSeparator({
   return (
     <CommandPrimitive.Separator
       data-slot="command-separator"
-      className={cn('-mx-1 h-px bg-border', className)}
+      className={cn('my-1 h-px', className)}
       {...props}
     />
   );

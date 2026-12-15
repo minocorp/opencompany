@@ -23,7 +23,7 @@ const photoOf = (webhook: Webhook) =>
 
 function IssuedUrl({ url, onDone }: { url: string; onDone: () => void }) {
   return (
-    <div className="grid gap-2 rounded-lg border bg-muted/40 p-3">
+    <div className="grid gap-2 rounded-lg bg-muted/60 p-3">
       <p className="text-sm font-medium">Copy the URL now. It won’t be shown again.</p>
       <CopyField value={url} label="Webhook URL" />
       <CopyField
@@ -105,7 +105,7 @@ function WebhookRow({
         </DropdownMenu>
       </div>
       {editing && (
-        <div className="grid gap-3 rounded-lg border p-3">
+        <div className="grid gap-3 rounded-lg bg-muted/50 p-3">
           <PhotoField
             preview={
               <UserAvatar
@@ -174,7 +174,7 @@ export function WebhooksSection({ channelId }: { channelId: string }) {
   };
 
   return (
-    <section className="grid gap-2 border-t pt-4">
+    <section className="grid gap-2 pt-4">
       <div className="flex items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-medium">Webhooks</h3>
@@ -222,7 +222,7 @@ export function WebhooksSection({ channelId }: { channelId: string }) {
       )}
       {issued && <IssuedUrl url={issued} onDone={() => setIssued(null)} />}
       {webhooks.length > 0 && (
-        <ul className="divide-y">
+        <ul className="grid">
           {webhooks.map((webhook) => (
             <WebhookRow
               key={webhook.id}

@@ -42,7 +42,7 @@ export function StartCallButton({
             variant={live ? 'secondary' : 'ghost'}
             aria-label={label}
             disabled={start.isPending || session.connecting}
-            className={live ? 'text-emerald-600 dark:text-emerald-400' : undefined}
+            className={live ? 'text-success' : undefined}
             onClick={() => {
               if (inside) session.setExpanded(true);
               else if (live) void session.join(live.id);

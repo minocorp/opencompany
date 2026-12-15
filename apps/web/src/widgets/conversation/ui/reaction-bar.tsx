@@ -35,8 +35,8 @@ export function ReactionBar({
                   disabled={!canReact}
                   onClick={() => onToggle(message, reaction.emoji)}
                   className={cn(
-                    'flex h-6 items-center gap-1 rounded-full border px-2 text-xs tabular-nums transition-colors enabled:hover:border-foreground/30',
-                    mine && 'border-primary/40 bg-primary/10 text-primary',
+                    'flex h-6 items-center gap-1 rounded-full bg-muted px-2 text-xs tabular-nums transition-colors enabled:hover:bg-accent',
+                    mine && 'bg-info/12 text-info enabled:hover:bg-info/18',
                   )}
                 />
               }
@@ -55,7 +55,7 @@ export function ReactionBar({
             <button
               type="button"
               aria-label="Add reaction"
-              className="flex h-6 items-center rounded-full border px-1.5 text-muted-foreground hover:text-foreground"
+              className="flex h-6 items-center rounded-full bg-muted px-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <SmilePlusIcon className="size-3.5" />
             </button>

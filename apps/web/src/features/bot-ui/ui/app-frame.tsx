@@ -132,7 +132,7 @@ export function AppFrame({
         sandbox="allow-scripts allow-forms"
         srcDoc={appDocument(resource.text, resource.csp)}
         referrerPolicy="no-referrer"
-        className="w-full max-w-2xl rounded-lg border bg-background"
+        className="w-full max-w-2xl rounded-lg bg-muted/50"
         style={{ height }}
       />
       <ConfirmDialog

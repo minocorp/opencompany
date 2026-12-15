@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import { Badge } from '@opencompany/ui/components/badge';
 import { Button } from '@opencompany/ui/components/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { cn } from '@opencompany/ui/lib/utils';
@@ -26,10 +27,10 @@ import { ParticipantTile } from './participant-tile.tsx';
 
 function Notice({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <span className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs text-amber-700 dark:text-amber-300 [&_svg]:size-3">
+    <Badge variant="warning">
       {icon}
       {children}
-    </span>
+    </Badge>
   );
 }
 
@@ -85,8 +86,8 @@ export function CallStage({
       aria-label={`Call: ${title}`}
       className="flex size-full min-h-0 flex-col bg-background"
     >
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
-        <span className="size-2 rounded-full bg-emerald-500" aria-hidden />
+      <header className="flex h-12 shrink-0 items-center gap-2 px-3">
+        <span className="size-2 rounded-full bg-success" aria-hidden />
         <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{title}</h2>
         {privacy.botsListening && <Notice icon={<EarIcon />}>Bots can hear the call</Notice>}
         {call?.transcribing && <Notice icon={<FileTextIcon />}>Transcribing</Notice>}
@@ -222,7 +223,7 @@ export function CallStage({
           </div>
         </div>
         {chatOpen && (
-          <aside aria-label="Call chat" className="flex w-80 shrink-0 flex-col border-l">
+          <aside aria-label="Call chat" className="flex w-80 shrink-0 flex-col shadow-popover">
             <CallChat callId={callId} people={people} />
           </aside>
         )}

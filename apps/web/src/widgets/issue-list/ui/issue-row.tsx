@@ -38,7 +38,7 @@ export function IssueRow({
     <div
       data-issue-row={issue.id}
       className={cn(
-        'group/issue relative flex h-11 items-center gap-1 border-b pr-3 pl-1 hover:bg-muted/40 has-[a:focus-visible]:bg-muted has-[a:focus-visible]:shadow-[inset_2px_0_0_var(--color-primary)]',
+        'group/issue relative flex h-11 items-center gap-1 pr-3 pl-1 hover:bg-muted/60 has-[a:focus-visible]:bg-muted has-[a:focus-visible]:shadow-[inset_2px_0_0_var(--color-primary)]',
         selected && 'bg-primary/5 hover:bg-primary/10',
       )}
     >

@@ -79,7 +79,7 @@ export function ChannelItem({
               kind={peer.kind}
               src={avatarUrl(peer.userId, peer.avatarId)}
               online={online}
-              className="size-4 text-[0.5rem]"
+              className="size-4"
             />
           ) : (
             <ChannelIcon channel={channel} />

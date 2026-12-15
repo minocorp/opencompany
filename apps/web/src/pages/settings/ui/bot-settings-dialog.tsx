@@ -178,7 +178,7 @@ function PendingManifest({
   onDecide: (decision: 'approve' | 'reject') => void;
 }) {
   return (
-    <Field className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3">
+    <Field className="rounded-lg bg-warning/8 p-3">
       <FieldLabel>Version {version} asks for more access</FieldLabel>
       <ul className="grid list-disc gap-1 pl-5 text-sm">
         {escalations.map((escalation) => (

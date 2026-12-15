@@ -13,7 +13,7 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
+    <header className="flex h-12 shrink-0 items-center gap-2 px-4">
       <SidebarTrigger className="-ml-1 md:hidden" />
       {icon}
       <h1 className="truncate font-semibold">{title}</h1>

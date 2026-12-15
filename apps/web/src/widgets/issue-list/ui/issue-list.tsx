@@ -66,11 +66,11 @@ export function IssueList({ groups, workspace }: { groups: IssueGroup[]; workspa
         const collapsed = isCollapsed(group);
         return (
           <section key={group.key} aria-label={group.title}>
-            <header className="sticky top-0 z-20 flex h-9 items-center gap-1 border-b bg-muted/60 pr-2 pl-2 text-sm backdrop-blur">
+            <header className="sticky top-0 z-20 flex h-9 items-center gap-1 bg-background/95 pr-2 pl-2 text-sm backdrop-blur">
               <button
                 type="button"
                 aria-expanded={!collapsed}
-                className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left"
                 onClick={() => toggle(group.key)}
               >
                 <ChevronRightIcon

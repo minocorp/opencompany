@@ -13,7 +13,7 @@ export function ProjectProgress({ project }: { project: Project }) {
       </div>
       <div className="flex h-1.5 overflow-hidden rounded-full bg-muted">
         <div className="bg-primary" style={{ width: `${percent(completed)}%` }} />
-        <div className="bg-amber-400" style={{ width: `${percent(started)}%` }} />
+        <div className="bg-status-progress" style={{ width: `${percent(started)}%` }} />
       </div>
       <p className="text-xs text-muted-foreground tabular-nums">
         {scope === 0 ? 'No issues yet' : `${completed} of ${scope} done · ${started} in progress`}
