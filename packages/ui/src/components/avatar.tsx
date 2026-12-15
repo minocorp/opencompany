@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Avatar as AvatarPrimitive } from '@base-ui/react/avatar';
 import { cn } from 'cn';
 
-const hues = [15, 35, 55, 145, 165, 185, 210, 235, 260, 285, 310, 335];
+const hues = [25, 60, 95, 150, 185, 220, 250, 280, 310, 345];
 
 function hash(seed: string) {
   let value = 2166136261;
@@ -16,7 +16,7 @@ function hash(seed: string) {
 function avatarGradient(seed: string) {
   const value = hash(seed);
   const from = hues[value % hues.length]!;
-  const to = from + 25 + ((value >>> 8) % 30);
+  const to = from + 10 + ((value >>> 8) % 20);
   const angle = 90 + ((value >>> 16) % 4) * 45;
   return `linear-gradient(${angle}deg, oklch(0.82 0.1 ${from}), oklch(0.6 0.15 ${to}))`;
 }
