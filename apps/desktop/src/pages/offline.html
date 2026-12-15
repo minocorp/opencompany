@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'"
+    />
+    <title>opencompany</title>
+    <link rel="stylesheet" href="pages.css" />
+  </head>
+  <body>
+    <main class="card">
+      <h1>Can’t reach your company</h1>
+      <p id="detail">Check your connection, then try again.</p>
+      <div class="actions">
+        <button id="retry" type="button">Try again</button>
+        <button id="change" type="button" class="secondary">Change server</button>
+      </div>
+    </main>
+    <script src="offline.iife.js"></script>
+  </body>
+</html>

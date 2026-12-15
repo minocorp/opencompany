@@ -1,0 +1,49 @@
+appId: io.minocorp.opencompany
+productName: opencompany
+copyright: Copyright © minocorp
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - '!dist/**/*.map'
+  - package.json
+asar: true
+protocols:
+  - name: opencompany
+    schemes: [opencompany]
+publish:
+  provider: github
+  owner: minocorp
+  repo: opencompany
+  # The release job has already published the release for this tag; add the installers to it.
+  releaseType: release
+mac:
+  category: public.app-category.business
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  notarize: true
+  extendInfo:
+    NSMicrophoneUsageDescription: opencompany uses the microphone in calls.
+    NSCameraUsageDescription: opencompany uses the camera in calls.
+dmg:
+  artifactName: ${productName}-${version}-${arch}.${ext}
+win:
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+nsis:
+  artifactName: ${productName}-${version}-setup.${ext}
+  oneClick: true
+  perMachine: false
+linux:
+  category: Office
+  maintainer: minocorp
+  target: [AppImage, deb]
+  artifactName: ${productName}-${version}-${arch}.${ext}

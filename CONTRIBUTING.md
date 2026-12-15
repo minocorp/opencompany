@@ -84,6 +84,25 @@ Tokens live in `packages/ui/src/styles/tokens.css`, and the Storybook pages unde
 
 Write a `*.stories.tsx` next to a component when you add or change it. Stories are tests: their `play` functions run and every story is checked by axe, so an accessibility violation fails the build.
 
+## Desktop app
+
+`apps/desktop` is an Electron shell around the web app. It opens the configured server's URL directly, so the server needs no changes for it and the web app updates with the server. It adds what a browser can't do:
+
+- **Notifications.** Web push doesn't work in Electron. While the app runs it holds `notifications.stream`, a per-user stream; the server skips web push for that user unless the app reports them away (10 minutes idle, screen locked or asleep).
+- **Badge** on the Dock and taskbar, from `useTitleBadge`.
+- **Screen sharing.** The macOS system picker where available, otherwise the app's own picker.
+- **Google sign-in** in the system browser. The app sends a PKCE-style challenge, the server answers with a one-time code on `opencompany://auth`, and the app redeems it at `POST /auth/desktop`.
+- Tray, open at login, `opencompany://open?path=` links, spelling, downloads, auto-update from GitHub Releases.
+
+Rules that keep it safe: the window is sandboxed with context isolation; only the server's origin gets `window.opencompanyDesktop` and device permissions; navigation outside the server opens in the system browser. The web app checks for each bridge function before calling it, because the app updates on its own schedule.
+
+```sh
+pnpm --filter @opencompany/desktop start   # run against a server you enter on first launch
+pnpm --filter @opencompany/web build && pnpm --filter @opencompany/desktop e2e
+```
+
+The e2e tests open real windows, so run them in a VM or a spare desktop session. Set `OPENCOMPANY_DESKTOP_EXECUTABLE` to test a packaged build instead of the dev one.
+
 ## Before you open a PR
 
 ```sh
@@ -97,3 +116,5 @@ pnpm --filter @opencompany/web lint:fsd
 
 Push a `v*` tag (e.g. `v0.1.0`). CI builds a multi-arch Docker image, pushes it to
 `ghcr.io/minocorp/opencompany`, and creates a GitHub Release with generated notes.
+It then attaches desktop installers to that release: dmg and zip for macOS, NSIS for Windows, AppImage and deb for Linux.
+macOS builds are signed and notarized, and are skipped until the repository has the same signing secrets as `minocorp/personal`: `APPLE_CERTIFICATE` (Developer ID Application `.p12`, base64), `APPLE_CERTIFICATE_PASSWORD`, and the App Store Connect key `APPLE_API_KEY` (`.p8` text), `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`. Windows builds are unsigned for now.
