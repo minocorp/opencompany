@@ -155,6 +155,18 @@ export function Composer({
   };
 
   useLayoutEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    const attributes = editor.options.editorProps.attributes;
+    if (typeof attributes !== 'object' || attributes['aria-label'] === placeholder) return;
+    editor.setOptions({
+      editorProps: {
+        ...editor.options.editorProps,
+        attributes: { ...attributes, 'aria-label': placeholder },
+      },
+    });
+  }, [editor, placeholder]);
+
+  useLayoutEffect(() => {
     handlers.current = {
       submit,
       cancel: onCancel,
