@@ -43,7 +43,23 @@ nsis:
   oneClick: true
   perMachine: false
 linux:
+  # Without these the npm package name, @opencompany/desktop, names the binary and the window class.
+  executableName: opencompany
+  syncDesktopName: true
   category: Office
   maintainer: minocorp
   target: [AppImage, deb]
   artifactName: ${productName}-${version}-${arch}.${ext}
+deb:
+  # electron-builder's default list without the sound library Electron links against (libasound2t64 on Ubuntu 24.04).
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+    - libasound2t64 | libasound2
