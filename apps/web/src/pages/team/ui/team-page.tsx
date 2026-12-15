@@ -5,7 +5,6 @@ import {
   KanbanIcon,
   ListIcon,
   PlusIcon,
-  RefreshCwIcon,
   SignalIcon,
   TagIcon,
 } from 'lucide-react';
@@ -33,7 +32,7 @@ import type { Workspace } from '@/entities/workspace';
 import { openCreateIssue } from '@/features/create-issue';
 import { OptionPicker } from '@/shared/ui';
 import { IssueList } from '@/widgets/issue-list';
-import { PageHeader } from '@/widgets/page-header';
+import { CreateAction, PageHeader, PageTab, ViewBar } from '@/widgets/page-header';
 import { storedView, storeView } from '../model/view.ts';
 import { IssueBoard } from './issue-board.tsx';
 import { useDocumentTitle } from '@/shared/lib';
@@ -98,47 +97,30 @@ export function TeamPage({
 
   return (
     <div className="flex h-full flex-col">
-      <PageHeader title={team.name} description={team.key}>
-        <div className="flex gap-1">
-          <Button
-            size="sm"
-            variant="ghost"
-            render={
-              <Link
-                to="/$workspace/team/$teamKey/cycles"
-                params={{ workspace: workspace.slug, teamKey: team.key }}
-              />
-            }
-          >
-            <RefreshCwIcon /> Cycles
-          </Button>
-          {(
-            [
-              { value: 'list', label: 'List', icon: ListIcon },
-              { value: 'board', label: 'Board', icon: KanbanIcon },
-            ] as const
-          ).map(({ value, label: name, icon: Icon }) => (
-            <Button
-              key={value}
-              size="icon-sm"
-              variant={view === value ? 'secondary' : 'ghost'}
-              aria-label={name}
-              title={name}
-              aria-pressed={view === value}
-              onClick={() => {
-                storeView(team.id, value);
-                onSearchChange({ view: value });
-              }}
+      <PageHeader
+        title={team.name}
+        tabs={
+          <>
+            <PageTab active aria-current="page">
+              Issues
+            </PageTab>
+            <PageTab
+              active={false}
+              render={
+                <Link
+                  to="/$workspace/team/$teamKey/cycles"
+                  params={{ workspace: workspace.slug, teamKey: team.key }}
+                />
+              }
             >
-              <Icon />
-            </Button>
-          ))}
-          <Button size="sm" variant="outline" onClick={() => create()}>
-            <PlusIcon /> New issue
-          </Button>
-        </div>
+              Cycles
+            </PageTab>
+          </>
+        }
+      >
+        <CreateAction label="New issue" onClick={() => create()} />
       </PageHeader>
-      <div className="flex shrink-0 flex-wrap items-center gap-1 px-3 py-1.5 [&>*]:w-auto">
+      <ViewBar>
         <MemberPicker
           workspaceId={workspace.id}
           value={search.assignee ?? null}
@@ -188,7 +170,30 @@ export function TeamPage({
           selected={(priority) => priority === (search.priority ?? null)}
           onSelect={(priority) => onSearchChange({ priority: priority ?? undefined })}
         />
-      </div>
+        <div className="ml-auto flex gap-0.5">
+          {(
+            [
+              { value: 'list', label: 'List', icon: ListIcon },
+              { value: 'board', label: 'Board', icon: KanbanIcon },
+            ] as const
+          ).map(({ value, label: name, icon: Icon }) => (
+            <Button
+              key={value}
+              size="icon"
+              variant={view === value ? 'secondary' : 'ghost'}
+              aria-label={name}
+              title={name}
+              aria-pressed={view === value}
+              onClick={() => {
+                storeView(team.id, value);
+                onSearchChange({ view: value });
+              }}
+            >
+              <Icon />
+            </Button>
+          ))}
+        </div>
+      </ViewBar>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {issues.isPending ? (
           <div className="flex h-full items-center justify-center">

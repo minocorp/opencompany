@@ -9,11 +9,22 @@
 @custom-variant dark (&:is(.dark *));
 @source "../**/*.{ts,tsx}";
 
+@utility field-focus {
+  &:not([data-slot='input-group-control']):is(:focus-visible, :has(:focus-visible)) {
+    outline: none;
+    background-color: var(--background);
+    box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 15%, transparent);
+  }
+}
+
 @layer base {
   * {
     @apply border-border;
   }
 
+  svg.lucide {
+    stroke-width: 1.5;
+  }
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;

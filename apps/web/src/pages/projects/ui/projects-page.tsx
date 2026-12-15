@@ -18,7 +18,7 @@ import type { Workspace } from '@/entities/workspace';
 import { CreateProjectDialog } from './create-project-dialog.tsx';
 import { formatDueDate, useDocumentTitle } from '@/shared/lib';
 import { ProgressRing } from '@/shared/ui';
-import { PageHeader } from '@/widgets/page-header';
+import { CreateAction, PageHeader } from '@/widgets/page-header';
 
 const share = ({ scope, completed }: Pick<Project, 'scope' | 'completed'>) =>
   scope === 0 ? 0 : completed / scope;
@@ -32,9 +32,7 @@ export function ProjectsPage({ workspace }: { workspace: Workspace }) {
   return (
     <div className="flex h-full flex-col">
       <PageHeader title="Projects">
-        <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
-          <PlusIcon /> New project
-        </Button>
+        <CreateAction label="New project" onClick={() => setCreating(true)} />
       </PageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {isPending ? (
@@ -68,7 +66,7 @@ export function ProjectsPage({ workspace }: { workspace: Workspace }) {
                   <Link
                     to="/$workspace/project/$projectId"
                     params={{ workspace: workspace.slug, projectId: project.id }}
-                    className="flex h-11 items-center gap-3 px-4 text-sm hover:bg-muted/60"
+                    className="flex h-9 items-center gap-3 px-4 text-sm hover:bg-muted/60"
                   >
                     <ProjectIcon status={project.status} />
                     <span className="min-w-0 flex-1 truncate font-medium">{project.name}</span>

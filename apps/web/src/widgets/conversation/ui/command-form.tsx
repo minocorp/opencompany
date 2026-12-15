@@ -112,7 +112,7 @@ function OptionField({
         choices={members.list.map((member) => ({
           value: member.userId,
           label: member.name,
-          icon: <MemberAvatar member={member} className="size-5" />,
+          icon: <MemberAvatar member={member} className="size-4" />,
         }))}
         onChange={onChange}
       />
@@ -216,8 +216,9 @@ export function CommandForm({
       <div className="flex items-baseline gap-2 px-1">
         <span className="text-sm font-semibold">/{command.name}</span>
         <span className="truncate text-xs text-muted-foreground">
-          {command.source.kind === 'bot' ? command.source.botName : 'Built-in'}
-          {command.description && ` · ${command.description}`}
+          {[command.source.kind === 'bot' && command.source.botName, command.description]
+            .filter(Boolean)
+            .join(' · ')}
         </span>
       </div>
       <div className="mt-2 flex flex-wrap items-end gap-3 px-1">

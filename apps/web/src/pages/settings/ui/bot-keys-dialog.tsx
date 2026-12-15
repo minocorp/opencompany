@@ -65,7 +65,7 @@ function BotKeys({ bot }: { bot: Bot }) {
           <CopyField value={token} label="New key" />
         </div>
       )}
-      <div className="grid">
+      <div className="-mx-4 grid">
         {keys.length === 0 && <p className="p-4 text-sm text-muted-foreground">No keys yet.</p>}
         {keys.map((key) => (
           <Item key={key.id} size="sm">

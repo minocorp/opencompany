@@ -81,7 +81,7 @@ function CommandInput({
   const node = useActiveDescendant(ref);
   return (
     <div data-slot="command-input-wrapper" className="p-1 pb-0">
-      <InputGroup className="h-8! rounded-lg! border-transparent bg-field shadow-none! *:data-[slot=input-group-addon]:pl-2!">
+      <InputGroup className="h-8! rounded-lg! bg-field shadow-none! in-data-[slot=dialog-content]:h-10! in-data-[slot=dialog-content]:bg-transparent! in-data-[slot=dialog-content]:hover:bg-transparent *:data-[slot=input-group-addon]:pl-2!">
         <CommandPrimitive.Input
           ref={node}
           data-slot="command-input"

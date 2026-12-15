@@ -56,6 +56,7 @@ function ConnectedBar({
             <UserAvatar
               key={person.userId}
               name={person.name}
+              seed={person.userId}
               kind="human"
               src={person.avatarUrl ?? undefined}
               className="size-5 ring-2 ring-background"

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useUpdateIssue, type Issue } from '@/entities/issue';
+import { objectTitle } from '@/shared/ui';
 
 export function IssueTitle({ issue }: { issue: Issue }) {
   const update = useUpdateIssue();
@@ -19,7 +20,7 @@ export function IssueTitle({ issue }: { issue: Issue }) {
       aria-label="Issue title"
       rows={1}
       maxLength={255}
-      className="field-sizing-content w-full resize-none bg-transparent text-2xl font-semibold outline-none"
+      className={objectTitle}
       value={draft}
       onChange={(event) => setDraft(event.target.value.replaceAll('\n', ''))}
       onBlur={save}

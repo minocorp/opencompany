@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Section as SharedSection } from '@/shared/ui';
 
 export function Section({
   title,
@@ -12,16 +13,9 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="grid gap-4">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h2 className="font-semibold">{title}</h2>
-          <p className="text-sm text-muted-foreground">{description}</p>
-        </div>
-        {action}
-      </div>
+    <SharedSection title={title} description={description} action={action}>
       <div className="-mx-4 grid">{children}</div>
-    </section>
+    </SharedSection>
   );
 }
 

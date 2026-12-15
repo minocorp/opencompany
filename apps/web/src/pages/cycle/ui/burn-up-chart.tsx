@@ -2,7 +2,6 @@ import { lastDayOf, todayString, type Cycle } from '@/entities/cycle';
 
 const width = 640;
 const height = 160;
-const padding = { top: 12, right: 8, bottom: 22, left: 28 };
 
 const dayKey = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -28,10 +27,9 @@ export function BurnUpChart({ cycle }: { cycle: Cycle }) {
     return { day, scope: point?.scope ?? 0, completed: point?.completed ?? 0 };
   });
   const top = Math.max(1, ...points.map(({ scope }) => scope));
-  const step = (width - padding.left - padding.right) / Math.max(days.length - 1, 1);
-  const x = (index: number) => padding.left + index * step;
-  const y = (value: number) =>
-    padding.top + (1 - value / top) * (height - padding.top - padding.bottom);
+  const step = width / Math.max(days.length - 1, 1);
+  const x = (index: number) => index * step;
+  const y = (value: number) => (1 - value / top) * height;
   const line = (key: 'scope' | 'completed') =>
     points.map((point, index) => `${index === 0 ? 'M' : 'L'}${x(index)},${y(point[key])}`).join('');
   const area =
@@ -44,82 +42,89 @@ export function BurnUpChart({ cycle }: { cycle: Cycle }) {
     const [year, month, date] = day.split('-').map(Number) as [number, number, number];
     return shortDay.format(new Date(year, month - 1, date));
   };
+  const ticks = [...new Set([0, Math.round(top / 2), top])];
+  const end = points.at(-1);
+  const at = (value: number) => ({
+    left: `${(x(points.length - 1) / width) * 100}%`,
+    top: `${(y(value) / height) * 100}%`,
+  });
 
   return (
-    <figure className="grid gap-2">
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        role="img"
-        aria-label={`Burn-up: ${points.at(-1)?.completed ?? 0} of ${points.at(-1)?.scope ?? 0} issues done`}
-        className="w-full"
-      >
-        {[...new Set([0, Math.round(top / 2), top])].map((tick) => (
-          <g key={tick}>
-            <line
-              x1={padding.left}
-              x2={width - padding.right}
-              y1={y(tick)}
-              y2={y(tick)}
-              className="stroke-border"
-              strokeWidth="1"
-              vectorEffect="non-scaling-stroke"
-            />
-            <text
-              x={padding.left - 6}
-              y={y(tick)}
-              textAnchor="end"
-              dominantBaseline="middle"
-              className="fill-muted-foreground text-2xs"
+    <figure className="grid gap-2 text-2xs text-muted-foreground tabular-nums">
+      <div className="grid grid-cols-[auto_1fr] gap-x-2">
+        <div className="relative w-4">
+          {ticks.map((tick) => (
+            <span
+              key={tick}
+              className="absolute right-0 -translate-y-1/2"
+              style={{ top: `${(y(tick) / height) * 100}%` }}
             >
               {tick}
-            </text>
-          </g>
-        ))}
-        {points.length > 0 && (
-          <>
-            <path d={area} className="fill-primary/10" />
-            <path
-              d={line('scope')}
-              fill="none"
-              className="stroke-muted-foreground"
-              strokeWidth="1.5"
-              strokeDasharray="4 3"
-              vectorEffect="non-scaling-stroke"
-            />
-            <path
-              d={line('completed')}
-              fill="none"
-              className="stroke-primary"
-              strokeWidth="2"
-              vectorEffect="non-scaling-stroke"
-            />
-            <circle
-              cx={x(points.length - 1)}
-              cy={y(points.at(-1)!.scope)}
-              r="3"
-              className="fill-muted-foreground"
-            />
-            <circle
-              cx={x(points.length - 1)}
-              cy={y(points.at(-1)!.completed)}
-              r="3.5"
-              className="fill-primary"
-            />
-          </>
-        )}
-        <text x={padding.left} y={height - 6} className="fill-muted-foreground text-2xs">
-          {label(first)}
-        </text>
-        <text
-          x={width - padding.right}
-          y={height - 6}
-          textAnchor="end"
-          className="fill-muted-foreground text-2xs"
-        >
-          {label(last)}
-        </text>
-      </svg>
-      <figcaption className="flex gap-4 text-xs text-muted-foreground">
+            </span>
+          ))}
+        </div>
+        <div className="relative h-36">
+          <svg
+            viewBox={`0 0 ${width} ${height}`}
+            preserveAspectRatio="none"
+            role="img"
+            aria-label={`Burn-up: ${end?.completed ?? 0} of ${end?.scope ?? 0} issues done`}
+            className="absolute inset-0 size-full overflow-visible"
+          >
+            {ticks.map((tick) => (
+              <line
+                key={tick}
+                x1={0}
+                x2={width}
+                y1={y(tick)}
+                y2={y(tick)}
+                className="stroke-border"
+                strokeWidth="1"
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+            {points.length > 0 && (
+              <>
+                <path d={area} className="fill-primary/10" />
+                <path
+                  d={line('scope')}
+                  fill="none"
+                  className="stroke-muted-foreground"
+                  strokeWidth="1.5"
+                  strokeDasharray="4 3"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <path
+                  d={line('completed')}
+                  fill="none"
+                  className="stroke-primary"
+                  strokeWidth="2"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </>
+            )}
+          </svg>
+          {end && (
+            <>
+              <span
+                aria-hidden
+                className="absolute size-1.5 -translate-1/2 rounded-full bg-muted-foreground"
+                style={at(end.scope)}
+              />
+              <span
+                aria-hidden
+                className="absolute size-2 -translate-1/2 rounded-full bg-primary"
+                style={at(end.completed)}
+              />
+            </>
+          )}
+        </div>
+        <div className="col-start-2 flex justify-between">
+          <span>{label(first)}</span>
+          <span>{label(last)}</span>
+        </div>
+      </div>
+      <figcaption className="flex gap-4 pl-6 text-xs">
         <span className="flex items-center gap-1.5">
           <span aria-hidden className="h-0.5 w-3 bg-primary" /> Completed
         </span>

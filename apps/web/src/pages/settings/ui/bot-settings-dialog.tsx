@@ -106,6 +106,7 @@ function BotSettings({ botId, onClose }: { botId: string; onClose: () => void })
           preview={
             <UserAvatar
               name={bot.name}
+              seed={bot.id}
               kind="bot"
               src={avatarUrl(bot.id, bot.avatarId)}
               className="size-16 text-base"

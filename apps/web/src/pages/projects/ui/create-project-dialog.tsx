@@ -13,7 +13,7 @@ import { MemberPicker } from '@/entities/member';
 import { ProjectIcon, projectStatuses, type ProjectStatus } from '@/entities/project';
 import type { Workspace } from '@/entities/workspace';
 import { errorMessage, orpc } from '@/shared/api';
-import { DateField, OptionPicker } from '@/shared/ui';
+import { ButtonRow, DateField, OptionPicker } from '@/shared/ui';
 
 type Values = {
   name: string;
@@ -92,7 +92,7 @@ function CreateProjectForm({ workspace, onDone }: { workspace: Workspace; onDone
         maxLength={120}
         onChange={(event) => set({ name: event.target.value })}
       />
-      <div className="flex flex-wrap items-center gap-1 [&>*]:w-auto">
+      <ButtonRow>
         <OptionPicker
           placeholder="Set status…"
           trigger={
@@ -126,7 +126,7 @@ function CreateProjectForm({ workspace, onDone }: { workspace: Workspace; onDone
           value={values.targetDate}
           onChange={(targetDate) => set({ targetDate })}
         />
-      </div>
+      </ButtonRow>
       <DialogFooter>
         <Button type="submit" disabled={!values.name.trim() || create.isPending}>
           Create project

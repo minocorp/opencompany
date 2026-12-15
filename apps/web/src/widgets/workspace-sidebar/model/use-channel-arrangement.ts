@@ -1,3 +1,4 @@
+import { swallowNextClick } from '@/shared/lib';
 import {
   closestCenter,
   pointerWithin,
@@ -40,7 +41,7 @@ const collisions: CollisionDetection = (args) => {
   if (overChannel.length > 0) return overChannel;
   const overContainer = pointerWithin({ ...args, droppableContainers: containers });
   if (overContainer.length > 0) return overContainer;
-  return closestCenter({ ...args, droppableContainers: channels });
+  return closestCenter({ ...args, droppableContainers: [...channels, ...containers] });
 };
 
 export function useChannelArrangement(
@@ -92,6 +93,7 @@ export function useChannelArrangement(
   };
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
+    swallowNextClick();
     const current = draft;
     if (!current || !over) return setDraft(null);
     const original = arrange(categories, rooms);

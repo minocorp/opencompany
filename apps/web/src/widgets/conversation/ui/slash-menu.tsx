@@ -1,4 +1,3 @@
-import { SlashIcon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { cn } from '@opencompany/ui/lib/utils';
 import { MemberAvatar, type Member } from '@/entities/member';
@@ -9,9 +8,7 @@ function SourceIcon({ command, members }: { command: SlashCommand; members: Map<
   return bot ? (
     <MemberAvatar member={bot} className="size-5" />
   ) : (
-    <span className="flex size-5 items-center justify-center rounded-md bg-muted text-muted-foreground">
-      <SlashIcon className="size-3" />
-    </span>
+    <span aria-hidden className="size-5 shrink-0" />
   );
 }
 
@@ -29,6 +26,7 @@ export function SlashMenu({
   onChoose: (command: SlashCommand) => void;
 }) {
   const list = useRef<HTMLDivElement>(null);
+  const withIcons = commands.some(({ source }) => source.kind === 'bot');
   useEffect(() => {
     list.current
       ?.querySelector(`[data-index="${highlighted}"]`)
@@ -63,7 +61,7 @@ export function SlashMenu({
               if (event.key === 'Enter') onChoose(command);
             }}
           >
-            <SourceIcon command={command} members={members} />
+            {withIcons && <SourceIcon command={command} members={members} />}
             <span className="shrink-0 font-medium">/{command.name}</span>
             {command.options.length > 0 && (
               <span className="shrink-0 font-mono text-xs text-muted-foreground">
@@ -73,9 +71,11 @@ export function SlashMenu({
             <span className="min-w-0 flex-1 truncate text-muted-foreground">
               {command.description}
             </span>
-            <span className="shrink-0 text-xs text-muted-foreground">
-              {command.source.kind === 'bot' ? command.source.botName : 'Built-in'}
-            </span>
+            {command.source.kind === 'bot' && (
+              <span className="shrink-0 text-xs text-muted-foreground">
+                {command.source.botName}
+              </span>
+            )}
           </div>
         ))
       )}

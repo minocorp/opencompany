@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { CloudOffIcon, EllipsisIcon, HistoryIcon, MessageSquareIcon, XIcon } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { CloudOffIcon, EllipsisIcon, HistoryIcon, MessageSquareIcon } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@opencompany/ui/components/button';
 import {
   DropdownMenu,
@@ -23,7 +23,7 @@ import {
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { useDocumentActions } from '@/features/manage-document';
-import { DropdownMenuActions } from '@/shared/ui';
+import { contentColumn, DropdownMenuActions, SidePanel } from '@/shared/ui';
 import { Conversation } from '@/widgets/conversation';
 import { PageHeader } from '@/widgets/page-header';
 import {
@@ -87,7 +87,7 @@ export function DocumentPage({
           onCommentsChange={onCommentsChange}
         />
         <div className="flex-1 overflow-y-auto">
-          <article className="mx-auto grid max-w-3xl gap-2 px-6 pt-12 md:px-12">
+          <article className={cn(contentColumn, 'grid gap-3 pt-8')}>
             <div className="group/heading grid gap-2">
               <DocumentIconPicker document={document} />
               <DocumentTitle
@@ -148,24 +148,17 @@ function DocumentHeader({
 
   return (
     <PageHeader
-      title={
-        <span className="flex min-w-0 items-center gap-1.5">
-          {ancestors.map((ancestor) => (
-            <Fragment key={ancestor.id}>
-              <Link
-                to="/$workspace/doc/$documentId"
-                params={{ workspace: workspace.slug, documentId: ancestor.id }}
-                className="hidden truncate font-normal text-muted-foreground hover:text-foreground md:inline"
-              >
-                {documentTitle(ancestor)}
-              </Link>
-              <span className="hidden text-muted-foreground md:inline">/</span>
-            </Fragment>
-          ))}
-          <DocumentIcon document={document} />
-          <span className="truncate">{documentTitle(document)}</span>
-        </span>
-      }
+      parents={ancestors.map((ancestor) => (
+        <Link
+          key={ancestor.id}
+          to="/$workspace/doc/$documentId"
+          params={{ workspace: workspace.slug, documentId: ancestor.id }}
+        >
+          {documentTitle(ancestor)}
+        </Link>
+      ))}
+      icon={<DocumentIcon document={document} />}
+      title={documentTitle(document)}
     >
       {!connected && (
         <Tooltip>
@@ -228,24 +221,14 @@ function CommentsPanel({
 }) {
   const channel = useQuery(channelQuery(document.channelId));
   return (
-    <aside
-      aria-label="Comments"
-      className="fixed inset-0 z-40 flex flex-col bg-background md:static md:z-auto md:w-96 md:shrink-0 md:shadow-popover"
-    >
+    <SidePanel label="Comments" title="Comments" onClose={onClose}>
       {channel.data ? (
         <Conversation
           key={channel.data.id}
           workspace={workspace}
           viewer={viewer}
           channel={channel.data}
-          header={
-            <header className="flex h-12 shrink-0 items-center justify-between px-4">
-              <h2 className="font-semibold">Comments</h2>
-              <Button size="icon-sm" variant="ghost" aria-label="Close comments" onClick={onClose}>
-                <XIcon />
-              </Button>
-            </header>
-          }
+          header={null}
           intro={
             <p className="px-4 pt-4 pb-2 text-sm text-muted-foreground">
               Discuss this page. Everyone in the workspace can read and reply.
@@ -259,6 +242,6 @@ function CommentsPanel({
           <Spinner />
         </div>
       )}
-    </aside>
+    </SidePanel>
   );
 }

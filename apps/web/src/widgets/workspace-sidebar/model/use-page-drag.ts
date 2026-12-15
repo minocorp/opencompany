@@ -1,3 +1,4 @@
+import { swallowNextClick } from '@/shared/lib';
 import {
   PointerSensor,
   useSensor,
@@ -62,6 +63,7 @@ export function usePageDrag(
       },
       onDragCancel: reset,
       onDragEnd: (event: DragEndEvent) => {
+        swallowNextClick();
         const drop = targetOf(event);
         reset();
         if (!drop) return;

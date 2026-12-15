@@ -12,7 +12,7 @@ export function UploadTray({
 }) {
   if (items.length === 0) return null;
   return (
-    <ul aria-label="Attachments" className="flex flex-wrap gap-2 px-3 pt-3">
+    <ul aria-label="Attachments" className="flex flex-wrap gap-2 px-1.5 pt-1.5">
       {items.map((item) => (
         <li
           key={item.key}
@@ -45,7 +45,7 @@ export function UploadTray({
             type="button"
             aria-label={`Remove ${item.name}`}
             onClick={() => onRemove(item.key)}
-            className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-popover text-muted-foreground shadow-popover hover:text-foreground"
+            className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-foreground/60 text-background transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/upload:opacity-100 hover:bg-foreground/80 focus-visible:opacity-100"
           >
             <XIcon className="size-3" />
           </button>

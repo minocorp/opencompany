@@ -54,6 +54,7 @@ export function BotsSection({ workspace }: { workspace: Workspace }) {
         <Item key={bot.id} size="sm">
           <UserAvatar
             name={bot.name}
+            seed={bot.id}
             kind="bot"
             src={avatarUrl(bot.id, bot.avatarId)}
             className="size-8"
@@ -66,7 +67,7 @@ export function BotsSection({ workspace }: { workspace: Workspace }) {
             <ItemActions>
               <Button
                 size="sm"
-                variant="outline"
+                variant="ghost"
                 aria-label={`${bot.name} settings`}
                 onClick={() => setEditing(bot)}
               >
@@ -74,7 +75,7 @@ export function BotsSection({ workspace }: { workspace: Workspace }) {
               </Button>
               <Button
                 size="sm"
-                variant="outline"
+                variant="ghost"
                 aria-label={`${bot.name} keys`}
                 onClick={() => setManaging(bot)}
               >

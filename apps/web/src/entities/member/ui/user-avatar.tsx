@@ -1,4 +1,3 @@
-import { BotIcon } from 'lucide-react';
 import {
   Avatar,
   AvatarBadge,
@@ -28,13 +27,7 @@ export function UserAvatar({
   return (
     <Avatar className={cn(bot && 'rounded-[28%]', className)}>
       {src && <AvatarImage src={src} alt="" />}
-      {bot ? (
-        <AvatarFallback className="text-foreground/70">
-          <BotIcon />
-        </AvatarFallback>
-      ) : (
-        <AvatarFallback seed={seed ?? name} />
-      )}
+      <AvatarFallback seed={seed ?? name} />
       {online && <AvatarBadge role="img" aria-label="Online" className="bg-status-done" />}
     </Avatar>
   );

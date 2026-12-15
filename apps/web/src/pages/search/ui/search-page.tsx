@@ -24,6 +24,7 @@ import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { formatDate, useDocumentTitle } from '@/shared/lib';
 import { MessagePreview } from '@/widgets/message-preview';
+import { GroupHeading } from '@/shared/ui';
 import { PageHeader } from '@/widgets/page-header';
 import { pageSearchQuery, searchQuery } from '../api/search.ts';
 import { useHighlight } from '../lib/highlight.ts';
@@ -78,8 +79,8 @@ export function SearchPage({
   return (
     <div className="flex h-full flex-col">
       <PageHeader title="Search" />
-      <div className="p-3">
-        <InputGroup className="mx-auto max-w-2xl">
+      <div className="px-4 pb-2">
+        <InputGroup>
           <InputGroupAddon>
             <SearchIcon />
           </InputGroupAddon>
@@ -92,7 +93,7 @@ export function SearchPage({
           />
         </InputGroup>
       </div>
-      <div ref={list} className="flex-1 overflow-y-auto py-2">
+      <div ref={list} className="flex-1 overflow-y-auto">
         {!query ? (
           <Empty>
             <EmptyHeader>
@@ -120,14 +121,14 @@ export function SearchPage({
         ) : (
           <>
             {matchedPages.length > 0 && (
-              <section aria-label="Pages" className="mx-auto grid max-w-3xl gap-0.5 px-2 pb-2">
-                <h2 className="px-2 py-1 text-xs font-medium text-muted-foreground">Pages</h2>
+              <section aria-label="Pages" className="pb-2">
+                <GroupHeading>Pages</GroupHeading>
                 {matchedPages.map((page) => (
                   <Link
                     key={page.id}
                     to="/$workspace/doc/$documentId"
                     params={{ workspace: workspace.slug, documentId: page.id }}
-                    className="grid gap-0.5 rounded-md px-2 py-1.5 hover:bg-muted/50"
+                    className="grid gap-0.5 px-4 py-2 hover:bg-muted/60"
                   >
                     <span className="flex items-center gap-2 text-sm font-medium">
                       <DocumentIcon document={page} />
@@ -140,35 +141,35 @@ export function SearchPage({
                     )}
                   </Link>
                 ))}
-                {messages.length > 0 && (
-                  <h2 className="px-2 pt-3 pb-1 text-xs font-medium text-muted-foreground">
-                    Messages
-                  </h2>
-                )}
               </section>
             )}
-            {messages.map((message) => {
-              return (
-                <MessagePreview
-                  key={message.id}
-                  message={message}
-                  members={members.byId}
-                  onOpen={() => open(message)}
-                  place={
-                    <>
-                      <ChannelPlace
-                        channelId={message.channelId}
-                        workspaceId={workspace.id}
-                        viewerId={viewer.id}
-                        nameOf={nameOf}
-                        attachedPlace={documentPlace}
-                      />
-                      {message.threadId && ' · thread'} · {formatDate(message.createdAt)}
-                    </>
-                  }
-                />
-              );
-            })}
+            <section aria-label="Messages">
+              {matchedPages.length > 0 && messages.length > 0 && (
+                <GroupHeading>Messages</GroupHeading>
+              )}
+              {messages.map((message) => {
+                return (
+                  <MessagePreview
+                    key={message.id}
+                    message={message}
+                    members={members.byId}
+                    onOpen={() => open(message)}
+                    place={
+                      <>
+                        <ChannelPlace
+                          channelId={message.channelId}
+                          workspaceId={workspace.id}
+                          viewerId={viewer.id}
+                          nameOf={nameOf}
+                          attachedPlace={documentPlace}
+                        />
+                        {message.threadId && ' · thread'} · {formatDate(message.createdAt)}
+                      </>
+                    }
+                  />
+                );
+              })}
+            </section>
             {results.hasNextPage && (
               <div className="flex justify-center p-3">
                 <Button

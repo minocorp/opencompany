@@ -107,6 +107,11 @@ export function ChannelPage({
       label={label}
       workspace={workspace}
       viewerId={viewer.id}
+      peer={
+        direct && current.participantIds.length === 2
+          ? members.byId.get(current.participantIds.find((id) => id !== viewer.id) ?? '')
+          : undefined
+      }
       tabs={tabs}
     />
   );
@@ -130,7 +135,7 @@ export function ChannelPage({
       header={header}
       intro={
         <div className="px-4 pt-8 pb-4">
-          <h2 className="text-xl font-semibold">{direct ? label : `#${label}`}</h2>
+          <h2 className="text-2xl font-semibold">{direct ? label : `#${label}`}</h2>
           <p className="text-sm text-muted-foreground">
             {direct
               ? 'This is the beginning of your conversation.'

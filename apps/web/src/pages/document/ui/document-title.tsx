@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { DocumentSummary } from '@/entities/document';
 import { useUpdateDocument } from '@/features/manage-document';
+import { objectTitle } from '@/shared/ui';
 
 const typingDelay = 600;
 
@@ -32,7 +33,7 @@ export function DocumentTitle({
       placeholder="Untitled"
       rows={1}
       maxLength={200}
-      className="field-sizing-content w-full resize-none bg-transparent text-4xl leading-tight font-bold outline-none placeholder:text-muted-foreground/50"
+      className={objectTitle}
       value={draft}
       onFocus={() => setEditing(true)}
       onBlur={() => {

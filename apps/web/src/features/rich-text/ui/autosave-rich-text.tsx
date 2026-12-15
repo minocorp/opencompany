@@ -37,7 +37,7 @@ export function AutosaveRichText({
       blocks: true,
       content: value ? parse(value) : '',
       editorProps: {
-        attributes: { 'aria-label': label, class: 'rich-text min-h-10 text-[0.9375rem]' },
+        attributes: { 'aria-label': label, class: 'rich-text min-h-10 text-md' },
       },
       onUpdate: () => {
         window.clearTimeout(timer.current);

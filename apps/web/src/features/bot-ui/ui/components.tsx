@@ -286,7 +286,7 @@ function useChoices(source: SelectProps['source'], options: SelectProps['options
       return members.list.map((member) => ({
         value: member.userId,
         label: member.name,
-        icon: <MemberAvatar member={member} className="size-5" />,
+        icon: <MemberAvatar member={member} className="size-4" />,
       }));
     case 'channels':
       return channels

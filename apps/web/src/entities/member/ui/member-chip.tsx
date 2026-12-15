@@ -8,7 +8,10 @@ import { Button } from '@opencompany/ui/components/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@opencompany/ui/components/popover';
 import { errorMessage, orpc } from '@/shared/api';
 import { localTime } from '@/shared/lib';
+import { cn } from '@opencompany/ui/lib/utils';
 import { chipClassName } from '@/shared/ui';
+
+const mentionClassName = cn(chipClassName, 'bg-info/10 text-info hover:bg-info/15');
 import { useMembers, type Member } from '../api/members.ts';
 import { currentStatus } from '../lib/profile.ts';
 import { useOnline } from '../model/presence.ts';
@@ -28,13 +31,13 @@ export function MemberChip({
   const members = useMembers(workspace.id);
   const member = members.byId.get(userId);
   const name = member?.name ?? label ?? 'someone';
-  if (!member) return <span className={chipClassName}>@{name}</span>;
+  if (!member) return <span className={mentionClassName}>@{name}</span>;
   return (
     <MemberProfile
       workspace={workspace}
       member={member}
       viewerId={viewerId}
-      trigger={<button type="button" aria-label={`@${name}`} className={chipClassName} />}
+      trigger={<button type="button" aria-label={`@${name}`} className={mentionClassName} />}
     >
       @{name}
     </MemberProfile>

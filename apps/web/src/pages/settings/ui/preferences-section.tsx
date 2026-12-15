@@ -37,9 +37,8 @@ export function PreferencesSection() {
               aria-checked={theme === value}
               onClick={() => setTheme(value)}
               className={cn(
-                'flex cursor-pointer flex-col items-center gap-2 rounded-lg bg-muted/50 p-4 text-sm transition-colors hover:bg-muted',
-                theme === value &&
-                  'bg-primary font-medium text-primary-foreground hover:bg-primary',
+                'flex cursor-pointer flex-col items-center gap-2 rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground transition-colors hover:text-foreground',
+                theme === value && 'bg-accent font-medium text-foreground',
               )}
             >
               <Icon className="size-5" />

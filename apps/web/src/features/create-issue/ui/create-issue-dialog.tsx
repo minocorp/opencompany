@@ -30,7 +30,7 @@ import { ProjectPicker } from '@/entities/project';
 import type { Workspace } from '@/entities/workspace';
 import { errorMessage, orpc } from '@/shared/api';
 import { isTypingTarget, modifierKey } from '@/shared/lib';
-import { OptionPicker } from '@/shared/ui';
+import { ButtonRow, OptionPicker } from '@/shared/ui';
 import {
   closeCreateIssue,
   openCreateIssue,
@@ -215,7 +215,7 @@ function CreateIssueForm({
           onSubmit: submit,
         })}
       </div>
-      <div className="flex flex-wrap items-center gap-1 [&>*]:w-auto">
+      <ButtonRow>
         <StatusPicker
           statuses={team.statuses}
           value={values.statusId}
@@ -247,7 +247,7 @@ function CreateIssueForm({
             onChange={(cycleId) => set({ cycleId })}
           />
         )}
-      </div>
+      </ButtonRow>
       <DialogFooter className="items-center">
         <Tooltip>
           <TooltipTrigger

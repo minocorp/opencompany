@@ -76,7 +76,7 @@ export function MessageView({
       <div className="min-w-0 flex-1">
         {!compact && (
           <div className="flex items-baseline gap-2">
-            <span className="min-w-0 truncate text-sm font-semibold">{author}</span>
+            <span className="min-w-0 truncate text-md font-semibold">{author}</span>
             <Timestamp
               value={message.createdAt}
               className="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums"

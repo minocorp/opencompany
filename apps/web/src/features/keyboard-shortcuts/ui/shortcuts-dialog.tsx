@@ -74,7 +74,7 @@ export function ShortcutsHost() {
         <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
           {sections.map((section) => (
             <section key={section.title} className="grid content-start gap-2">
-              <h3 className="text-xs font-medium text-muted-foreground">{section.title}</h3>
+              <h3 className="text-sm font-medium">{section.title}</h3>
               <dl className="grid gap-1.5">
                 {section.shortcuts.map(([label, keys]) => (
                   <div key={label} className="flex items-center justify-between gap-4 text-sm">

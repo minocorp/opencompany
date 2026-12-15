@@ -5,7 +5,6 @@ import {
   CircleDashedIcon,
   CopyIcon,
   FilePlusIcon,
-  HashIcon,
   InboxIcon,
   KeyboardIcon,
   LinkIcon,
@@ -25,6 +24,7 @@ import {
 import { useTheme } from 'next-themes';
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
+import { avatarGradient } from '@opencompany/ui/components/avatar';
 import {
   Command,
   CommandDialog,
@@ -274,7 +274,11 @@ export function CommandMenu({ workspace, viewer }: { workspace: Workspace; viewe
           item(
             `team ${team.name} ${team.key}`,
             team.name,
-            <HashIcon />,
+            <span
+              aria-hidden
+              className="size-4 shrink-0 rounded-[28%]"
+              style={{ backgroundImage: avatarGradient(team.id) }}
+            />,
             go('/$workspace/team/$teamKey', { teamKey: team.key }),
           ),
         )}

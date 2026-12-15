@@ -50,12 +50,13 @@ export function ReactionBar({
       })}
       {canReact && (
         <EmojiPopover
+          align="start"
           onPick={(emoji) => onToggle(message, emoji)}
           trigger={
             <button
               type="button"
               aria-label="Add reaction"
-              className="flex h-6 items-center rounded-full bg-muted px-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="flex h-6 items-center rounded-full px-1.5 text-muted-foreground transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/message:opacity-100 pointer-fine:group-has-data-popup-open/message:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100"
             >
               <SmilePlusIcon className="size-3.5" />
             </button>

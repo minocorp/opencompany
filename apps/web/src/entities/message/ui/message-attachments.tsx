@@ -77,7 +77,7 @@ export function MessageAttachments({ attachments }: { attachments: Attachment[] 
                 key={file.id}
                 type="button"
                 aria-label={`Open ${file.name}`}
-                className="relative max-w-full overflow-hidden rounded-md border bg-muted"
+                className="relative max-w-sm overflow-hidden rounded-md bg-muted"
                 onClick={() => setOpenId(file.id)}
               >
                 {video ? (

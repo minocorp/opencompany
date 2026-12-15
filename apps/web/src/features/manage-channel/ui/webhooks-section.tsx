@@ -177,7 +177,7 @@ export function WebhooksSection({ channelId }: { channelId: string }) {
     <section className="grid gap-2 pt-4">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-medium">Webhooks</h3>
+          <h3 className="text-md font-semibold">Webhooks</h3>
           <p className="text-xs text-muted-foreground">
             Let other services post here by sending {'{"text": "…"}'} to a URL.
           </p>

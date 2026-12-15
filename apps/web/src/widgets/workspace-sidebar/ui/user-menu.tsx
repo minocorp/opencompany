@@ -51,6 +51,7 @@ export function UserMenu({
           <DropdownMenuTrigger render={<SidebarMenuButton size="lg" />}>
             <UserAvatar
               name={viewer.name}
+              seed={viewer.id}
               kind={viewer.kind}
               src={avatarUrl(viewer.id, viewer.avatarId)}
               online={online}

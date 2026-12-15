@@ -25,7 +25,7 @@ import type { Workspace } from '@/entities/workspace';
 import { RichTextField, useMessageRenderers } from '@/features/rich-text';
 import { errorMessage, orpc } from '@/shared/api';
 import { formatRelative, formatTimestamp } from '@/shared/lib';
-import { DropdownMenuActions, menuActions } from '@/shared/ui';
+import { DropdownMenuActions, menuActions, Section } from '@/shared/ui';
 
 export function ProjectUpdates({
   project,
@@ -38,13 +38,12 @@ export function ProjectUpdates({
 }) {
   const { data: updates = [] } = useQuery(projectUpdatesQuery(project.id));
   return (
-    <section aria-label="Updates" className="grid gap-3">
-      <h2 className="text-sm font-medium">Updates</h2>
+    <Section title="Updates">
       <UpdateComposer project={project} workspace={workspace} viewer={viewer} />
       {updates.map((update) => (
         <UpdateCard key={update.id} update={update} workspace={workspace} viewer={viewer} />
       ))}
-    </section>
+    </Section>
   );
 }
 
@@ -87,7 +86,7 @@ function UpdateComposer({
         onSubmit={submit}
       />
       <div className="flex flex-wrap items-center gap-1">
-        <div role="radiogroup" aria-label="Health" className="flex gap-1">
+        <div role="radiogroup" aria-label="Health" className="-ml-2 flex gap-1">
           {projectHealths.map(({ value, label, color }) => (
             <Button
               key={value}
@@ -172,7 +171,7 @@ function UpdateCard({
                 <Button
                   size="icon-xs"
                   variant="ghost"
-                  className="ml-auto"
+                  className="-mr-1.5 ml-auto"
                   aria-label="Update options"
                 />
               }
@@ -185,7 +184,7 @@ function UpdateCard({
           </DropdownMenu>
         )}
       </header>
-      <div className="text-sm leading-relaxed">
+      <div className="text-md">
         <MessageBody body={update.body} {...renderers} />
       </div>
     </article>

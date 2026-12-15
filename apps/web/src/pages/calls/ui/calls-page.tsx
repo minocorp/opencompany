@@ -38,8 +38,8 @@ import type { Workspace } from '@/entities/workspace';
 import { useCallSession, useCallTitle } from '@/features/call';
 import { errorMessage, orpc } from '@/shared/api';
 import { copyText, useDocumentTitle } from '@/shared/lib';
-import { DropdownMenuActions, menuActions } from '@/shared/ui';
-import { PageHeader } from '@/widgets/page-header';
+import { DropdownMenuActions, GroupHeading, menuActions } from '@/shared/ui';
+import { CreateAction, PageHeader } from '@/widgets/page-header';
 import { CreateLinkDialog } from './create-link-dialog.tsx';
 
 export function CallsPage({ workspace, viewer }: { workspace: Workspace; viewer: Viewer }) {
@@ -51,16 +51,12 @@ export function CallsPage({ workspace, viewer }: { workspace: Workspace; viewer:
   return (
     <div className="flex h-full flex-col">
       <PageHeader title="Calls">
-        <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
-          <PlusIcon /> New call link
-        </Button>
+        <CreateAction label="New call link" onClick={() => setCreating(true)} />
       </PageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {active.length > 0 && (
           <section aria-label="Happening now">
-            <h2 className="sticky top-0 z-10 flex h-9 items-center bg-background/95 px-4 text-xs font-medium text-muted-foreground backdrop-blur">
-              Happening now
-            </h2>
+            <GroupHeading>Happening now</GroupHeading>
             {active.map((call) => (
               <ActiveRow key={call.id} call={call} workspace={workspace} viewer={viewer} />
             ))}
@@ -90,9 +86,7 @@ export function CallsPage({ workspace, viewer }: { workspace: Workspace; viewer:
           </Empty>
         ) : (
           <section aria-label="Call links">
-            <h2 className="sticky top-0 z-10 flex h-9 items-center bg-background/95 px-4 text-xs font-medium text-muted-foreground backdrop-blur">
-              Call links
-            </h2>
+            <GroupHeading>Call links</GroupHeading>
             {links.map((link) => (
               <LinkRow key={link.id} link={link} workspace={workspace} viewer={viewer} />
             ))}
@@ -118,7 +112,7 @@ function ActiveRow({
   const present = call.participants.filter(({ present }) => present).length;
   const inside = session.callId === call.id;
   return (
-    <div className="flex h-12 items-center gap-3 px-4 text-sm">
+    <div className="flex h-10 items-center gap-3 px-4 text-sm">
       <HeadphonesIcon className="size-4 text-success" />
       <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
       <span className="text-xs text-muted-foreground tabular-nums">
@@ -176,7 +170,7 @@ function LinkRow({
   const inside = link.activeCallId !== null && session.callId === link.activeCallId;
 
   return (
-    <div className="flex h-12 items-center gap-3 px-4 text-sm">
+    <div className="flex h-10 items-center gap-3 px-4 text-sm">
       <LinkIcon className="size-4 text-muted-foreground" />
       <span className="min-w-0 flex-1 truncate">
         <span className="font-medium">{link.title}</span>

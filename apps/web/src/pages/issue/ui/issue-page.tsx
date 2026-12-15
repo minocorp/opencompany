@@ -3,6 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { EllipsisIcon, HashIcon, LinkIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { cn } from '@opencompany/ui/lib/utils';
 import { Button } from '@opencompany/ui/components/button';
 import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
 import {
@@ -28,7 +29,14 @@ import { useBotActions } from '@/features/bot-ui';
 import { openCreateIssue } from '@/features/create-issue';
 import { errorMessage, orpc } from '@/shared/api';
 import { copyText, useDocumentTitle } from '@/shared/lib';
-import { DropdownMenuActions, menuActions } from '@/shared/ui';
+import {
+  DropdownMenuActions,
+  menuActions,
+  objectBody,
+  PropertiesPanel,
+  Section,
+  SectionHeading,
+} from '@/shared/ui';
 import { Conversation } from '@/widgets/conversation';
 import { PageHeader } from '@/widgets/page-header';
 import { useIssueActivity } from './issue-activity.tsx';
@@ -89,15 +97,17 @@ export function IssuePage({
       channel={channel.data}
       header={<IssueHeader issue={current} team={team} workspace={workspace} viewer={viewer} />}
       intro={
-        <div className="grid gap-4 px-4 pt-6 pb-4 md:px-8">
-          <ParentLink issue={current} workspace={workspace} />
-          <IssueTitle key={current.id} issue={current} />
-          <IssueDescription issue={current} workspace={workspace} viewer={viewer} />
+        <div className={cn('px-4', objectBody, 'pb-3')}>
+          <div className="grid gap-3">
+            <ParentLink issue={current} workspace={workspace} />
+            <IssueTitle key={current.id} issue={current} />
+            <IssueDescription issue={current} workspace={workspace} viewer={viewer} />
+          </div>
           <div className="md:hidden">
             <IssueProperties issue={current} team={team} workspace={workspace} />
           </div>
           <SubIssues issue={current} team={team} workspace={workspace} />
-          <h2 className="pt-4 text-sm font-medium">Activity</h2>
+          <SectionHeading>Activity</SectionHeading>
         </div>
       }
       layout="comments"
@@ -114,9 +124,9 @@ export function IssuePage({
         })
       }
       aside={
-        <aside className="hidden w-72 shrink-0 overflow-y-auto p-3 md:block">
+        <PropertiesPanel>
           <IssueProperties issue={current} team={team} workspace={workspace} />
-        </aside>
+        </PropertiesPanel>
       }
     />
   );
@@ -167,19 +177,16 @@ function IssueHeader({
   );
   return (
     <PageHeader
-      title={
-        <span className="flex items-center gap-1.5">
-          <Link
-            to="/$workspace/team/$teamKey"
-            params={{ workspace: workspace.slug, teamKey: team.key }}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            {team.name}
-          </Link>
-          <span className="text-muted-foreground">›</span>
-          {issue.identifier}
-        </span>
-      }
+      parents={[
+        <Link
+          key="team"
+          to="/$workspace/team/$teamKey"
+          params={{ workspace: workspace.slug, teamKey: team.key }}
+        >
+          {team.name}
+        </Link>,
+      ]}
+      title={issue.identifier}
     >
       <FavoriteButton workspaceId={workspace.id} target={{ issueId: issue.id }} />
       <DropdownMenu>
@@ -227,38 +234,38 @@ function SubIssues({ issue, team, workspace }: { issue: Issue; team: Team; works
     enabled: issue.subIssueCount > 0,
   });
   const statuses = new Map(team.statuses.map((status) => [status.id, status]));
+  const add = (
+    <Button
+      className={cn(issue.subIssueCount > 0 ? '-mr-2' : '-ml-2 text-muted-foreground')}
+      size="xs"
+      variant="ghost"
+      onClick={() => openCreateIssue({ teamId: issue.teamId, parentId: issue.id })}
+    >
+      <PlusIcon /> Add sub-issue
+    </Button>
+  );
+  if (issue.subIssueCount === 0) return <div>{add}</div>;
   return (
-    <section className="grid gap-1">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium">
-          Sub-issues{' '}
-          {issue.subIssueCount > 0 && (
-            <span className="text-muted-foreground">{issue.subIssueCount}</span>
-          )}
-        </h2>
-        <Button
-          size="xs"
-          variant="ghost"
-          onClick={() => openCreateIssue({ teamId: issue.teamId, parentId: issue.id })}
-        >
-          <PlusIcon /> Add sub-issue
-        </Button>
+    <Section title="Sub-issues" count={issue.subIssueCount} action={add}>
+      <div className="-mx-2 grid">
+        {children.map((child) => {
+          const status = statuses.get(child.statusId);
+          return (
+            <Link
+              key={child.id}
+              to="/$workspace/issue/$identifier"
+              params={{ workspace: workspace.slug, identifier: child.identifier }}
+              className="flex h-8 items-center gap-2 rounded-md px-2 text-sm hover:bg-muted/60"
+            >
+              {status && <StatusIcon status={status} />}
+              <span className="w-14 shrink-0 text-xs text-muted-foreground tabular-nums">
+                {child.identifier}
+              </span>
+              <span className="truncate">{child.title}</span>
+            </Link>
+          );
+        })}
       </div>
-      {children.map((child) => {
-        const status = statuses.get(child.statusId);
-        return (
-          <Link
-            key={child.id}
-            to="/$workspace/issue/$identifier"
-            params={{ workspace: workspace.slug, identifier: child.identifier }}
-            className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted/40"
-          >
-            {status && <StatusIcon status={status} />}
-            <span className="font-mono text-xs text-muted-foreground">{child.identifier}</span>
-            <span className="truncate">{child.title}</span>
-          </Link>
-        );
-      })}
-    </section>
+    </Section>
   );
 }

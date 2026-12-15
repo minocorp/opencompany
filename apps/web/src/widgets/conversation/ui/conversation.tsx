@@ -238,7 +238,7 @@ export function Conversation({
             focusKey={focusLoaded ? focusInChannel : undefined}
             footer={
               comments && (
-                <div className="px-4 pt-3 pb-10 md:px-8">
+                <div className="px-4 pt-3 pb-10">
                   {canPost ? composer('comment') : unavailable}
                   <TypingIndicator channelId={channel.id} threadId={null} nameOf={nameOf} />
                 </div>
@@ -255,7 +255,7 @@ export function Conversation({
           />
         )}
         {!comments && (
-          <div className="px-3 pb-1">
+          <div className="px-4 pt-2 pb-1">
             <RunStrip channelId={channel.id} threadId={null} context={context} />
             {slash.commandForm}
             {canPost ? (

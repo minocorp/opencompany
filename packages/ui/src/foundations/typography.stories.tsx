@@ -10,8 +10,14 @@ const scale = [
   },
   { name: 'text-lg', size: '18px', use: 'Large headings', className: 'text-lg font-medium' },
   { name: 'text-base', size: '16px', use: 'Documents', className: 'text-base' },
-  { name: 'text-sm', size: '14px', use: 'Interface and messages', className: 'text-sm' },
-  { name: 'text-code', size: '13px', use: 'Code beside text-sm', className: 'font-mono text-code' },
+  { name: 'text-md', size: '14px', use: 'Messages, descriptions, comments', className: 'text-md' },
+  {
+    name: 'text-sm',
+    size: '13px',
+    use: 'Interface: lists, menus, buttons, sidebar',
+    className: 'text-sm',
+  },
+  { name: 'text-code', size: '13px', use: 'Code', className: 'font-mono text-code' },
   { name: 'text-xs', size: '12px', use: 'Captions, metadata', className: 'text-xs' },
   { name: 'text-2xs', size: '11px', use: 'Badges, timestamps, counters', className: 'text-2xs' },
 ];

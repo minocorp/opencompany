@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { cn } from '@opencompany/ui/lib/utils';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { EllipsisIcon, LinkIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
@@ -18,7 +19,13 @@ import type { Workspace } from '@/entities/workspace';
 import { AutosaveRichText } from '@/features/rich-text';
 import { errorMessage, orpc } from '@/shared/api';
 import { copyText, useDocumentTitle } from '@/shared/lib';
-import { DropdownMenuActions, menuActions } from '@/shared/ui';
+import {
+  contentColumn,
+  DropdownMenuActions,
+  menuActions,
+  objectBody,
+  PropertiesPanel,
+} from '@/shared/ui';
 import { PageHeader } from '@/widgets/page-header';
 import { ProjectIssues } from './project-issues.tsx';
 import { ProjectProgress } from './project-progress.tsx';
@@ -57,12 +64,12 @@ export function ProjectPage({
 
   const current = project.data;
   return (
-    <div className="flex h-full flex-col">
-      <ProjectHeader project={current} workspace={workspace} viewer={viewer} />
-      <div className="flex min-h-0 flex-1">
-        <div className="min-w-0 flex-1 overflow-y-auto">
-          <div className="grid gap-6 pt-6 pb-10">
-            <div className="grid gap-4 px-4 md:px-8">
+    <div className="flex h-full min-h-0">
+      <section className="flex min-w-0 flex-1 flex-col">
+        <ProjectHeader project={current} workspace={workspace} viewer={viewer} />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className={cn(contentColumn, objectBody)}>
+            <div className="grid gap-3">
               <ProjectTitle key={current.id} project={current} />
               <AutosaveRichText
                 documentKey={current.id}
@@ -73,21 +80,19 @@ export function ProjectPage({
                 label="Description"
                 placeholder="What is this project about?"
               />
-              <div className="md:hidden">
-                <ProjectProperties project={current} workspace={workspace} />
-              </div>
-              <ProjectProgress project={current} />
             </div>
+            <div className="md:hidden">
+              <ProjectProperties project={current} workspace={workspace} />
+            </div>
+            <ProjectProgress project={current} />
             <ProjectIssues project={current} workspace={workspace} />
-            <div className="px-4 md:px-8">
-              <ProjectUpdates project={current} workspace={workspace} viewer={viewer} />
-            </div>
+            <ProjectUpdates project={current} workspace={workspace} viewer={viewer} />
           </div>
         </div>
-        <aside className="hidden w-72 shrink-0 overflow-y-auto p-3 md:block">
-          <ProjectProperties project={current} workspace={workspace} />
-        </aside>
-      </div>
+      </section>
+      <PropertiesPanel>
+        <ProjectProperties project={current} workspace={workspace} />
+      </PropertiesPanel>
     </div>
   );
 }
@@ -126,19 +131,12 @@ function ProjectHeader({
   );
   return (
     <PageHeader
-      title={
-        <span className="flex items-center gap-1.5">
-          <Link
-            to="/$workspace/projects"
-            params={{ workspace: workspace.slug }}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            Projects
-          </Link>
-          <span className="text-muted-foreground">›</span>
-          <span className="truncate">{project.name}</span>
-        </span>
-      }
+      parents={[
+        <Link key="projects" to="/$workspace/projects" params={{ workspace: workspace.slug }}>
+          Projects
+        </Link>,
+      ]}
+      title={project.name}
     >
       <DropdownMenu>
         <DropdownMenuTrigger

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useUpdateProject, type Project } from '@/entities/project';
+import { objectTitle } from '@/shared/ui';
 
 export function ProjectTitle({ project }: { project: Project }) {
   const update = useUpdateProject();
@@ -19,7 +20,7 @@ export function ProjectTitle({ project }: { project: Project }) {
       aria-label="Project name"
       rows={1}
       maxLength={120}
-      className="field-sizing-content w-full resize-none bg-transparent text-2xl font-semibold outline-none"
+      className={objectTitle}
       value={draft}
       onChange={(event) => setDraft(event.target.value.replaceAll('\n', ''))}
       onBlur={save}

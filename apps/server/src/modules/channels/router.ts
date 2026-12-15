@@ -41,7 +41,7 @@ import {
   requireJoined,
   type ChannelAccess,
 } from './access.ts';
-import { initialPositions, positionAmong } from '../../lib/ordering.ts';
+import { byPosition, initialPositions, positionAmong } from '../../lib/ordering.ts';
 import { requireCategory } from './categories.ts';
 import { advanceRead, readStateColumns } from './read-state.ts';
 import { inChannel } from '../messages/model.ts';
@@ -743,7 +743,7 @@ async function channelPosition(
   const ordered = siblings.toSorted(
     (a, b) =>
       (a.position === null ? 1 : 0) - (b.position === null ? 1 : 0) ||
-      (a.position ?? '').localeCompare(b.position ?? '') ||
+      byPosition({ position: a.position ?? '' }, { position: b.position ?? '' }) ||
       (a.name ?? '').localeCompare(b.name ?? ''),
   );
   const keys = initialPositions(ordered.length);
