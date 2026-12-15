@@ -52,7 +52,30 @@ pnpm dlx shadcn@4.24.1 add <component>
 Tokens live in `packages/ui/src/styles/tokens.css`, and the Storybook pages under Foundations show them. Rules:
 
 - Color comes from a token: `text-success`, `bg-warning/10`, `bg-status-progress`, `style={{ color: 'var(--status-done)' }}`. No raw palette classes (`text-emerald-600`) and no hex values in product code. The exceptions are user-chosen colors such as labels and media overlays (`bg-black/60`, `text-white`) that sit on photos or video.
-- Text sizes come from the scale: `text-2xs` (11px) up to `text-2xl`, plus `text-code` for code. No `text-[0.625rem]`.
+- Text sizes come from the scale: `text-2xs` (11px) up to `text-2xl`, plus `text-code` for code. No `text-[0.625rem]`. Interface text is `text-sm` (13px); text people read, such as messages, descriptions and comments, is `text-md` (14px).
+- Rows are a fixed height: 28px for sidebar and menu items, 36px for list rows. Headers, toolbars and list content share one 16px left edge.
+- Icons are lucide at 1.5 stroke, set once in `globals.css`. Don't pass `strokeWidth`.
+- Every screen is one of four shapes, built from the same parts:
+  - List (inbox, issues, projects, cycles, calls): `PageHeader` with sibling views as `PageTab`s and the create action on the right, then an optional `ViewBar` for filters and display, then rows grouped under `GroupHeading`.
+  - Object (issue, project, page): `PageHeader` with `parents` as the breadcrumb, the body in `contentColumn`, properties in `PropertiesPanel`.
+  - Conversation (channel, DM): header, timeline, composer. Threads and comments open in a `SidePanel`.
+  - Settings: `SettingsPage` sections in `contentColumn`.
+- A new screen picks its shape instead of laying out its own header, breadcrumb, tabs, side panel or reading width.
+- Everything sits on a few vertical lines per surface: an icon line, a text line and a right edge. Check with a ruler, not by eye.
+  - Leading glyphs in rows and properties are 16px, avatars included. A wider mark, like the workspace logo, centers on the icon line with a negative margin so its text still lands on the text line.
+  - In rows and text flow the glyph sits on the line, not the button around it: give a ghost button at the edge a negative margin equal to its padding (`-m-1.5` for `icon-sm`, `-mr-2` for `xs`).
+  - Things pinned inside a row center themselves (`inset-y-0 my-auto`), never a fixed `top-*` that breaks when the row height changes.
+  - Property values use `Property` and `propertyButton`, so every value starts on the same line.
+- Hierarchy has four heading roles, each one style:
+  - Object title (issue, project, page, channel intro): `objectTitle`, 24px semibold.
+  - Section inside an object or settings page: `Section` / `SectionHeading`, 14px semibold, 12px to its content. Its count and right-hand action are props, not hand-built.
+  - Group in a list: `GroupHeading`, 13px medium, sticky.
+  - Row label: 13px medium. Nothing else sits between these.
+- Vertical spacing on object and settings pages is `objectBody`: 32px from the header, 32px between sections, 12px inside the title block.
+- A row of buttons in a padded area is `ButtonRow`, which bleeds by the button padding so the first glyph sits on the line. A list of `Item`s inside a padded area bleeds by the gutter (`-mx-4`).
+- Text fields (input, textarea, input group, composer) share `field-focus`: the field lightens and gets a faint edge.
+- `design-rules.test.ts` fails the build on pixel values in the app, focus rings, invisible borders, fixed row offsets and ring indicators.
+- Everything else that takes focus uses the one outline in `globals.css`. Don't add `ring-*` focus styles; show an open menu or a drop target with a fill, not a ring.
 - Group with space and type, not lines, bands or boxes: no borders, dividers, separator lines or tinted bands inside a surface. A tinted box is only for something you act on (a field, an attachment, a draggable card). A side panel that has to stand apart floats with `shadow-popover`.
 - Floating layers use `shadow-popover` (menus, popovers, toolbars) or `shadow-dialog` (dialogs, sheets). Never add `border` or another shadow on top.
 - Focus is one rule in `globals.css`: a 2px `ring` outline on `:focus-visible`. Don't add `outline-none` or `focus-visible:ring-*` to controls.
