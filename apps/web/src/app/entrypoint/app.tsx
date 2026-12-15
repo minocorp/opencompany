@@ -3,12 +3,14 @@ import { RouterProvider } from '@tanstack/react-router';
 import { ThemeProvider } from 'next-themes';
 import { TooltipProvider } from '@opencompany/ui/components/tooltip';
 import { registerServiceWorker } from '@/features/push-notifications';
+import { desktop } from '@/shared/lib';
 import { createQueryClient } from './query-client.ts';
 import { createAppRouter } from './router.ts';
 
 const queryClient = createQueryClient();
 const router = createAppRouter(queryClient);
 registerServiceWorker();
+desktop?.onNavigate?.((path) => void router.navigate({ href: path }));
 
 export function App() {
   return (

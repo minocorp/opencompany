@@ -1,9 +1,10 @@
 import { client } from '@/shared/api';
+import { desktop } from '@/shared/lib';
 
 export type PushState = 'unsupported' | 'blocked' | 'off' | 'on';
 
 const supported = () =>
-  'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  !desktop && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
 export function registerServiceWorker() {
   if (supported()) void navigator.serviceWorker.register('/sw.js');
@@ -25,6 +26,7 @@ async function save(subscription: PushSubscription) {
 }
 
 export async function pushState(): Promise<PushState> {
+  if (desktop?.notificationsEnabled) return (await desktop.notificationsEnabled()) ? 'on' : 'off';
   if (!supported()) return 'unsupported';
   if (Notification.permission === 'denied') return 'blocked';
   const subscription = await currentSubscription();
@@ -33,7 +35,7 @@ export async function pushState(): Promise<PushState> {
   return 'on';
 }
 
-export async function enablePush() {
+async function enablePush() {
   if ((await Notification.requestPermission()) !== 'granted')
     throw new Error('Allow notifications for this site in your browser settings');
   const registration = await navigator.serviceWorker.ready;
@@ -55,4 +57,10 @@ export async function disablePush() {
     .unsubscribe({ endpoint: subscription.endpoint })
     .catch(() => undefined);
   await subscription.unsubscribe();
+}
+
+/** Turns notifications on or off on this device: the desktop app's own, or this browser's push. */
+export async function setNotifications(on: boolean) {
+  if (desktop?.setNotificationsEnabled) return desktop.setNotificationsEnabled(on);
+  return on ? enablePush() : disablePush();
 }

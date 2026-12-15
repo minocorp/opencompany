@@ -19,3 +19,4 @@ export { useDocumentTitle, useTitleBadge } from './document-title.ts';
 export { useShiftHeld } from './shift-held.ts';
 export { isTypingTarget } from './keyboard.ts';
 export { swallowNextClick } from './drag.ts';
+export { desktop } from './desktop.ts';

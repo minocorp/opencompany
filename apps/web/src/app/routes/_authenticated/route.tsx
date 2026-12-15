@@ -1,5 +1,6 @@
-import { createFileRoute, redirect } from '@tanstack/react-router';
+import { Outlet, createFileRoute, redirect } from '@tanstack/react-router';
 import { viewerQuery } from '@/entities/session';
+import { useDesktopNotifications } from '@/features/push-notifications';
 import { errorCode } from '@/shared/api';
 
 export const Route = createFileRoute('/_authenticated')({
@@ -11,4 +12,10 @@ export const Route = createFileRoute('/_authenticated')({
       throw redirect({ to: '/sign-in', search: { redirect: location.href } });
     }
   },
+  component: Authenticated,
 });
+
+function Authenticated() {
+  useDesktopNotifications();
+  return <Outlet />;
+}

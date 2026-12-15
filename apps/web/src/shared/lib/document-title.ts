@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { desktop } from './desktop.ts';
 
 const product = 'opencompany';
 let page = product;
@@ -6,6 +7,7 @@ let badge = 0;
 
 function render() {
   document.title = badge > 0 ? `(${badge}) ${page}` : page;
+  desktop?.setBadge?.(badge);
 }
 
 export function useDocumentTitle(...parts: (string | false | null | undefined)[]) {

@@ -6,7 +6,7 @@ import { Switch } from '@opencompany/ui/components/switch';
 import { cn } from '@opencompany/ui/lib/utils';
 import { callsAvailableQuery, devicePreference } from '@/entities/call';
 import { NotificationsSwitch, useNotificationsHint } from '@/features/push-notifications';
-import { modifierKey } from '@/shared/lib';
+import { desktop, modifierKey } from '@/shared/lib';
 import { Section, SettingRow } from './section.tsx';
 
 const themes = [
@@ -53,7 +53,9 @@ export function PreferencesSection() {
           htmlFor="push-notifications"
           description={
             hint ??
-            'Mentions, direct messages and anything you follow, even when the tab is closed.'
+            (desktop
+              ? 'Mentions, direct messages and anything you follow, while this app runs. Browsers stay quiet unless you’re away.'
+              : 'Mentions, direct messages and anything you follow, even when the tab is closed.')
           }
         >
           <NotificationsSwitch id="push-notifications" />
