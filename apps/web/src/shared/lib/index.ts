@@ -18,3 +18,4 @@ export { copyText } from './clipboard.ts';
 export { useDocumentTitle, useTitleBadge } from './document-title.ts';
 export { useShiftHeld } from './shift-held.ts';
 export { isTypingTarget } from './keyboard.ts';
+export { swallowNextClick } from './drag.ts';

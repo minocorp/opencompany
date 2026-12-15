@@ -225,6 +225,13 @@ export function ChannelSections({
     return canArrange || channelsIn(id).length > 0 ? [category] : [];
   });
   const loose = channelsIn(uncategorized);
+  const dropHint = (
+    <SidebarMenuItem>
+      <p className="flex h-7 items-center px-2 text-xs text-sidebar-foreground/50">
+        Drag channels here
+      </p>
+    </SidebarMenuItem>
+  );
 
   return (
     <DndContext {...context}>
@@ -244,11 +251,7 @@ export function ChannelSections({
             collapsed={isCollapsed(sectionKey(category.id))}
             onToggle={() => onToggle(sectionKey(category.id))}
             action={categoryAction(category)}
-            empty={
-              <SidebarMenuItem>
-                <p className="px-2 py-1 text-xs text-sidebar-foreground/50">Drag channels here</p>
-              </SidebarMenuItem>
-            }
+            empty={dropHint}
             render={render}
           />
         ))}
@@ -271,7 +274,9 @@ export function ChannelSections({
                   <CompassIcon /> Browse channels
                 </SidebarMenuButton>
               </SidebarMenuItem>
-            ) : null
+            ) : (
+              canArrange && dropHint
+            )
           }
           render={render}
         />

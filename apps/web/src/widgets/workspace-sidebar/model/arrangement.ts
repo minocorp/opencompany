@@ -4,9 +4,11 @@ export const uncategorized = 'uncategorized';
 
 export type Arrangement = { categoryIds: string[]; channels: Record<string, string[]> };
 
+const byKey = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
 const byPlace = (a: Channel, b: Channel) =>
   (a.position === null ? 1 : 0) - (b.position === null ? 1 : 0) ||
-  (a.position ?? '').localeCompare(b.position ?? '') ||
+  byKey(a.position ?? '', b.position ?? '') ||
   (a.name ?? '').localeCompare(b.name ?? '');
 
 export function arrange(categories: Category[], rooms: Channel[]): Arrangement {
