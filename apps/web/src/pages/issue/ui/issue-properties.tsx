@@ -85,7 +85,7 @@ export function IssueProperties({
           />
         </Property>
       )}
-      <p className="mt-3 px-2 text-xs text-muted-foreground">
+      <p className="mt-3 text-xs text-muted-foreground">
         Created by {creator?.name ?? 'someone'} on {formatDate(issue.createdAt)}
       </p>
     </div>

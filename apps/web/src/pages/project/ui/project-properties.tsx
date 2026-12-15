@@ -88,7 +88,7 @@ export function ProjectProperties({
           onChange={(targetDate) => update(project, { targetDate })}
         />
       </Property>
-      <p className="mt-3 px-2 text-xs text-muted-foreground">
+      <p className="mt-3 text-xs text-muted-foreground">
         Created by {creator?.name ?? 'someone'} on {formatDate(project.createdAt)}
       </p>
     </div>
