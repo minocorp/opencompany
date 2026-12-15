@@ -26,7 +26,7 @@ export function SuggestionMenu({ store, label }: { store: MenuStore; label: stri
       role="listbox"
       aria-label={label}
       style={style}
-      className="fixed z-50 max-h-80 w-72 overflow-y-auto rounded-lg border bg-popover p-1 text-popover-foreground shadow-md"
+      className="fixed z-50 max-h-80 w-72 overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-popover"
     >
       {menu.items.length === 0 && (
         <p className="px-2 py-1.5 text-sm text-muted-foreground">No results</p>

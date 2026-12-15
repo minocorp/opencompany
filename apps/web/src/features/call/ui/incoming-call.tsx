@@ -85,7 +85,7 @@ function Ringing({
     <div
       role="alertdialog"
       aria-label={`${caller?.name ?? 'Someone'} is calling`}
-      className="fixed right-4 bottom-4 z-50 flex w-80 items-center gap-3 rounded-xl border bg-popover p-3 shadow-lg animate-in fade-in-0 slide-in-from-bottom-2"
+      className="fixed right-4 bottom-4 z-50 flex w-80 items-center gap-3 rounded-xl bg-popover p-3 shadow-dialog animate-in fade-in-0 slide-in-from-bottom-2"
     >
       {caller && <MemberAvatar member={caller} className="size-10" />}
       <div className="min-w-0 flex-1">
@@ -106,7 +106,8 @@ function Ringing({
       </Button>
       <Button
         size="icon"
-        className="rounded-full bg-emerald-600 text-white hover:bg-emerald-600/90"
+        variant="success"
+        className="rounded-full"
         aria-label="Join"
         onClick={() => {
           onDone();

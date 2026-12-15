@@ -1,5 +1,4 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
-import { initials } from '@/shared/lib';
 import type { Peer } from '../model/session.ts';
 
 const visible = 4;
@@ -15,14 +14,12 @@ export function Presence({ peers }: { peers: Peer[] }) {
         {peers.slice(0, visible).map((peer) => (
           <span
             key={peer.clientId}
-            className="flex size-6 items-center justify-center rounded-full text-[0.625rem] font-medium text-white ring-2 ring-background"
+            className="size-6 rounded-full ring-2 ring-background"
             style={{ backgroundColor: peer.color }}
-          >
-            {initials(peer.name)}
-          </span>
+          />
         ))}
         {peers.length > visible && (
-          <span className="flex size-6 items-center justify-center rounded-full bg-muted text-[0.625rem] ring-2 ring-background">
+          <span className="flex size-6 items-center justify-center rounded-full bg-muted text-2xs font-medium text-muted-foreground tabular-nums ring-2 ring-background">
             +{peers.length - visible}
           </span>
         )}

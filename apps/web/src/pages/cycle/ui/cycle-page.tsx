@@ -112,7 +112,7 @@ function CycleView({ workspace, team, cycle }: { workspace: Workspace; team: Tea
         )}
       </PageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="grid gap-5 border-b px-4 py-5 md:grid-cols-[14rem_1fr] md:px-8">
+        <div className="grid gap-5 px-4 py-5 md:grid-cols-[14rem_1fr] md:px-8">
           <div className="grid grid-cols-2 content-start gap-4">
             <Stat label="Scope">{cycle.scope}</Stat>
             <Stat label="Completed">{percentDone(cycle)}%</Stat>

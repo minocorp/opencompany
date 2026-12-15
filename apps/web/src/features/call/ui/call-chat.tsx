@@ -61,7 +61,7 @@ export function CallChat({
                     name={author?.name ?? '?'}
                     kind="human"
                     src={author?.avatarUrl ?? undefined}
-                    className="mt-0.5 size-6 text-[0.625rem]"
+                    className="mt-0.5 size-6"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="flex items-baseline gap-1.5 text-xs">
@@ -81,7 +81,7 @@ export function CallChat({
       </div>
       {!readOnly && (
         <form
-          className="flex items-end gap-1 border-t p-2"
+          className="flex items-end gap-1 p-2"
           onSubmit={(event) => {
             event.preventDefault();
             submit();

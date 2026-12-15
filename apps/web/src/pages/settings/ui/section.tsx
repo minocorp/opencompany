@@ -20,7 +20,7 @@ export function Section({
         </div>
         {action}
       </div>
-      <div className="divide-y rounded-lg border">{children}</div>
+      <div className="-mx-4 grid">{children}</div>
     </section>
   );
 }

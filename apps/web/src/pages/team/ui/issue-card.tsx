@@ -29,9 +29,9 @@ export function IssueCard({
       {...attributes}
       {...listeners}
       className={cn(
-        'relative grid gap-2 rounded-lg border bg-card p-3 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'relative grid gap-2 rounded-lg bg-background p-3 text-sm shadow-popover',
         isDragging && 'opacity-40',
-        overlay && 'rotate-1 shadow-lg',
+        overlay && 'rotate-1 shadow-dialog',
       )}
     >
       <div className="flex items-center gap-2 text-xs text-muted-foreground">

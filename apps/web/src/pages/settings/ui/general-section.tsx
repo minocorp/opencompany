@@ -43,7 +43,7 @@ export function GeneralSection({ workspace }: { workspace: Workspace }) {
     },
   });
 
-  const logo = <WorkspaceLogo workspace={workspace} className="size-16 text-2xl" />;
+  const logo = <WorkspaceLogo workspace={workspace} className="size-16" />;
 
   return (
     <Section title="Identity" description="How the workspace appears to everyone in it.">

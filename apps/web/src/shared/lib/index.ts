@@ -8,7 +8,6 @@ export {
   formatRelative,
   formatTime,
   formatTimestamp,
-  initials,
   isOverdue,
   localTime,
 } from './format.ts';

@@ -21,7 +21,7 @@ export function WorkspaceMenu({ workspace }: { workspace: Workspace }) {
       <DropdownMenuTrigger
         render={<SidebarMenuButton className="w-auto min-w-0 flex-1 font-semibold" />}
       >
-        <WorkspaceLogo workspace={workspace} className="size-5 text-[0.6875rem]" />
+        <WorkspaceLogo workspace={workspace} className="size-5" />
         <span className="truncate">{workspace.name}</span>
         <ChevronDownIcon className="size-3.5! text-sidebar-foreground/60" />
       </DropdownMenuTrigger>
@@ -40,7 +40,7 @@ export function WorkspaceMenu({ workspace }: { workspace: Workspace }) {
               key={item.id}
               render={<Link to="/$workspace" params={{ workspace: item.slug }} />}
             >
-              <WorkspaceLogo workspace={item} className="size-5 text-[0.6875rem]" />
+              <WorkspaceLogo workspace={item} className="size-5" />
               <span className="truncate">{item.name}</span>
               {item.id === workspace.id && <CheckIcon className="ml-auto" />}
             </DropdownMenuItem>

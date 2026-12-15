@@ -53,7 +53,7 @@ export function FormatMenu({ editor }: { editor: Editor }) {
         !current.isActive('image')
       }
       options={{ placement: 'top', onHide: () => setLinking(null) }}
-      className="flex items-center gap-0.5 rounded-lg border bg-popover p-1 shadow-md"
+      className="flex items-center gap-0.5 rounded-lg bg-popover p-1 shadow-popover"
     >
       {linking === null ? (
         <>

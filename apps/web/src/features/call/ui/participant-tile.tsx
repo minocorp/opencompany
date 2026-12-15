@@ -49,7 +49,7 @@ export function ParticipantTile({
     <div
       className={cn(
         'relative flex min-h-0 items-center justify-center overflow-hidden rounded-xl bg-muted/60 ring-2 ring-transparent transition-[box-shadow]',
-        speaking && !screen && 'ring-emerald-500/80',
+        speaking && !screen && 'ring-success/80',
         className,
       )}
     >

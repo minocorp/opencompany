@@ -74,7 +74,7 @@ function UpdateComposer({
     post.mutate({ projectId: project.id, health, body });
   };
   return (
-    <div className="grid gap-2 rounded-lg border p-3">
+    <div className="grid gap-2 rounded-xl bg-field p-3">
       <RichTextField
         key={generation}
         workspace={workspace}
@@ -147,9 +147,9 @@ function UpdateCard({
     },
   );
   return (
-    <article className="grid gap-2 rounded-lg border p-3">
+    <article className="grid gap-2">
       <header className="flex items-center gap-2 text-sm">
-        {author && <MemberAvatar member={author} className="size-5 text-[0.5625rem]" />}
+        {author && <MemberAvatar member={author} className="size-5" />}
         <span className="font-medium">{author?.name ?? 'Someone'}</span>
         <HealthBadge health={update.health} />
         <Tooltip>

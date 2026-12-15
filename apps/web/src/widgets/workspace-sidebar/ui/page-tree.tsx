@@ -102,7 +102,7 @@ export function PageTree({
         ))}
         <DragOverlay dropAnimation={null}>
           {dragging && (
-            <div className="flex h-8 items-center gap-2 rounded-md bg-sidebar-accent px-2 text-sm shadow-md">
+            <div className="flex h-8 items-center gap-2 rounded-md bg-popover px-2 text-sm shadow-popover">
               <DocumentIcon document={dragging} />
               <span className="truncate">{documentTitle(dragging)}</span>
             </div>
@@ -163,14 +163,14 @@ function PageBranch({
             <span
               aria-hidden
               style={lineStyle}
-              className="pointer-events-none absolute -top-px right-1 h-0.5 rounded-full bg-sidebar-primary"
+              className="pointer-events-none absolute -top-px right-1 h-0.5 rounded-full bg-info"
             />
           )}
           {zone === 'after' && (
             <span
               aria-hidden
               style={lineStyle}
-              className="pointer-events-none absolute -bottom-px right-1 h-0.5 rounded-full bg-sidebar-primary"
+              className="pointer-events-none absolute -bottom-px right-1 h-0.5 rounded-full bg-info"
             />
           )}
           <SidebarMenuButton

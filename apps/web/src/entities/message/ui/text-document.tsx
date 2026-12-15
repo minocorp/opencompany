@@ -43,7 +43,7 @@ function parseCsv(text: string) {
 
 function CodeView({ text, language }: { text: string; language: string }) {
   return (
-    <pre className="hljs px-5 py-4 font-mono text-[0.8125rem] leading-relaxed">
+    <pre className="hljs px-5 py-4 font-mono text-code leading-relaxed">
       <CodeText text={text} highlighted={highlightCode(text, language)} />
     </pre>
   );
@@ -109,12 +109,12 @@ export function TextDocument({
       {data && (
         <div
           className={cn(
-            'flex max-h-full w-full flex-col overflow-hidden rounded-xl border bg-background text-foreground shadow-2xl',
+            'flex max-h-full w-full flex-col overflow-hidden rounded-xl bg-background text-foreground shadow-dialog',
             sheetWidths[kind],
           )}
         >
           {data.remaining > 0 && (
-            <p className="shrink-0 border-b bg-muted/50 px-5 py-2 text-xs text-muted-foreground">
+            <p className="shrink-0 px-5 py-2 text-xs text-muted-foreground">
               Showing the first {formatBytes(previewBytes)} of {formatBytes(file.size)}. Download
               the file to see the rest.
             </p>

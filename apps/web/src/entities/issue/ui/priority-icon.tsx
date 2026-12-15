@@ -20,7 +20,7 @@ export function PriorityIcon({
     return (
       <OctagonAlertIcon
         {...accessibility}
-        className={cn('size-4 shrink-0 text-orange-500', className)}
+        className={cn('size-4 shrink-0 text-destructive', className)}
       />
     );
   return (

@@ -54,7 +54,7 @@ export function BulkActions({
     <div
       role="toolbar"
       aria-label="Selected issues"
-      className="fixed bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-xl border bg-popover p-1 pl-3 shadow-lg md:left-[calc(50%+var(--sidebar-width)/2)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2"
+      className="fixed bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-xl bg-popover p-1 pl-3 shadow-dialog md:left-[calc(50%+var(--sidebar-width)/2)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2"
     >
       <span className="pr-2 text-sm font-medium tabular-nums">{issues.length} selected</span>
       {statuses.length > 0 && (

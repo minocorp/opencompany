@@ -27,8 +27,8 @@ export function TextAttachment({ file, onOpen }: { file: Attachment; onOpen: () 
   const shown = clipped ? lines.slice(0, visibleLines).join('\n') : text;
 
   return (
-    <div className="w-full max-w-2xl overflow-hidden rounded-lg border">
-      <div className="flex h-9 items-center gap-2 border-b bg-muted/40 pr-1 pl-3">
+    <div className="w-full max-w-2xl overflow-hidden rounded-lg bg-muted/40">
+      <div className="flex h-9 items-center gap-2 pr-1 pl-3">
         <FileTextIcon className="size-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 truncate text-sm font-medium">{file.name}</span>
         <span className="shrink-0 text-xs text-muted-foreground">{formatBytes(file.size)}</span>
@@ -59,7 +59,7 @@ export function TextAttachment({ file, onOpen }: { file: Attachment; onOpen: () 
       ) : (
         <pre
           className={cn(
-            'hljs min-h-9 overflow-x-auto px-3 py-2 font-mono text-[0.8125rem] leading-relaxed',
+            'hljs min-h-9 overflow-x-auto px-3 py-2 font-mono text-code leading-relaxed',
             expanded && 'max-h-96 overflow-y-auto',
             clipped && 'mask-b-from-40%',
           )}
@@ -68,7 +68,7 @@ export function TextAttachment({ file, onOpen }: { file: Attachment; onOpen: () 
         </pre>
       )}
       {data && !short && (
-        <div className="flex items-center gap-2 border-t px-3 py-1.5 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground">
           <button
             type="button"
             className="font-medium text-foreground hover:underline"

@@ -15,7 +15,7 @@ export function CallBar({ workspace, viewer }: { workspace: Workspace; viewer: V
   const session = useCallSession();
   if (session.connecting && !session.callId)
     return (
-      <div className="flex items-center gap-2 rounded-lg border bg-background px-2.5 py-2 text-xs text-muted-foreground">
+      <div className="flex items-center gap-2 rounded-lg bg-background px-2.5 py-2 text-xs text-muted-foreground">
         <Spinner className="size-3.5" /> Connecting…
       </div>
     );
@@ -40,10 +40,10 @@ function ConnectedBar({
   return (
     <section
       aria-label="Current call"
-      className="grid gap-2 rounded-lg border bg-background p-2 shadow-xs"
+      className="grid gap-2 rounded-lg bg-background p-2 shadow-popover"
     >
       <div className="flex items-center gap-2">
-        <span className="size-2 shrink-0 rounded-full bg-emerald-500" aria-hidden />
+        <span className="size-2 shrink-0 rounded-full bg-success" aria-hidden />
         <button
           type="button"
           className="min-w-0 flex-1 cursor-pointer truncate text-left text-sm font-medium hover:underline"
@@ -58,7 +58,7 @@ function ConnectedBar({
               name={person.name}
               kind="human"
               src={person.avatarUrl ?? undefined}
-              className="size-5 text-[0.5rem] ring-2 ring-background"
+              className="size-5 ring-2 ring-background"
             />
           ))}
         </div>

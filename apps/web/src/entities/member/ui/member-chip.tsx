@@ -90,7 +90,7 @@ function ProfileCard({
   return (
     <div className="grid gap-3 p-3">
       <div className="flex items-center gap-3">
-        <MemberAvatar member={member} online={online} className="size-12 text-base" />
+        <MemberAvatar member={member} online={online} className="size-12" />
         <div className="grid min-w-0 gap-0.5">
           <p className="flex items-center gap-1.5 font-semibold">
             <span className="truncate">{member.name}</span>

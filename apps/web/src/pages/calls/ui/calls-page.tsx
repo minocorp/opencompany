@@ -58,7 +58,7 @@ export function CallsPage({ workspace, viewer }: { workspace: Workspace; viewer:
       <div className="min-h-0 flex-1 overflow-y-auto">
         {active.length > 0 && (
           <section aria-label="Happening now">
-            <h2 className="sticky top-0 z-10 flex h-9 items-center border-b bg-muted/60 px-4 text-sm font-medium backdrop-blur">
+            <h2 className="sticky top-0 z-10 flex h-9 items-center bg-background/95 px-4 text-xs font-medium text-muted-foreground backdrop-blur">
               Happening now
             </h2>
             {active.map((call) => (
@@ -90,7 +90,7 @@ export function CallsPage({ workspace, viewer }: { workspace: Workspace; viewer:
           </Empty>
         ) : (
           <section aria-label="Call links">
-            <h2 className="sticky top-0 z-10 flex h-9 items-center border-b bg-muted/60 px-4 text-sm font-medium backdrop-blur">
+            <h2 className="sticky top-0 z-10 flex h-9 items-center bg-background/95 px-4 text-xs font-medium text-muted-foreground backdrop-blur">
               Call links
             </h2>
             {links.map((link) => (
@@ -118,8 +118,8 @@ function ActiveRow({
   const present = call.participants.filter(({ present }) => present).length;
   const inside = session.callId === call.id;
   return (
-    <div className="flex h-12 items-center gap-3 border-b px-4 text-sm">
-      <HeadphonesIcon className="size-4 text-emerald-600 dark:text-emerald-400" />
+    <div className="flex h-12 items-center gap-3 px-4 text-sm">
+      <HeadphonesIcon className="size-4 text-success" />
       <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
       <span className="text-xs text-muted-foreground tabular-nums">
         {present === 0 ? 'Ending soon' : `${present} in call`} ·{' '}
@@ -176,15 +176,15 @@ function LinkRow({
   const inside = link.activeCallId !== null && session.callId === link.activeCallId;
 
   return (
-    <div className="flex h-12 items-center gap-3 border-b px-4 text-sm">
+    <div className="flex h-12 items-center gap-3 px-4 text-sm">
       <LinkIcon className="size-4 text-muted-foreground" />
       <span className="min-w-0 flex-1 truncate">
         <span className="font-medium">{link.title}</span>
         <span className="ml-2 font-mono text-xs text-muted-foreground">{link.code}</span>
       </span>
       {link.activeCallId && (
-        <span className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
-          <span className="size-1.5 rounded-full bg-emerald-500" /> Live
+        <span className="flex items-center gap-1.5 text-xs text-success">
+          <span className="size-1.5 rounded-full bg-success" /> Live
         </span>
       )}
       {!link.guestsAllowed && <span className="text-xs text-muted-foreground">Members only</span>}

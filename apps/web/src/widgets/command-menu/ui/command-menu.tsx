@@ -257,7 +257,7 @@ export function CommandMenu({ workspace, viewer }: { workspace: Workspace; viewe
                 item(
                   `person ${member.name} ${member.userId}`,
                   `Message ${member.name}`,
-                  <MemberAvatar member={member} className="size-4 text-[0.5rem]" />,
+                  <MemberAvatar member={member} className="size-4" />,
                   run(() =>
                     openDirect.mutate({ workspaceId: workspace.id, userIds: [member.userId] }),
                   ),
@@ -360,7 +360,7 @@ export function CommandMenu({ workspace, viewer }: { workspace: Workspace; viewe
             item(
               `assignee ${member.name} ${member.userId}`,
               member.name,
-              <MemberAvatar member={member} className="size-4 text-[0.5rem]" />,
+              <MemberAvatar member={member} className="size-4" />,
               run(() => update(current, { assigneeId: member.userId })),
             ),
           )}

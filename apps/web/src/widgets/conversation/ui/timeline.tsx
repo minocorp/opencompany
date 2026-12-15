@@ -118,7 +118,7 @@ export function Timeline({
                 className={cn('flex items-center gap-2 px-4 pt-2', inset && 'md:px-8')}
               >
                 <div className="h-px flex-1 bg-destructive/60" />
-                <span className="rounded-sm bg-destructive px-1 text-[0.625rem] leading-4 font-semibold text-white uppercase">
+                <span className="rounded-sm bg-destructive px-1 text-2xs leading-4 font-semibold text-destructive-foreground uppercase">
                   New
                 </span>
               </div>
@@ -130,11 +130,9 @@ export function Timeline({
                 key={row.key}
                 className={cn('flex items-center gap-3 px-4 pt-4 pb-1', inset && 'md:px-8')}
               >
-                <div className="h-px flex-1 bg-border" />
                 <span className="text-xs font-medium text-muted-foreground">
                   {formatDay(row.date)}
                 </span>
-                <div className="h-px flex-1 bg-border" />
               </div>
             );
           }
@@ -149,7 +147,7 @@ export function Timeline({
         <Button
           size="sm"
           variant="secondary"
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border shadow-md"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full shadow-popover"
           onClick={jumpToLatest}
         >
           <ArrowDownIcon />

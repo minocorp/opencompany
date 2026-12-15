@@ -26,7 +26,7 @@ function FileCard({ file, onOpen }: { file: Attachment; onOpen?: () => void }) {
     </>
   );
   return (
-    <div className="group/file relative flex w-72 max-w-full items-center gap-3 rounded-md border px-3 py-2 hover:bg-muted/60">
+    <div className="group/file relative flex w-72 max-w-full items-center gap-3 rounded-lg bg-muted/50 px-3 py-2 hover:bg-muted">
       {onOpen ? (
         <button
           type="button"

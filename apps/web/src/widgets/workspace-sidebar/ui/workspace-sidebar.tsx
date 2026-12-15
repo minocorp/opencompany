@@ -34,6 +34,7 @@ import { CallBar } from '@/features/call';
 import { CreateChannelDialog } from '@/features/create-channel';
 import { openCreateIssue } from '@/features/create-issue';
 import { useTitleBadge } from '@/shared/lib';
+import { avatarGradient } from '@opencompany/ui/components/avatar';
 import { cn } from '@opencompany/ui/lib/utils';
 import { byRecentActivity, needsAttention } from '../model/arrangement.ts';
 import { useCollapsedSections } from '../model/collapsed-sections.ts';
@@ -202,8 +203,8 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
                 >
                   <HeadphonesIcon /> Calls
                   {liveCalls > 0 && (
-                    <span className="ml-auto flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
-                      <span className="size-1.5 rounded-full bg-emerald-500" />
+                    <span className="ml-auto flex items-center gap-1 text-xs text-success">
+                      <span className="size-1.5 rounded-full bg-success" />
                       {liveCalls}
                     </span>
                   )}
@@ -243,10 +244,9 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
               >
                 <span
                   aria-hidden
-                  className="flex size-4 shrink-0 items-center justify-center rounded bg-sidebar-accent text-[0.625rem] font-semibold text-sidebar-foreground/80"
-                >
-                  {team.name.slice(0, 1).toUpperCase()}
-                </span>
+                  className="size-4 shrink-0 rounded-[28%]"
+                  style={{ backgroundImage: avatarGradient(team.id) }}
+                />
                 <span className="truncate">{team.name}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>

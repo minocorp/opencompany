@@ -69,7 +69,7 @@ export function BurnUpChart({ cycle }: { cycle: Cycle }) {
               y={y(tick)}
               textAnchor="end"
               dominantBaseline="middle"
-              className="fill-muted-foreground text-[10px]"
+              className="fill-muted-foreground text-2xs"
             >
               {tick}
             </text>
@@ -107,14 +107,14 @@ export function BurnUpChart({ cycle }: { cycle: Cycle }) {
             />
           </>
         )}
-        <text x={padding.left} y={height - 6} className="fill-muted-foreground text-[10px]">
+        <text x={padding.left} y={height - 6} className="fill-muted-foreground text-2xs">
           {label(first)}
         </text>
         <text
           x={width - padding.right}
           y={height - 6}
           textAnchor="end"
-          className="fill-muted-foreground text-[10px]"
+          className="fill-muted-foreground text-2xs"
         >
           {label(last)}
         </text>

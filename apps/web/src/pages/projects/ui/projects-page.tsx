@@ -68,7 +68,7 @@ export function ProjectsPage({ workspace }: { workspace: Workspace }) {
                   <Link
                     to="/$workspace/project/$projectId"
                     params={{ workspace: workspace.slug, projectId: project.id }}
-                    className="flex h-11 items-center gap-3 border-b px-4 text-sm hover:bg-muted/40"
+                    className="flex h-11 items-center gap-3 px-4 text-sm hover:bg-muted/60"
                   >
                     <ProjectIcon status={project.status} />
                     <span className="min-w-0 flex-1 truncate font-medium">{project.name}</span>
@@ -79,7 +79,7 @@ export function ProjectsPage({ workspace }: { workspace: Workspace }) {
                       {project.targetDate ? formatDueDate(project.targetDate) : ''}
                     </span>
                     <span className="flex w-6 justify-center">
-                      {lead && <MemberAvatar member={lead} className="size-5 text-[0.5625rem]" />}
+                      {lead && <MemberAvatar member={lead} className="size-5" />}
                     </span>
                     <span className="flex w-14 items-center justify-end gap-1.5 text-xs text-muted-foreground tabular-nums">
                       <ProgressRing value={done} className="size-3.5" />

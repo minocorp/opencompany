@@ -138,7 +138,7 @@ export function TeamPage({
           </Button>
         </div>
       </PageHeader>
-      <div className="flex shrink-0 flex-wrap items-center gap-1 border-b px-3 py-1.5 [&>*]:w-auto">
+      <div className="flex shrink-0 flex-wrap items-center gap-1 px-3 py-1.5 [&>*]:w-auto">
         <MemberPicker
           workspaceId={workspace.id}
           value={search.assignee ?? null}

@@ -48,7 +48,7 @@ const text = (value: unknown) =>
 function Card({ element, children }: Props<{ title?: string; description?: string }>) {
   const { markdown } = useSurroundings();
   return (
-    <div className="grid max-w-lg gap-3 rounded-lg border bg-card p-3">
+    <div className="grid max-w-lg gap-3 rounded-lg bg-muted/50 p-3">
       {(element.props.title || element.props.description) && (
         <div className="grid gap-1">
           {element.props.title && <p className="font-medium">{text(element.props.title)}</p>}
@@ -103,7 +103,7 @@ function Context({ element }: Props<{ text: string }>) {
 }
 
 function Divider() {
-  return <Separator />;
+  return <Separator className="my-1 bg-transparent" />;
 }
 
 function Actions({ children }: Props<object>) {

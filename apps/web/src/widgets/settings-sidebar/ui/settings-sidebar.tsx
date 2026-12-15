@@ -104,7 +104,7 @@ export function SettingsSidebar({ workspace, viewer }: { workspace: Workspace; v
         {viewer.kind === 'human' && group('Account', accountSections)}
         {group(
           <>
-            <WorkspaceLogo workspace={workspace} className="size-4 text-[0.5rem]" />
+            <WorkspaceLogo workspace={workspace} className="size-4" />
             <span className="truncate">{workspace.name}</span>
           </>,
           workspaceSections,

@@ -34,8 +34,8 @@ export function NewWorkspacePage() {
   });
 
   return (
-    <main className="flex min-h-svh items-center justify-center bg-muted/40 p-6">
-      <Card className="w-full max-w-sm">
+    <main className="flex min-h-svh items-center justify-center p-6">
+      <Card className="w-full max-w-sm bg-transparent ring-0">
         <CardHeader>
           <CardTitle className="text-xl">Create a workspace</CardTitle>
           <CardDescription>A home for your team, its bots and its conversations.</CardDescription>

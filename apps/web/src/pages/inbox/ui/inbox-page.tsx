@@ -43,7 +43,13 @@ function SubjectRow({
   children: ReactNode;
 }) {
   return (
-    <article className={cn('relative', unread && 'border-l-2 border-primary')}>
+    <article
+      className={cn(
+        'relative',
+        unread &&
+          'before:absolute before:top-1/2 before:left-1.5 before:size-1.5 before:-translate-y-1/2 before:rounded-full before:bg-info',
+      )}
+    >
       <button
         type="button"
         className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
