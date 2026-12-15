@@ -66,27 +66,32 @@ export function IssueList({ groups, workspace }: { groups: IssueGroup[]; workspa
         const collapsed = isCollapsed(group);
         return (
           <section key={group.key} aria-label={group.title}>
-            <header className="sticky top-0 z-20 flex h-9 items-center gap-1 bg-background/95 pr-2 pl-2 text-sm backdrop-blur">
+            <header className="group/group sticky top-0 z-20 flex h-9 items-center gap-2 bg-background/95 px-4 text-sm backdrop-blur">
               <button
                 type="button"
                 aria-expanded={!collapsed}
-                className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left"
+                className="flex min-w-0 flex-1 items-center gap-2 self-stretch text-left"
                 onClick={() => toggle(group.key)}
               >
-                <ChevronRightIcon
-                  className={cn(
-                    'size-3.5 shrink-0 text-muted-foreground transition-transform',
-                    !collapsed && 'rotate-90',
-                  )}
-                />
+                <span className="absolute inset-y-0 left-0 flex w-4 items-center justify-center">
+                  <ChevronRightIcon
+                    className={cn(
+                      'size-3 text-muted-foreground transition-transform',
+                      collapsed
+                        ? 'pointer-fine:opacity-100'
+                        : 'rotate-90 pointer-fine:opacity-0 pointer-fine:group-hover/group:opacity-100',
+                    )}
+                  />
+                </span>
                 {group.icon}
-                <h2 className="font-medium">{group.title}</h2>
-                <span className="text-muted-foreground">{group.issues.length}</span>
+                <h2 className="truncate font-medium">{group.title}</h2>
+                <span className="text-muted-foreground tabular-nums">{group.issues.length}</span>
               </button>
               {group.onCreate && (
                 <Button
                   variant="ghost"
-                  size="icon-xs"
+                  size="icon-sm"
+                  className="-m-1.5"
                   aria-label={`New issue in ${group.title}`}
                   onClick={group.onCreate}
                 >

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { TagIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@opencompany/ui/components/button';
-import { DateField, OptionPicker } from '@/shared/ui';
+import { DateField, OptionPicker, propertyButton } from '@/shared/ui';
 import { labelsQuery, type IssueStatus } from '../api/issues.ts';
 import { priorities, priorityLabel } from '../lib/priority.ts';
 import { LabelChip } from './label-chip.tsx';
@@ -13,11 +13,11 @@ type Variant = 'field' | 'icon';
 
 function triggerFor(variant: Variant, label: string, icon: ReactNode) {
   return variant === 'icon' ? (
-    <Button variant="ghost" size="icon-sm" aria-label={label} title={label}>
+    <Button variant="ghost" size="icon-sm" className="-m-1.5" aria-label={label} title={label}>
       {icon}
     </Button>
   ) : (
-    <Button variant="ghost" size="sm" className="h-8 w-full justify-start gap-2 px-2 font-normal">
+    <Button variant="ghost" size="sm" className={propertyButton}>
       {icon}
       <span className="truncate">{label}</span>
     </Button>

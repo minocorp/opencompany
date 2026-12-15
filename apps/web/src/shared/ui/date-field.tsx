@@ -4,6 +4,7 @@ import { Input } from '@opencompany/ui/components/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@opencompany/ui/components/popover';
 import { cn } from '@opencompany/ui/lib/utils';
 import { formatDueDate } from '../lib/format.ts';
+import { propertyButton } from './layout.tsx';
 
 export function DateField({
   label,
@@ -23,7 +24,7 @@ export function DateField({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-8 flex-1 justify-start gap-2 px-2 font-normal"
+              className={cn(propertyButton, 'flex-1')}
             />
           }
         >

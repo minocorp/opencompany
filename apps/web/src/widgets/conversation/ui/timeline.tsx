@@ -84,6 +84,9 @@ export function Timeline({
     list.current?.scrollToIndex(items.length - 1, { align: 'end', smooth: true });
   };
 
+  const frame = inset ? 'mx-auto w-full max-w-3xl md:px-4' : undefined;
+  const line = inset ? 'mx-auto w-full max-w-3xl md:px-8' : undefined;
+
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <VList
@@ -99,12 +102,27 @@ export function Timeline({
         }}
       >
         {(row) => {
-          if (row.kind === 'intro') return <div key={row.key}>{intro}</div>;
-          if (row.kind === 'footer') return <div key={row.key}>{footer}</div>;
-          if (row.kind === 'activity') {
-            if (row.bare) return <div key={row.key}>{row.content}</div>;
+          if (row.kind === 'intro')
             return (
-              <div key={row.key} className={cn('px-4 py-1.5', inset && 'md:px-8')}>
+              <div key={row.key} className={frame}>
+                {intro}
+              </div>
+            );
+          if (row.kind === 'footer')
+            return (
+              <div key={row.key} className={frame}>
+                {footer}
+              </div>
+            );
+          if (row.kind === 'activity') {
+            if (row.bare)
+              return (
+                <div key={row.key} className={frame}>
+                  {row.content}
+                </div>
+              );
+            return (
+              <div key={row.key} className={cn('px-4 py-1.5', line)}>
                 {row.content}
               </div>
             );
@@ -115,7 +133,7 @@ export function Timeline({
                 key={row.key}
                 role="separator"
                 aria-label="New messages"
-                className={cn('px-4 pt-3 pb-1', inset && 'md:px-8')}
+                className={cn('px-4 pt-3 pb-1', line)}
               >
                 <span className="text-xs font-medium text-destructive">New messages</span>
               </div>
@@ -123,10 +141,7 @@ export function Timeline({
           }
           if (row.kind === 'day') {
             return (
-              <div
-                key={row.key}
-                className={cn('flex items-center gap-3 px-4 pt-4 pb-1', inset && 'md:px-8')}
-              >
+              <div key={row.key} className={cn('flex items-center gap-3 px-4 pt-4 pb-1', line)}>
                 <span className="text-xs font-medium text-muted-foreground">
                   {formatDay(row.date)}
                 </span>
@@ -134,7 +149,7 @@ export function Timeline({
             );
           }
           return (
-            <div key={row.key} className={cn(inset && 'md:px-4')}>
+            <div key={row.key} className={frame}>
               {renderMessage(row)}
             </div>
           );

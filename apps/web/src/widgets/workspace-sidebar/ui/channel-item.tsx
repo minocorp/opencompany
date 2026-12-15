@@ -67,7 +67,7 @@ export function ChannelItem({
           }
           onClick={onNavigate}
           className={cn(
-            'in-data-popup-open:ring-2 in-data-popup-open:ring-sidebar-ring',
+            'in-data-popup-open:bg-sidebar-accent',
             channel.muted
               ? 'text-sidebar-foreground/50'
               : channel.unreadCount > 0 && 'font-semibold text-sidebar-foreground',
@@ -76,6 +76,7 @@ export function ChannelItem({
           {peer ? (
             <UserAvatar
               name={peer.name}
+              seed={peer.userId}
               kind={peer.kind}
               src={avatarUrl(peer.userId, peer.avatarId)}
               online={online}

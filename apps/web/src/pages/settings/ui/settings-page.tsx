@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
+import { cn } from '@opencompany/ui/lib/utils';
 import type { Workspace } from '@/entities/workspace';
 import { useDocumentTitle } from '@/shared/lib';
+import { contentColumn, objectBody } from '@/shared/ui';
 import { PageHeader } from '@/widgets/page-header';
 
 export function SettingsPage({
@@ -17,7 +19,7 @@ export function SettingsPage({
     <div className="flex h-full flex-col">
       <PageHeader title={title} />
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto grid max-w-2xl gap-10 px-6 py-8">{children}</div>
+        <div className={cn(contentColumn, objectBody)}>{children}</div>
       </div>
     </div>
   );

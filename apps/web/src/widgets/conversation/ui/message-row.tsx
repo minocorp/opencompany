@@ -126,8 +126,6 @@ function IconAction({
   );
 }
 
-const Divider = () => <span aria-hidden className="mx-0.5 h-4 w-px bg-border" />;
-
 export function MessageRow({
   message,
   compact,
@@ -208,7 +206,6 @@ export function MessageRow({
               </Button>
             }
           />
-          <Divider />
         </>
       )}
       {canReply && (

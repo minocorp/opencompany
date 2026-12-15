@@ -61,6 +61,7 @@ export function ParticipantTile({
       ) : (
         <UserAvatar
           name={name}
+          seed={person?.userId ?? participant.identity}
           kind={bot ? 'bot' : 'human'}
           src={person?.avatarUrl ?? undefined}
           className="size-[min(5rem,40%)] text-lg"

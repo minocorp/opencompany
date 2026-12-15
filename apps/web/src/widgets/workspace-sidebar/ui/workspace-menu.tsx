@@ -21,7 +21,7 @@ export function WorkspaceMenu({ workspace }: { workspace: Workspace }) {
       <DropdownMenuTrigger
         render={<SidebarMenuButton className="w-auto min-w-0 flex-1 font-semibold" />}
       >
-        <WorkspaceLogo workspace={workspace} className="size-5" />
+        <WorkspaceLogo workspace={workspace} className="-mx-0.5 size-5" />
         <span className="truncate">{workspace.name}</span>
         <ChevronDownIcon className="size-3.5! text-sidebar-foreground/60" />
       </DropdownMenuTrigger>

@@ -36,7 +36,7 @@ export function RichTextField({
       ? labelMentions(fromMarkdown(initial, { issueKeys }), (id) => members.byId.get(id)?.name)
       : '',
     editorProps: {
-      attributes: { 'aria-label': label, class: cn('rich-text text-sm', className) },
+      attributes: { 'aria-label': label, class: cn('rich-text text-md', className) },
       handleKeyDown: (_view, event) => {
         if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey) || !onSubmit) return false;
         onSubmit();

@@ -35,7 +35,7 @@ export function IssueCard({
       )}
     >
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <span className="font-mono">{issue.identifier}</span>
+        <span className="tabular-nums">{issue.identifier}</span>
         {assignee && <MemberAvatar member={assignee} className="ml-auto size-5" />}
       </div>
       <Link

@@ -30,6 +30,7 @@ export function ProfileSection({ viewer }: { viewer: Viewer }) {
             preview={
               <UserAvatar
                 name={viewer.name}
+                seed={viewer.id}
                 kind={viewer.kind}
                 src={avatarUrl(viewer.id, viewer.avatarId)}
                 className="size-16 text-base"

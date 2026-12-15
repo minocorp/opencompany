@@ -74,7 +74,7 @@ function FavoriteLink({
           isActive={active}
           render={anchor}
           onClick={onNavigate}
-          className="in-data-popup-open:ring-2 in-data-popup-open:ring-sidebar-ring"
+          className="in-data-popup-open:bg-sidebar-accent"
         >
           {icon}
           <span className="truncate">{label}</span>

@@ -1,12 +1,11 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { XIcon } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Button } from '@opencompany/ui/components/button';
 import { Checkbox } from '@opencompany/ui/components/checkbox';
 import { Spinner } from '@opencompany/ui/components/spinner';
 import { cn } from '@opencompany/ui/lib/utils';
 import type { Channel } from '@/entities/channel';
 import { messageQuery, repliesQuery } from '@/entities/message';
+import { SidePanel } from '@/shared/ui';
 import { draftKey } from '../model/drafts.ts';
 import { useOutgoing, useSendMessage } from '../model/send.ts';
 import { useTypingNotice } from '../model/typing.ts';
@@ -43,22 +42,6 @@ export function ThreadPanel({
   const notifyTyping = useTypingNotice(root.data?.channelId ?? '', threadId);
   const outgoing = useOutgoing(root.data?.channelId ?? '', threadId, context.viewerId);
   const scroller = useRef<HTMLDivElement>(null);
-  const panel = useRef<HTMLElement>(null);
-  const close = useRef(onClose);
-  useLayoutEffect(() => {
-    close.current = onClose;
-  });
-
-  useEffect(() => {
-    const element = panel.current;
-    if (!element) return;
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) close.current();
-    };
-    element.addEventListener('keydown', escape);
-    return () => element.removeEventListener('keydown', escape);
-  }, []);
-
   const [broadcastIn, setBroadcastIn] = useState<string | null>(null);
   const alsoInChannel = broadcastIn === threadId;
   const broadcastable = channel.kind !== 'issue' && channel.kind !== 'document';
@@ -114,26 +97,16 @@ export function ThreadPanel({
   }, [rows.length, focusShown, focusMessageId]);
 
   return (
-    <aside
-      ref={panel}
-      aria-label="Thread"
-      className="flex h-full w-full flex-col bg-background md:shadow-popover md:w-[420px]"
+    <SidePanel
+      label="Thread"
+      title={
+        <>
+          Thread
+          <span className="truncate text-sm font-normal text-muted-foreground">{place}</span>
+        </>
+      }
+      onClose={onClose}
     >
-      <header className="flex h-12 shrink-0 items-center px-4">
-        <h2 className="flex min-w-0 items-baseline gap-2">
-          <span className="font-semibold">Thread</span>
-          <span className="truncate text-sm text-muted-foreground">{place}</span>
-        </h2>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          className="ml-auto"
-          aria-label="Close thread"
-          onClick={onClose}
-        >
-          <XIcon />
-        </Button>
-      </header>
       <div ref={scroller} className="flex-1 overflow-y-auto pb-2">
         {root.isPending ? (
           <div className="flex justify-center p-6">
@@ -171,7 +144,7 @@ export function ThreadPanel({
         )}
       </div>
       {root.data && context.canPost && !root.data.deletedAt && (
-        <div className="px-3 pb-1">
+        <div className="px-4 pt-2 pb-1">
           <RunStrip channelId={root.data.channelId} threadId={threadId} context={context} />
           {slash.commandForm}
           <div className={cn(slash.commandForm && 'hidden')}>
@@ -207,7 +180,7 @@ export function ThreadPanel({
           </div>
           <div className="flex items-center gap-3">
             {broadcastable && (
-              <label className="flex shrink-0 cursor-pointer items-center gap-1.5 px-1 text-xs text-muted-foreground">
+              <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
                 <Checkbox
                   checked={alsoInChannel}
                   onCheckedChange={(checked) => setBroadcastIn(checked ? threadId : null)}
@@ -225,6 +198,6 @@ export function ThreadPanel({
           </div>
         </div>
       )}
-    </aside>
+    </SidePanel>
   );
 }

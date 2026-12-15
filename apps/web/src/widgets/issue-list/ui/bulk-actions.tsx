@@ -97,7 +97,7 @@ export function BulkActions({
           ...members.list.map((member) => ({
             value: member.userId,
             label: member.name,
-            icon: <MemberAvatar member={member} className="size-5" />,
+            icon: <MemberAvatar member={member} className="size-4" />,
           })),
         ]}
         selected={() => false}

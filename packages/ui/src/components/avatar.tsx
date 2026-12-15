@@ -18,7 +18,7 @@ function avatarGradient(seed: string) {
   const from = hues[value % hues.length]!;
   const to = from + 10 + ((value >>> 8) % 20);
   const angle = 90 + ((value >>> 16) % 4) * 45;
-  return `linear-gradient(${angle}deg, oklch(0.82 0.1 ${from}), oklch(0.6 0.15 ${to}))`;
+  return `linear-gradient(${angle}deg, oklch(0.8 0.07 ${from}), oklch(0.66 0.1 ${to}))`;
 }
 
 const badgeCutout =

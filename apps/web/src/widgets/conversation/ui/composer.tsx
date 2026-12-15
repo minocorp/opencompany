@@ -67,6 +67,7 @@ export function Composer({
   const members = useMembers(workspace.id);
   const issueKeys = useIssueKeys(workspace.id);
   const [dragging, setDragging] = useState(false);
+  const [empty, setEmpty] = useState(true);
   const [startingBody] = useState(() => initialBody ?? (draft ? readDraft(draft) : ''));
   const draftTimer = useRef<number | undefined>(undefined);
   const picker = useRef<HTMLInputElement>(null);
@@ -90,6 +91,7 @@ export function Composer({
       : '',
     autofocus: focusOnMount ? 'end' : false,
     onUpdate: ({ editor: current }) => {
+      setEmpty(current.isEmpty);
       handlers.current.assist?.onTextChange(current.getText());
       if (!current.isEmpty && !current.getText().startsWith('/')) handlers.current.typing?.();
       if (!draft) return;
@@ -102,8 +104,8 @@ export function Composer({
     editorProps: {
       attributes: {
         class: cn(
-          'rich-text max-h-72 overflow-y-auto px-3 py-2 text-sm break-words',
-          variant === 'comment' ? 'min-h-16' : 'min-h-9',
+          'rich-text max-h-72 overflow-y-auto text-md break-words',
+          variant === 'comment' ? 'min-h-16 px-3 py-2' : 'min-h-7 px-2.5 py-0.75',
         ),
         role: 'textbox',
         'aria-multiline': 'true',
@@ -210,6 +212,8 @@ export function Composer({
     },
   };
 
+  const blank = empty && !uploads?.items.length;
+
   const attachButton = uploads && (
     <>
       <Button
@@ -246,7 +250,7 @@ export function Composer({
     <div
       {...dragHandlers}
       className={cn(
-        'relative rounded-xl bg-field transition-colors',
+        'relative rounded-xl bg-field transition-[background-color,box-shadow] field-focus',
         dragging && 'bg-info/10',
         className,
       )}
@@ -268,18 +272,30 @@ export function Composer({
       ) : variant === 'comment' ? (
         <>
           {content}
-          <div className="flex items-center justify-between gap-2 px-2 pb-2">
+          <div className="flex items-center justify-between gap-2 pr-2 pb-2 pl-1.5">
             <div>{attachButton}</div>
-            <Button size="sm" variant="secondary" onClick={submit} title={`${modifierKey}Enter`}>
+            <Button
+              size="sm"
+              variant={blank ? 'ghost' : 'default'}
+              disabled={blank}
+              onClick={submit}
+              title={`${modifierKey}Enter`}
+            >
               Comment
             </Button>
           </div>
         </>
       ) : (
-        <div className="flex items-end gap-1 px-1 pb-1">
+        <div className="flex items-end gap-1 px-0.5 py-1.5">
           {attachButton}
           {content}
-          <Button size="icon-sm" variant="ghost" aria-label="Send" onClick={submit}>
+          <Button
+            size="icon-sm"
+            variant={blank ? 'ghost' : 'default'}
+            disabled={blank}
+            aria-label="Send"
+            onClick={submit}
+          >
             <SendHorizontalIcon />
           </Button>
         </div>

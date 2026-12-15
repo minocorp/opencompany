@@ -38,11 +38,11 @@ export function IssueRow({
     <div
       data-issue-row={issue.id}
       className={cn(
-        'group/issue relative flex h-11 items-center gap-1 pr-3 pl-1 hover:bg-muted/60 has-[a:focus-visible]:bg-muted has-[a:focus-visible]:shadow-[inset_2px_0_0_var(--color-primary)]',
+        'group/issue relative flex h-9 items-center gap-2 px-4 hover:bg-muted/60 has-[a:focus-visible]:bg-muted has-[a:focus-visible]:shadow-[inset_2px_0_0_var(--color-primary)]',
         selected && 'bg-primary/5 hover:bg-primary/10',
       )}
     >
-      <div className="relative z-10 flex w-6 shrink-0 items-center justify-center">
+      <div className="absolute inset-y-0 left-0 z-10 flex w-4 items-center justify-center">
         <Checkbox
           aria-label={`Select ${issue.identifier}`}
           checked={selected}
@@ -61,7 +61,7 @@ export function IssueRow({
           onChange={(priority) => update(issue, { priority })}
         />
       </div>
-      <span className="w-16 shrink-0 truncate font-mono text-xs text-muted-foreground">
+      <span className="w-14 shrink-0 truncate text-xs text-muted-foreground tabular-nums">
         {issue.identifier}
       </span>
       {team && (

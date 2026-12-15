@@ -56,7 +56,7 @@ export function BrowseChannelsDialog({
           <DialogTitle>Browse channels</DialogTitle>
           <DialogDescription>Public channels you have not joined yet.</DialogDescription>
         </DialogHeader>
-        <div className="-mx-2 max-h-96 overflow-y-auto">
+        <div className="-mx-4 max-h-96 overflow-y-auto">
           {available.length === 0 && (
             <p className="px-2 py-6 text-center text-sm text-muted-foreground">
               You are in every public channel.

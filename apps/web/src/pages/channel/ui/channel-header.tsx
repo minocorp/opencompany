@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
 } from '@opencompany/ui/components/dropdown-menu';
 import { ChannelIcon, type Channel } from '@/entities/channel';
+import { MemberAvatar, type Member } from '@/entities/member';
 import type { Workspace } from '@/entities/workspace';
 import { useChannelActions } from '@/features/manage-channel';
 import { DropdownMenuActions } from '@/shared/ui';
@@ -19,12 +20,14 @@ export function ChannelHeader({
   label,
   workspace,
   viewerId,
+  peer,
   tabs,
 }: {
   channel: Channel;
   label: string;
   workspace: Workspace;
   viewerId: string;
+  peer?: Member | undefined;
   tabs?: ReactNode;
 }) {
   const { actions, dialogs } = useChannelActions(channel, workspace, viewerId);
@@ -32,10 +35,16 @@ export function ChannelHeader({
   return (
     <PageHeader
       title={label}
-      icon={<ChannelIcon channel={channel} className="size-4 shrink-0 text-muted-foreground" />}
+      icon={
+        peer ? (
+          <MemberAvatar member={peer} className="size-5" />
+        ) : (
+          <ChannelIcon channel={channel} className="size-4 shrink-0 text-muted-foreground" />
+        )
+      }
       description={channel.topic}
+      tabs={tabs}
     >
-      {tabs}
       {channel.joined && !channel.archivedAt && (
         <StartCallButton workspaceId={workspace.id} channelId={channel.id} />
       )}

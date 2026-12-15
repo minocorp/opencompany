@@ -6,6 +6,7 @@ import type { Project } from '@/entities/project';
 import type { Workspace } from '@/entities/workspace';
 import { openCreateIssue } from '@/features/create-issue';
 import { IssueList } from '@/widgets/issue-list';
+import { Section } from '@/shared/ui';
 
 export function ProjectIssues({ project, workspace }: { project: Project; workspace: Workspace }) {
   const { data: issues = [] } = useQuery(issuesQuery(workspace.id, { projectId: project.id }));
@@ -14,26 +15,26 @@ export function ProjectIssues({ project, workspace }: { project: Project; worksp
     teams.flatMap((team) => team.statuses.map((status) => [status.id, status.category] as const)),
   );
   return (
-    <section aria-label="Issues" className="grid gap-2">
-      <div className="flex items-center justify-between px-4 md:px-8">
-        <h2 className="text-sm font-medium">
-          Issues{' '}
-          {issues.length > 0 && <span className="text-muted-foreground">{issues.length}</span>}
-        </h2>
+    <Section
+      title="Issues"
+      count={issues.length}
+      action={
         <Button
           size="xs"
           variant="ghost"
+          className="-mr-2"
           onClick={() => openCreateIssue({ projectId: project.id })}
         >
           <PlusIcon /> Add issue
         </Button>
-      </div>
+      }
+    >
       {issues.length === 0 ? (
-        <p className="px-4 text-sm text-muted-foreground md:px-8">
+        <p className="text-sm text-muted-foreground">
           Add issues from any team to track them here.
         </p>
       ) : (
-        <div>
+        <div className="-mx-4">
           <IssueList
             workspace={workspace}
             groups={categoryGroups.map(({ category, title, color }) => ({
@@ -46,6 +47,6 @@ export function ProjectIssues({ project, workspace }: { project: Project; worksp
           />
         </div>
       )}
-    </section>
+    </Section>
   );
 }

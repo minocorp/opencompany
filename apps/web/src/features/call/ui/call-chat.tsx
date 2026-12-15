@@ -59,6 +59,7 @@ export function CallChat({
                 <li key={message.id} className="flex gap-2">
                   <UserAvatar
                     name={author?.name ?? '?'}
+                    seed={message.authorId ?? undefined}
                     kind="human"
                     src={author?.avatarUrl ?? undefined}
                     className="mt-0.5 size-6"
@@ -100,7 +101,7 @@ export function CallChat({
                 submit();
               }
             }}
-            className="field-sizing-content max-h-32 min-h-8 flex-1 resize-none rounded-md bg-muted/60 px-2 py-1.5 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+            className="field-sizing-content max-h-32 min-h-8 flex-1 resize-none rounded-md bg-muted/60 px-2 py-1.5 text-sm placeholder:text-muted-foreground field-focus "
           />
           <Button
             type="submit"

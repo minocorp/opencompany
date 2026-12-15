@@ -153,7 +153,7 @@ function PageBranch({
               className={cn(
                 'group/page',
                 context.draggingId === node.id && 'opacity-40',
-                zone === 'inside' && 'rounded-md ring-2 ring-sidebar-ring',
+                zone === 'inside' && 'rounded-md bg-sidebar-accent',
               )}
               {...draggable.listeners}
             />
@@ -176,7 +176,7 @@ function PageBranch({
           <SidebarMenuButton
             isActive={node.id === context.activeId}
             style={{ paddingLeft: 8 + depth * indent }}
-            className="in-data-popup-open:ring-2 in-data-popup-open:ring-sidebar-ring"
+            className="in-data-popup-open:bg-sidebar-accent"
             render={
               <Link
                 to="/$workspace/doc/$documentId"
@@ -187,7 +187,7 @@ function PageBranch({
           >
             <DocumentIcon
               document={node}
-              className={cn(hasChildren && 'group-hover/page:invisible')}
+              className={cn(hasChildren && 'pointer-coarse:invisible group-hover/page:invisible')}
             />
             <span className="truncate">{label}</span>
           </SidebarMenuButton>
@@ -197,7 +197,7 @@ function PageBranch({
               aria-label={open ? `Collapse ${label}` : `Expand ${label}`}
               aria-expanded={open}
               style={{ left: 6 + depth * indent }}
-              className="absolute top-1.5 flex size-5 items-center justify-center rounded text-sidebar-foreground/70 opacity-0 group-hover/page:opacity-100 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:opacity-100"
+              className="absolute top-1.5 flex size-5 items-center justify-center rounded text-sidebar-foreground/70 opacity-0 pointer-coarse:opacity-100 group-hover/page:opacity-100 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:opacity-100"
               onClick={() => context.toggle(node.id)}
             >
               <ChevronRightIcon

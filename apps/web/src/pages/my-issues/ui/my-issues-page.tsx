@@ -16,7 +16,7 @@ import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { openCreateIssue } from '@/features/create-issue';
 import { IssueList } from '@/widgets/issue-list';
-import { PageHeader } from '@/widgets/page-header';
+import { CreateAction, PageHeader, PageTab } from '@/widgets/page-header';
 import { useDocumentTitle } from '@/shared/lib';
 
 const tabs = [
@@ -36,23 +36,20 @@ export function MyIssuesPage({ workspace, viewer }: { workspace: Workspace; view
 
   return (
     <div className="flex h-full flex-col">
-      <PageHeader title="My issues">
-        <div className="flex gap-1">
-          {tabs.map(({ value, label }) => (
-            <Button
-              key={value}
-              size="sm"
-              variant={tab === value ? 'secondary' : 'ghost'}
-              aria-pressed={tab === value}
-              onClick={() => setTab(value)}
-            >
-              {label}
-            </Button>
-          ))}
-          <Button size="sm" variant="outline" onClick={() => openCreateIssue()}>
-            New issue
-          </Button>
-        </div>
+      <PageHeader
+        title="My issues"
+        tabs={tabs.map(({ value, label }) => (
+          <PageTab
+            key={value}
+            active={tab === value}
+            aria-pressed={tab === value}
+            onClick={() => setTab(value)}
+          >
+            {label}
+          </PageTab>
+        ))}
+      >
+        <CreateAction label="New issue" onClick={() => openCreateIssue()} />
       </PageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {isPending ? (

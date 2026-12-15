@@ -1,8 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { PlusIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Button } from '@opencompany/ui/components/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@opencompany/ui/components/empty';
 import { Spinner } from '@opencompany/ui/components/spinner';
 import {
@@ -19,7 +17,7 @@ import type { Workspace } from '@/entities/workspace';
 import { openCreateIssue } from '@/features/create-issue';
 import { useDocumentTitle } from '@/shared/lib';
 import { IssueList } from '@/widgets/issue-list';
-import { PageHeader } from '@/widgets/page-header';
+import { CreateAction, PageHeader } from '@/widgets/page-header';
 import { BurnUpChart } from './burn-up-chart.tsx';
 
 export function CyclePage({
@@ -82,34 +80,26 @@ function CycleView({ workspace, team, cycle }: { workspace: Workspace; team: Tea
   return (
     <div className="flex h-full flex-col">
       <PageHeader
-        title={
-          <span className="flex items-center gap-1.5">
-            <Link
-              to="/$workspace/team/$teamKey"
-              params={{ workspace: workspace.slug, teamKey: team.key }}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              {team.name}
-            </Link>
-            <span className="text-muted-foreground">›</span>
-            <Link
-              to="/$workspace/team/$teamKey/cycles"
-              params={{ workspace: workspace.slug, teamKey: team.key }}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              Cycles
-            </Link>
-            <span className="text-muted-foreground">›</span>
-            {cycleName(cycle)}
-          </span>
-        }
+        parents={[
+          <Link
+            key="team"
+            to="/$workspace/team/$teamKey"
+            params={{ workspace: workspace.slug, teamKey: team.key }}
+          >
+            {team.name}
+          </Link>,
+          <Link
+            key="cycles"
+            to="/$workspace/team/$teamKey/cycles"
+            params={{ workspace: workspace.slug, teamKey: team.key }}
+          >
+            Cycles
+          </Link>,
+        ]}
+        title={cycleName(cycle)}
         description={cycleRange(cycle)}
       >
-        {open && (
-          <Button size="sm" variant="outline" onClick={() => create()}>
-            <PlusIcon /> New issue
-          </Button>
-        )}
+        {open && <CreateAction label="New issue" onClick={() => create()} />}
       </PageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="grid gap-5 px-4 py-5 md:grid-cols-[14rem_1fr] md:px-8">

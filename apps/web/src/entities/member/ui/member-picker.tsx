@@ -1,7 +1,7 @@
 import { UserRoundIcon } from 'lucide-react';
 import { Button } from '@opencompany/ui/components/button';
 import { cn } from '@opencompany/ui/lib/utils';
-import { OptionPicker } from '@/shared/ui';
+import { OptionPicker, propertyButton } from '@/shared/ui';
 import { useMembers } from '../api/members.ts';
 import { MemberAvatar } from './user-avatar.tsx';
 
@@ -24,7 +24,7 @@ export function MemberPicker({
   const member = value ? members.byId.get(value) : undefined;
   const label = member?.name ?? emptyLabel;
   const icon = member ? (
-    <MemberAvatar member={member} className="size-5" />
+    <MemberAvatar member={member} className="size-4" />
   ) : (
     <UserRoundIcon className="size-4 text-muted-foreground" />
   );
@@ -33,15 +33,17 @@ export function MemberPicker({
       placeholder={placeholder}
       trigger={
         variant === 'icon' ? (
-          <Button variant="ghost" size="icon-sm" aria-label={label} title={label}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="-m-1.5"
+            aria-label={label}
+            title={label}
+          >
             {icon}
           </Button>
         ) : (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 w-full justify-start gap-2 px-2 font-normal"
-          >
+          <Button variant="ghost" size="sm" className={propertyButton}>
             {icon}
             <span className={cn('truncate', !member && 'text-muted-foreground')}>{label}</span>
           </Button>
@@ -57,7 +59,7 @@ export function MemberPicker({
           value: option.userId,
           label: option.name,
           keywords: [option.name, option.kind],
-          icon: <MemberAvatar member={option} className="size-5" />,
+          icon: <MemberAvatar member={option} className="size-4" />,
         })),
       ]}
       selected={(userId) => userId === value}

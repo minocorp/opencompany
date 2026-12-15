@@ -26,7 +26,8 @@ import { teamsQuery, type Team } from '@/entities/issue';
 import type { Workspace } from '@/entities/workspace';
 import { CycleSettingsDialog } from './cycle-settings-dialog.tsx';
 import { useDocumentTitle } from '@/shared/lib';
-import { PageHeader } from '@/widgets/page-header';
+import { GroupHeading } from '@/shared/ui';
+import { PageHeader, PageTab } from '@/widgets/page-header';
 
 const sections: { phase: CyclePhase; title: string }[] = [
   { phase: 'current', title: 'Current' },
@@ -62,18 +63,24 @@ export function CyclesPage({ workspace, teamKey }: { workspace: Workspace; teamK
   return (
     <div className="flex h-full flex-col">
       <PageHeader
-        title={
-          <span className="flex items-center gap-1.5">
-            <Link
-              to="/$workspace/team/$teamKey"
-              params={{ workspace: workspace.slug, teamKey: team.key }}
-              className="text-muted-foreground hover:text-foreground"
+        title={team.name}
+        tabs={
+          <>
+            <PageTab
+              active={false}
+              render={
+                <Link
+                  to="/$workspace/team/$teamKey"
+                  params={{ workspace: workspace.slug, teamKey: team.key }}
+                />
+              }
             >
-              {team.name}
-            </Link>
-            <span className="text-muted-foreground">›</span>
-            Cycles
-          </span>
+              Issues
+            </PageTab>
+            <PageTab active aria-current="page">
+              Cycles
+            </PageTab>
+          </>
         }
       >
         <Button size="sm" variant="ghost" onClick={() => setConfiguring(true)}>
@@ -109,9 +116,7 @@ export function CyclesPage({ workspace, teamKey }: { workspace: Workspace; teamK
             const ordered = phase === 'past' ? entries.toReversed() : entries;
             return (
               <section key={phase} aria-label={title}>
-                <h2 className="sticky top-0 z-10 flex h-9 items-center bg-background/95 px-4 text-xs font-medium text-muted-foreground backdrop-blur">
-                  {title}
-                </h2>
+                <GroupHeading>{title}</GroupHeading>
                 {ordered.map((cycle) => (
                   <CycleRow key={cycle.id} cycle={cycle} team={team} workspace={workspace} />
                 ))}
@@ -132,7 +137,7 @@ function CycleRow({ cycle, team, workspace }: { cycle: Cycle; team: Team; worksp
     <Link
       to="/$workspace/team/$teamKey/cycle/$number"
       params={{ workspace: workspace.slug, teamKey: team.key, number: String(cycle.number) }}
-      className="flex h-12 items-center gap-3 px-4 text-sm hover:bg-muted/60"
+      className="flex h-10 items-center gap-3 px-4 text-sm hover:bg-muted/60"
     >
       <CycleIcon phase={phase} progress={percent / 100} />
       <span className="w-20 font-medium">{cycleName(cycle)}</span>

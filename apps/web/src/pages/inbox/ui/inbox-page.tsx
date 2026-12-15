@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { InboxIcon } from 'lucide-react';
+import { CheckCheckIcon, InboxIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@opencompany/ui/components/button';
 import {
@@ -21,7 +21,7 @@ import type { Workspace } from '@/entities/workspace';
 import { orpc } from '@/shared/api';
 import { formatRelative, useDocumentTitle } from '@/shared/lib';
 import { MessagePreview } from '@/widgets/message-preview';
-import { PageHeader } from '@/widgets/page-header';
+import { PageHeader, PageTab } from '@/widgets/page-header';
 
 const messageReasons = {
   mention: 'mentioned you',
@@ -172,28 +172,27 @@ export function InboxPage({ workspace, viewer }: { workspace: Workspace; viewer:
 
   return (
     <div className="flex h-full flex-col">
-      <PageHeader title="Inbox">
-        <div className="flex gap-1">
-          {(['unread', 'all'] as const).map((value) => (
-            <Button
-              key={value}
-              size="sm"
-              variant={status === value ? 'secondary' : 'ghost'}
-              aria-pressed={status === value}
-              onClick={() => setStatus(value)}
-            >
-              {value === 'unread' ? 'Unread' : 'All'}
-            </Button>
-          ))}
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={!hasUnread}
-            onClick={() => markRead.mutate({ workspaceId: workspace.id })}
+      <PageHeader
+        title="Inbox"
+        tabs={(['unread', 'all'] as const).map((value) => (
+          <PageTab
+            key={value}
+            active={status === value}
+            aria-pressed={status === value}
+            onClick={() => setStatus(value)}
           >
-            Mark all read
-          </Button>
-        </div>
+            {value === 'unread' ? 'Unread' : 'All'}
+          </PageTab>
+        ))}
+      >
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={!hasUnread}
+          onClick={() => markRead.mutate({ workspaceId: workspace.id })}
+        >
+          <CheckCheckIcon /> Mark all read
+        </Button>
       </PageHeader>
       <div className="flex-1 overflow-y-auto py-2">
         {!isPending && items.length === 0 && (

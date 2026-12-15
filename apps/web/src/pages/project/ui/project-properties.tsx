@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Button } from '@opencompany/ui/components/button';
 import { MemberPicker, useMembers } from '@/entities/member';
 import {
@@ -11,16 +10,7 @@ import {
 } from '@/entities/project';
 import type { Workspace } from '@/entities/workspace';
 import { formatDate } from '@/shared/lib';
-import { DateField, OptionPicker } from '@/shared/ui';
-
-function Property({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[5.5rem_1fr] items-center gap-1">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <div className="min-w-0">{children}</div>
-    </div>
-  );
-}
+import { DateField, OptionPicker, Property, propertyButton } from '@/shared/ui';
 
 export function ProjectProperties({
   project,
@@ -38,11 +28,7 @@ export function ProjectProperties({
         <OptionPicker
           placeholder="Change status…"
           trigger={
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 w-full justify-start gap-2 px-2 font-normal"
-            >
+            <Button variant="ghost" size="sm" className={propertyButton}>
               <ProjectIcon status={project.status} />
               {statusOf(project.status).label}
             </Button>
@@ -57,13 +43,11 @@ export function ProjectProperties({
         />
       </Property>
       <Property label="Health">
-        <div className="flex h-8 items-center px-2">
-          {project.health ? (
-            <HealthBadge health={project.health} />
-          ) : (
-            <span className="text-muted-foreground">No updates yet</span>
-          )}
-        </div>
+        {project.health ? (
+          <HealthBadge health={project.health} className="h-8 gap-2 px-2 text-sm font-normal" />
+        ) : (
+          <p className="flex h-8 items-center px-2 text-muted-foreground">No updates yet</p>
+        )}
       </Property>
       <Property label="Lead">
         <MemberPicker

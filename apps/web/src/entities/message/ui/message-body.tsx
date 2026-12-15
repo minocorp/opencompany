@@ -78,7 +78,7 @@ export function MessageBody({
     },
   };
   return (
-    <div className="space-y-1.5 text-sm leading-relaxed">
+    <div className="space-y-1.5 text-md">
       <Markdown remarkPlugins={plugins} rehypePlugins={rehypePlugins} components={components}>
         {body}
       </Markdown>

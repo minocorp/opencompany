@@ -147,6 +147,10 @@
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
   --font-heading: var(--font-sans);
 
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-md: 0.875rem;
+  --text-md--line-height: 1.375rem;
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
   --text-code: 0.8125rem;
