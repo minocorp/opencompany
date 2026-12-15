@@ -8,6 +8,7 @@ import {
 } from './emoji-picker.tsx';
 
 const meta = {
+  title: 'Components/EmojiPicker',
   component: EmojiPicker,
   args: { onEmojiSelect: fn(), emojibaseUrl: '/emojibase', className: 'h-80 border' },
   render: (args) => (

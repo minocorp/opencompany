@@ -11,6 +11,7 @@ import {
 } from './context-menu.tsx';
 
 const meta = {
+  title: 'Primitives/ContextMenu',
   component: ContextMenu,
   args: { onOpenChange: fn() },
   render: (args) => (
