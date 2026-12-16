@@ -167,9 +167,7 @@ describe('bot gateway', () => {
       },
       tools: {
         async whoami(call) {
-          const me = await call.client!.users.me();
-          await expect(call.client!.apiKeys.list()).rejects.toThrow('Only people can do this');
-          const text = `You are ${me.name}`;
+          const text = `You are ${call.user!.name}`;
           return call.arguments.loud ? text.toUpperCase() : text;
         },
       },

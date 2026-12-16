@@ -1,4 +1,4 @@
-import { createClient, type Client, type ClientOptions } from './client.ts';
+import type { Client } from './client.ts';
 import { toEvent, type Event, type Person } from './events.ts';
 import {
   failure,
@@ -72,13 +72,11 @@ async function answerInvitation(handlers: Handlers, frame: CallFrame): Promise<C
 export function runCall(
   handlers: Handlers,
   frame: CallFrame,
-  connection: ClientOptions,
   signal: AbortSignal,
 ): Promise<CallOutcome> {
   if (frame.type === 'call.invited') return answerInvitation(handlers, frame);
   const data = frame.data as CallData;
   const given = data.context ?? {};
-  const userToken = given.userToken ?? null;
   const context = {
     channelId: given.channelId,
     threadId: given.threadId,
@@ -103,7 +101,6 @@ export function runCall(
       run: frame.run,
       expiresAt: new Date(frame.expiresAt),
       signal,
-      client: userToken ? createClient({ ...connection, token: userToken }) : null,
       async defer() {
         if (deferred) return;
         deferred = true;
