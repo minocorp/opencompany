@@ -171,8 +171,11 @@ describe('mcp oauth', () => {
     t.clientDocuments.set(documentUrl, {
       client_id: documentUrl,
       client_name: 'Document agent',
-      redirect_uris: ['http://127.0.0.1/callback'],
-      token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'],
+      client_uri: 'https://agent.example',
+      redirect_uris: ['http://localhost/callback', 'http://127.0.0.1/callback'],
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
+      token_endpoint_auth_method: 'none',
     });
     const app = new App('http://127.0.0.1:43210/callback', documentUrl);
     const { client, params } = await connect(app);
@@ -213,9 +216,16 @@ describe('mcp oauth', () => {
       client: { name: 'Test agent', host: 'checks.example', verified: false },
       write: true,
     });
-    expect(await (await check({ ...params, client_id: 'unknown' })).json()).toEqual({
-      error: 'invalid_client',
+    const withSecret = 'https://secret.example/client.json';
+    t.clientDocuments.set(withSecret, {
+      client_id: withSecret,
+      redirect_uris: ['https://checks.example/callback'],
+      token_endpoint_auth_method: 'client_secret_basic',
     });
+    for (const client_id of ['unknown', withSecret, 'https://agent.example/oauth/client.json#x'])
+      expect(await (await check({ ...params, client_id })).json()).toEqual({
+        error: 'invalid_client',
+      });
     expect(
       await (await check({ ...params, redirect_uri: 'https://evil.example/callback' })).json(),
     ).toEqual({ error: 'invalid_redirect_uri' });
