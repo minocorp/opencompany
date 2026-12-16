@@ -42,7 +42,7 @@ function trimBlank(nodes: JSONContent[]) {
   return nodes.slice(start, end);
 }
 
-export type Block = { element: Y.XmlElement; type: string; markdown: string };
+type Block = { element: Y.XmlElement; type: string; markdown: string };
 
 export function blocksOf(document: Y.Doc): Block[] {
   const fragment = document.getXmlFragment(contentField);

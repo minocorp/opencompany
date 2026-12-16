@@ -5,12 +5,19 @@ import { channels } from './channels.ts';
 import { attachContextMenu } from './context-menu.ts';
 import { registerIpc } from './ipc.ts';
 import { buildMenu } from './menu.ts';
-import { deepLinkIn, isInside, parseDeepLink } from './rules.ts';
+import { deepLinkIn, parseDeepLink } from './rules.ts';
 import { configureSession } from './session.ts';
-import { store } from './store.ts';
 import { createTray } from './tray.ts';
 import { startUpdates } from './updater.ts';
-import { createMainWindow, guard, mainWindow, reveal, setQuitting, showServer } from './window.ts';
+import {
+  createMainWindow,
+  guard,
+  isOnServer,
+  mainWindow,
+  reveal,
+  setQuitting,
+  showServer,
+} from './window.ts';
 
 const scheme = 'opencompany';
 
@@ -26,10 +33,11 @@ function openDeepLink(value: string | null) {
   if (link.kind === 'auth') return void finishGoogleSignIn(link);
   reveal();
   const contents = mainWindow()?.webContents;
-  if (contents && isInside(contents.getURL(), store.server()))
-    contents.send(channels.navigate, link.path);
+  if (contents && isOnServer(contents.getURL())) contents.send(channels.navigate, link.path);
   else showServer(link.path);
 }
+
+const openMainWindow = () => createMainWindow({ onGoogleSignIn: startGoogleSignIn });
 
 function start() {
   app.setAppUserModelId('io.minocorp.opencompany');
@@ -56,7 +64,7 @@ function start() {
     configureSession(session.defaultSession);
     registerIpc();
     buildMenu();
-    createMainWindow({ onGoogleSignIn: startGoogleSignIn });
+    openMainWindow();
     createTray();
     watchAway();
     startUpdates();
@@ -66,7 +74,7 @@ function start() {
 
   app.on('activate', () => {
     if (mainWindow()) reveal();
-    else createMainWindow({ onGoogleSignIn: startGoogleSignIn });
+    else openMainWindow();
   });
   app.on('before-quit', setQuitting);
   app.on('window-all-closed', () => {

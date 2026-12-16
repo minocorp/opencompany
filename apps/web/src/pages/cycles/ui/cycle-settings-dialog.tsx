@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import {
   Dialog,
@@ -13,7 +12,7 @@ import {
 import { Input } from '@opencompany/ui/components/input';
 import { Label } from '@opencompany/ui/components/label';
 import type { Team } from '@/entities/issue';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 
 const lengths = [1, 2, 3, 4, 6, 8];
 
@@ -53,7 +52,7 @@ function CycleSettingsForm({ team, onDone }: { team: Team; onDone: () => void })
         await queryClient.invalidateQueries({ queryKey: orpc.cycles.key() });
         onDone();
       },
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
   const unchanged = weeks === team.cycleWeeks;

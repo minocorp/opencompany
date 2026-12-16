@@ -14,7 +14,7 @@ import { cn } from '@opencompany/ui/lib/utils';
 import { ChannelPlace } from '@/entities/channel';
 import { DocumentIcon, useDocumentPlace } from '@/entities/document';
 import { inboxQuery, type InboxItem } from '@/entities/inbox';
-import { MemberAvatar, UserAvatar, useMembers } from '@/entities/member';
+import { MemberAvatar, nameLookup, UserAvatar, useMembers } from '@/entities/member';
 import { messageSearch } from '@/entities/message';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
@@ -78,7 +78,7 @@ export function InboxPage({ workspace, viewer }: { workspace: Workspace; viewer:
       onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.inbox.key() }),
     }),
   );
-  const nameOf = (userId: string) => members.byId.get(userId)?.name ?? 'Unknown';
+  const nameOf = nameLookup(members.byId, 'Unknown');
   const hasUnread = items.some((item) => !item.readAt);
 
   const actorName = (item: InboxItem) => (

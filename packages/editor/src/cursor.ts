@@ -9,7 +9,7 @@ const colors = [
   '#d6409f',
 ];
 
-export function caretColor(userId: string) {
+export function cursorColor(userId: string) {
   let hash = 0;
   for (const character of userId) hash = (hash * 31 + character.charCodeAt(0)) | 0;
   return colors[Math.abs(hash) % colors.length]!;

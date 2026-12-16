@@ -33,13 +33,3 @@ export async function requireIssue(db: Database, issueId: string, userId: string
   if (!issue) throw new ORPCError('NOT_FOUND');
   return issue;
 }
-
-export async function requireTeam(db: Database, teamId: string, userId: string) {
-  const [team] = await db
-    .select({ id: teams.id, workspaceId: teams.workspaceId, key: teams.key })
-    .from(teams)
-    .innerJoin(members, and(eq(members.workspaceId, teams.workspaceId), eq(members.userId, userId)))
-    .where(eq(teams.id, teamId));
-  if (!team) throw new ORPCError('NOT_FOUND');
-  return team;
-}

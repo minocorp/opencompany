@@ -3,23 +3,13 @@ import { and, eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import { auditLogs, botDeliveries } from '@opencompany/db/schema';
 import type { Signal } from './live/live.ts';
-import { createHarness } from './testing/harness.ts';
+import { createHarness, type Harness, type Member } from './testing/harness.ts';
 
 describe('bots and webhooks', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
-  let owner: Awaited<ReturnType<typeof join>>;
-  let alice: Awaited<ReturnType<typeof join>>;
+  let t: Harness;
+  let owner: Member;
+  let alice: Member;
   let workspaceId: string;
-  let accounts = 0;
-
-  async function join() {
-    const person = await t.signUp(`person${++accounts}@example.com`);
-    if (workspaceId) {
-      const { token } = await owner.rpc.invitations.create({ workspaceId });
-      await person.rpc.invitations.accept({ token });
-    }
-    return { ...person, id: (await person.rpc.users.me()).id };
-  }
 
   async function createBot(name: string, webhookUrl: string | null = null) {
     const bot = await owner.rpc.bots.create({ workspaceId, name });
@@ -43,9 +33,10 @@ describe('bots and webhooks', () => {
 
   beforeAll(async () => {
     t = await createHarness();
-    owner = await join();
+    const founder = await t.signUp('owner@example.com');
+    owner = { ...founder, ...(await founder.rpc.users.me()) };
     workspaceId = (await owner.rpc.workspaces.create({ name: 'Acme', slug: 'acme' })).id;
-    alice = await join();
+    alice = await t.join(owner, workspaceId);
   });
 
   describe('webhooks', () => {

@@ -9,8 +9,8 @@ const asDate = (value: string) => {
   return new Date(year, month - 1, day);
 };
 
-export function todayString(now = new Date()) {
-  return now.toISOString().slice(0, 10);
+export function todayString() {
+  return new Date().toISOString().slice(0, 10);
 }
 
 export const cycleName = (cycle: Pick<Cycle, 'number'>) => `Cycle ${cycle.number}`;
@@ -25,10 +25,8 @@ export function cycleRange(cycle: Pick<Cycle, 'startsOn' | 'endsOn'>) {
   return `${dayFormat.format(asDate(cycle.startsOn))} – ${dayFormat.format(lastDayOf(cycle))}`;
 }
 
-export function phaseOf(
-  cycle: Pick<Cycle, 'startsOn' | 'endsOn' | 'closedAt'>,
-  today = todayString(),
-) {
+export function phaseOf(cycle: Pick<Cycle, 'startsOn' | 'endsOn' | 'closedAt'>) {
+  const today = todayString();
   if (cycle.closedAt || cycle.endsOn <= today) return 'past';
   return cycle.startsOn <= today ? 'current' : 'upcoming';
 }

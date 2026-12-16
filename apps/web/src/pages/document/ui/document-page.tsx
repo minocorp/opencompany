@@ -1,15 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { CloudOffIcon, EllipsisIcon, HistoryIcon, MessageSquareIcon } from 'lucide-react';
+import { CloudOffIcon, HistoryIcon, MessageSquareIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@opencompany/ui/components/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from '@opencompany/ui/components/dropdown-menu';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@opencompany/ui/components/empty';
-import { Spinner } from '@opencompany/ui/components/spinner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { cn } from '@opencompany/ui/lib/utils';
 import { channelQuery } from '@/entities/channel';
@@ -23,7 +16,7 @@ import {
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { useDocumentActions } from '@/features/manage-document';
-import { contentColumn, DropdownMenuActions, SidePanel } from '@/shared/ui';
+import { ActionsMenu, contentColumn, Loading, NotFound, SidePanel } from '@/shared/ui';
 import { Conversation } from '@/widgets/conversation';
 import { PageHeader } from '@/widgets/page-header';
 import {
@@ -59,20 +52,8 @@ export function DocumentPage({
   const session = useDocumentSession(documentId, viewer);
 
   if (documents.isSuccess && !document)
-    return (
-      <Empty className="h-full">
-        <EmptyHeader>
-          <EmptyTitle>Page not found</EmptyTitle>
-          <EmptyDescription>It may have been deleted.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
-  if (!document || !session)
-    return (
-      <div className="flex h-full items-center justify-center">
-        <Spinner />
-      </div>
-    );
+    return <NotFound title="Page not found">It may have been deleted.</NotFound>;
+  if (!document || !session) return <Loading />;
 
   return (
     <div className="flex h-full min-h-0">
@@ -192,16 +173,7 @@ function DocumentHeader({
         <MessageSquareIcon />
       </Button>
       <FavoriteButton workspaceId={workspace.id} target={{ documentId: document.id }} />
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button size="icon-sm" variant="ghost" aria-label="Page options" />}
-        >
-          <EllipsisIcon />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-44">
-          <DropdownMenuActions actions={actions} />
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ActionsMenu label="Page options" className="min-w-44" actions={actions} />
       {dialogs}
       <HistoryDialog document={document} open={historyOpen} onOpenChange={setHistoryOpen} />
     </PageHeader>
@@ -238,9 +210,7 @@ function CommentsPanel({
           canPost={!channel.data.archivedAt}
         />
       ) : (
-        <div className="flex flex-1 items-center justify-center">
-          <Spinner />
-        </div>
+        <Loading className="flex-1" />
       )}
     </SidePanel>
   );

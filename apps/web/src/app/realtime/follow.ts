@@ -1,4 +1,5 @@
 import { client, errorCode, type WorkspaceEvent, type WorkspaceSignal } from '@/shared/api';
+import { backoff, wait } from '@/shared/lib';
 
 const lost = new Set(['UNAUTHORIZED', 'FORBIDDEN', 'NOT_FOUND']);
 
@@ -41,20 +42,6 @@ export async function follow({
         return;
       }
     }
-    await wait(Math.min(30_000, 1000 * 2 ** attempt++), signal);
+    await wait(backoff(attempt++), signal);
   }
-}
-
-function wait(ms: number, signal: AbortSignal) {
-  return new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(timer);
-        resolve();
-      },
-      { once: true },
-    );
-  });
 }

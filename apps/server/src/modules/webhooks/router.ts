@@ -5,10 +5,12 @@ import { z } from 'zod';
 import { webhooks as table } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import { generateToken, hashToken } from '../../auth/token.ts';
+import { name } from '../../lib/text.ts';
 import { authenticated } from '../../orpc/base.ts';
 import type { Services } from '../../services.ts';
-import { isAttached, isManager, requireActive, requireChannel } from '../channels/access.ts';
+import { isAttached, requireActive, requireChannel } from '../channels/access.ts';
 import { discardImage, storeImage } from '../users/avatar.ts';
+import { requireOwnerOrManager } from '../workspaces/access.ts';
 
 const Webhook = z.object({
   id: z.uuid(),
@@ -21,7 +23,7 @@ const Webhook = z.object({
 
 const WithUrl = z.object({ webhook: Webhook, url: z.string() });
 
-const Name = z.string().trim().min(1).max(80);
+const Name = name(80);
 
 const WebhookId = z.object({ webhookId: z.uuid() });
 
@@ -39,10 +41,12 @@ async function requireManagedChannel(db: Database, channelId: string, userId: st
   if (isAttached(channel.kind) || channel.kind === 'direct')
     throw new ORPCError('BAD_REQUEST', { message: 'Webhooks post to channels' });
   requireActive(channel);
-  if (channel.createdBy !== userId && !isManager(channel))
-    throw new ORPCError('FORBIDDEN', {
-      message: 'Only the channel creator or workspace admins can manage webhooks',
-    });
+  requireOwnerOrManager(
+    channel.createdBy,
+    userId,
+    channel.role,
+    'Only the channel creator or workspace admins can manage webhooks',
+  );
   return channel;
 }
 

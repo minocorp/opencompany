@@ -1,25 +1,19 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness } from './testing/harness.ts';
+import { createHarness, type Harness, type Member } from './testing/harness.ts';
 
 describe('sidebar', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
+  let t: Harness;
   let owner: Awaited<ReturnType<typeof t.signUp>> & { id: string };
-  let alice: Awaited<ReturnType<typeof join>>;
-  let bob: Awaited<ReturnType<typeof join>>;
+  let alice: Member;
+  let bob: Member;
   let workspaceId: string;
-  let accounts = 0;
 
-  async function join() {
-    const person = await t.signUp(`person${++accounts}@example.com`);
-    const { token } = await owner.rpc.invitations.create({ workspaceId });
-    await person.rpc.invitations.accept({ token });
-    return { ...person, id: (await person.rpc.users.me()).id };
-  }
+  const join = () => t.join(owner, workspaceId);
 
-  const names = async (person: typeof alice) =>
+  const names = async (person: typeof owner) =>
     (await person.rpc.categories.list({ workspaceId })).map(({ name }) => name);
 
-  const order = async (person: typeof alice, categoryId: string | null) =>
+  const order = async (person: typeof owner, categoryId: string | null) =>
     (await person.rpc.channels.list({ workspaceId }))
       .filter((channel) => channel.categoryId === categoryId && channel.kind !== 'direct')
       .toSorted((a, b) => ((a.position ?? '') < (b.position ?? '') ? -1 : 1))

@@ -7,6 +7,7 @@ export {
   type ProjectStatus,
   type ProjectUpdate,
 } from './api/projects.ts';
+export { projectLink } from './lib/links.ts';
 export { projectHealths, projectStatuses, statusOf } from './lib/status.ts';
 export { handleProjectEvent } from './model/events.ts';
 export { useUpdateProject } from './model/update.ts';

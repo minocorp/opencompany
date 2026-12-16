@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { z } from 'zod';
 import {
   Dialog,
@@ -11,7 +10,7 @@ import {
 } from '@opencompany/ui/components/dialog';
 import { Field, FieldLabel } from '@opencompany/ui/components/field';
 import { categoriesQuery, CategoryPicker, type Channel } from '@/entities/channel';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { useAppForm } from '@/shared/form';
 import { WebhooksSection } from './webhooks-section.tsx';
 
@@ -65,7 +64,7 @@ export function ChannelSettingsDialog({
           await move.mutateAsync({ channelId: channel.id, categoryId: value.categoryId });
         onOpenChange(false);
       } catch (error) {
-        toast.error(errorMessage(error));
+        toastError(error);
       }
     },
   });
@@ -73,56 +72,50 @@ export function ChannelSettingsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <form
-          className="grid gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>Channel settings</DialogTitle>
-            <DialogDescription>Everyone in #{channel.name} sees these changes.</DialogDescription>
-          </DialogHeader>
-          {canRename && (
-            <form.AppField
-              name="name"
-              listeners={{
-                onChange: ({ value, fieldApi }) => {
-                  const normalized = value.toLowerCase().replaceAll(/\s+/g, '-');
-                  if (normalized !== value) fieldApi.setValue(normalized);
-                },
-              }}
-            >
-              {(field) => <field.TextField label="Name" autoComplete="off" />}
-            </form.AppField>
-          )}
-          <form.AppField name="topic">
-            {(field) => (
-              <field.TextField label="Topic" description="Shown next to the channel name." />
+        <form.AppForm>
+          <form.Form className="grid gap-4">
+            <DialogHeader>
+              <DialogTitle>Channel settings</DialogTitle>
+              <DialogDescription>Everyone in #{channel.name} sees these changes.</DialogDescription>
+            </DialogHeader>
+            {canRename && (
+              <form.AppField
+                name="name"
+                listeners={{
+                  onChange: ({ value, fieldApi }) => {
+                    const normalized = value.toLowerCase().replaceAll(/\s+/g, '-');
+                    if (normalized !== value) fieldApi.setValue(normalized);
+                  },
+                }}
+              >
+                {(field) => <field.TextField label="Name" autoComplete="off" />}
+              </form.AppField>
             )}
-          </form.AppField>
-          {canMove && categories.length > 0 && (
-            <form.Field name="categoryId">
+            <form.AppField name="topic">
               {(field) => (
-                <Field>
-                  <FieldLabel>Category</FieldLabel>
-                  <CategoryPicker
-                    workspaceId={channel.workspaceId}
-                    value={field.state.value}
-                    onChange={field.handleChange}
-                  />
-                </Field>
+                <field.TextField label="Topic" description="Shown next to the channel name." />
               )}
-            </form.Field>
-          )}
-          {canRename && <WebhooksSection channelId={channel.id} />}
-          <DialogFooter>
-            <form.AppForm>
+            </form.AppField>
+            {canMove && categories.length > 0 && (
+              <form.Field name="categoryId">
+                {(field) => (
+                  <Field>
+                    <FieldLabel>Category</FieldLabel>
+                    <CategoryPicker
+                      workspaceId={channel.workspaceId}
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                    />
+                  </Field>
+                )}
+              </form.Field>
+            )}
+            {canRename && <WebhooksSection channelId={channel.id} />}
+            <DialogFooter>
               <form.SubmitButton>Save</form.SubmitButton>
-            </form.AppForm>
-          </DialogFooter>
-        </form>
+            </DialogFooter>
+          </form.Form>
+        </form.AppForm>
       </DialogContent>
     </Dialog>
   );

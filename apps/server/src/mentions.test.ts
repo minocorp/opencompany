@@ -1,22 +1,16 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness } from './testing/harness.ts';
+import { createHarness, type Harness, type Member } from './testing/harness.ts';
 
 describe('mentions', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
+  let t: Harness;
   let owner: Awaited<ReturnType<typeof t.signUp>>;
-  let alice: Awaited<ReturnType<typeof join>>;
-  let bob: Awaited<ReturnType<typeof join>>;
-  let carol: Awaited<ReturnType<typeof join>>;
+  let alice: Member;
+  let bob: Member;
+  let carol: Member;
   let workspaceId: string;
   let general: string;
-  let accounts = 0;
 
-  async function join() {
-    const person = await t.signUp(`person${++accounts}@example.com`);
-    const { token } = await owner.rpc.invitations.create({ workspaceId });
-    await person.rpc.invitations.accept({ token });
-    return { ...person, id: (await person.rpc.users.me()).id };
-  }
+  const join = () => t.join(owner, workspaceId);
 
   const at = (id: string) => `<@${id}>`;
   const inbox = async (person: typeof bob, status: 'unread' | 'all' = 'unread') =>

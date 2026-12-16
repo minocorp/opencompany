@@ -10,7 +10,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@opencompany/ui/components/empty';
-import { Spinner } from '@opencompany/ui/components/spinner';
 import { categoryGroups, issuesQuery, StatusIcon, teamsQuery } from '@/entities/issue';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
@@ -18,6 +17,7 @@ import { openCreateIssue } from '@/features/create-issue';
 import { IssueList } from '@/widgets/issue-list';
 import { CreateAction, PageHeader, PageTab } from '@/widgets/page-header';
 import { useDocumentTitle } from '@/shared/lib';
+import { Loading } from '@/shared/ui';
 
 const tabs = [
   { value: 'assigned', label: 'Assigned' },
@@ -53,9 +53,7 @@ export function MyIssuesPage({ workspace, viewer }: { workspace: Workspace; view
       </PageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {isPending ? (
-          <div className="flex h-full items-center justify-center">
-            <Spinner />
-          </div>
+          <Loading />
         ) : issues.length === 0 ? (
           <Empty className="h-full">
             <EmptyHeader>

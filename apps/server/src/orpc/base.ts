@@ -5,8 +5,8 @@ import type {
 } from '@orpc/server/plugins';
 import { audit, targetOf } from '../audit.ts';
 import type { Actor, Grant, MemberActor } from '../auth/actor.ts';
-import { secondsUntilTomorrow } from '../bots/usage.ts';
 import { connectionMay, isRead, requirementOf } from '../auth/scopes.ts';
+import { secondsUntilTomorrow } from '../lib/dates.ts';
 import type { Services } from '../services.ts';
 import {
   claimIdempotencyKey,
@@ -130,6 +130,10 @@ export const procedure = os
   .use(granted)
   .use(connected)
   .use(idempotent);
+
+export function requireBotActor(actor: { kind: string }, message: string) {
+  if (actor.kind !== 'bot') throw new ORPCError('FORBIDDEN', { message });
+}
 
 export const attendee = procedure.use(({ context, next }) => {
   if (!context.actor) throw new ORPCError('UNAUTHORIZED');

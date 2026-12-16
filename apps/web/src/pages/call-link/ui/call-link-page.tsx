@@ -8,8 +8,9 @@ import { Input } from '@opencompany/ui/components/input';
 import { Spinner } from '@opencompany/ui/components/spinner';
 import { callLinkQuery, devicePreference, type CallLinkLookup } from '@/entities/call';
 import { CallProvider, CallStage, useCallSession } from '@/features/call';
-import { auth, client, errorMessage, orpc } from '@/shared/api';
+import { auth, client, errorMessage, orpc, toastError } from '@/shared/api';
 import { useDocumentTitle } from '@/shared/lib';
+import { AuthScreen, LoadingScreen } from '@/shared/ui';
 
 export function CallLinkPage({ code }: { code: string }) {
   return (
@@ -21,9 +22,9 @@ export function CallLinkPage({ code }: { code: string }) {
 
 function Screen({ children }: { children: ReactNode }) {
   return (
-    <main className="flex min-h-svh items-center justify-center p-6">
+    <AuthScreen>
       <div className="grid w-full max-w-sm gap-6 p-6">{children}</div>
-    </main>
+    </AuthScreen>
   );
 }
 
@@ -44,12 +45,7 @@ function CallLink({ code }: { code: string }) {
         <Heading title="This link doesn’t work" detail={errorMessage(lookup.error)} />
       </Screen>
     );
-  if (!lookup.data)
-    return (
-      <main className="flex min-h-svh items-center justify-center">
-        <Spinner />
-      </main>
-    );
+  if (!lookup.data) return <LoadingScreen />;
 
   const link = lookup.data;
   if (session.callId)
@@ -127,7 +123,7 @@ function Lobby({ code, link }: { code: string; link: CallLinkLookup }) {
   const enter = useMutation(
     orpc.callLinks.enter.mutationOptions({
       onSuccess: (call) => void session.join(call.id),
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
   const knock = useMutation({
@@ -139,7 +135,7 @@ function Lobby({ code, link }: { code: string; link: CallLinkLookup }) {
       return client.callLinks.knock({ code });
     },
     onSuccess: (request) => setRequestId(request.id),
-    onError: (error) => toast.error(errorMessage(error)),
+    onError: toastError,
   });
 
   if (requestId) return <Waiting requestId={requestId} onDenied={() => setRequestId(null)} />;

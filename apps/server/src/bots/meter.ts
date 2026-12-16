@@ -1,6 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { botUsage } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
+import { today } from '../lib/dates.ts';
 
 type Counted = 'apiCalls' | 'events';
 
@@ -9,14 +10,7 @@ type Bucket = { tokens: number; refilledAt: number };
 const burst = 100;
 const perSecond = 20;
 
-export const today = (now = new Date()) => now.toISOString().slice(0, 10);
-
-export function secondsUntilTomorrow(now = new Date()) {
-  const tomorrow = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
-  return Math.ceil((tomorrow - now.getTime()) / 1000);
-}
-
-export function createUsage(db: Database) {
+export function createMeter(db: Database) {
   const pending = new Map<string, Record<Counted, number>>();
   const known = new Map<string, number>();
   const buckets = new Map<string, Bucket>();

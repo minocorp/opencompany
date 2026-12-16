@@ -3,8 +3,9 @@ import { useMemo } from 'react';
 import { Button } from '@opencompany/ui/components/button';
 import { Switch } from '@opencompany/ui/components/switch';
 import { useProfile, type Viewer } from '@/entities/session';
+import { deviceTimeZone } from '@/shared/lib';
 import { OptionPicker } from '@/shared/ui';
-import { deviceTimeZone, timeZoneLabel, timeZoneOptions } from '../lib/time-zones.ts';
+import { timeZoneLabel, timeZoneOptions } from '../lib/time-zones.ts';
 import { SettingRow } from './section.tsx';
 
 export function TimeZoneRows({ viewer }: { viewer: Viewer }) {

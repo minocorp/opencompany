@@ -1,4 +1,6 @@
-import type { LucideIcon } from 'lucide-react';
+import { EllipsisIcon, type LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Button } from '@opencompany/ui/components/button';
 import {
   ContextMenuItem,
   ContextMenuRadioGroup,
@@ -9,6 +11,8 @@ import {
   ContextMenuSubTrigger,
 } from '@opencompany/ui/components/context-menu';
 import {
+  DropdownMenu,
+  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -16,6 +20,7 @@ import {
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
 } from '@opencompany/ui/components/dropdown-menu';
 
 type MenuChoices = {
@@ -106,6 +111,35 @@ export function DropdownMenuActions({ actions }: { actions: MenuAction[] }) {
       {safe.length > 0 && destructive.length > 0 && <DropdownMenuSeparator />}
       {destructive.map(item)}
     </>
+  );
+}
+
+export function ActionsMenu({
+  label,
+  size = 'icon-sm',
+  triggerClassName,
+  className,
+  actions,
+  children,
+}: {
+  label: string;
+  size?: 'icon-sm' | 'icon-xs';
+  triggerClassName?: string;
+  className?: string;
+} & ({ actions: MenuAction[]; children?: never } | { children: ReactNode; actions?: never })) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button size={size} variant="ghost" className={triggerClassName} aria-label={label} />
+        }
+      >
+        <EllipsisIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className={className}>
+        {actions ? <DropdownMenuActions actions={actions} /> : children}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

@@ -1,6 +1,7 @@
 import { and, count, eq, inArray, isNull, lt, notInArray, or, sql } from 'drizzle-orm';
 import { bots, messages, runs } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
+import type { EventLog } from '../../events/log.ts';
 
 export const endedStatuses = ['completed', 'failed', 'cancelled', 'stalled'] as const;
 
@@ -9,6 +10,20 @@ const cancelGrace = 60_000;
 const streamIdleAfter = 5 * 60_000;
 
 export type RunAnchor = { channelId: string; threadId: string | null };
+
+export async function announceRun(
+  events: EventLog,
+  actorId: string | null,
+  run: { id: string; workspaceId: string; channelId: string },
+) {
+  await events.write(actorId, async (_tx, emit) =>
+    emit(
+      run.workspaceId,
+      { type: 'run.updated', data: { runId: run.id } },
+      { channelId: run.channelId },
+    ),
+  );
+}
 
 export async function startRun(
   db: Database,
@@ -75,10 +90,7 @@ export async function stallRuns(db: Database) {
     .update(runs)
     .set({ status: 'stalled', endedAt: new Date() })
     .where(
-      and(
-        inArray(runs.status, ['working']),
-        lt(runs.lastActiveAt, new Date(Date.now() - stalledAfter)),
-      ),
+      and(eq(runs.status, 'working'), lt(runs.lastActiveAt, new Date(Date.now() - stalledAfter))),
     )
     .returning({ id: runs.id, workspaceId: runs.workspaceId, channelId: runs.channelId });
 }

@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { z } from 'zod';
 import {
   Dialog,
@@ -10,7 +9,7 @@ import {
   DialogTitle,
 } from '@opencompany/ui/components/dialog';
 import type { Team } from '@/entities/issue';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { useAppForm } from '@/shared/form';
 
 const Schema = z.object({
@@ -50,7 +49,7 @@ export function CreateTeamDialog({
         onOpenChange(false);
         onCreated(team);
       } catch (error) {
-        toast.error(errorMessage(error));
+        toastError(error);
       }
     },
   });
@@ -58,54 +57,49 @@ export function CreateTeamDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <form
-          className="grid gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>Create a team</DialogTitle>
-            <DialogDescription>
-              Each team tracks its own issues, numbered with the team key like ENG-12.
-            </DialogDescription>
-          </DialogHeader>
-          <form.AppField
-            name="name"
-            listeners={{
-              onChange: ({ value, fieldApi }) => {
-                const key = fieldApi.form.getFieldValue('key');
-                const previous = suggestKey(value.slice(0, -1));
-                if (!key || key === previous) fieldApi.form.setFieldValue('key', suggestKey(value));
-              },
-            }}
-          >
-            {(field) => <field.TextField label="Name" placeholder="Engineering" />}
-          </form.AppField>
-          <form.AppField
-            name="key"
-            listeners={{
-              onChange: ({ value, fieldApi }) => {
-                const normalized = value.toUpperCase().replaceAll(/[^A-Z0-9]/g, '');
-                if (normalized !== value) fieldApi.setValue(normalized);
-              },
-            }}
-          >
-            {(field) => (
-              <field.TextField
-                label="Key"
-                placeholder="ENG"
-                description="Prefixes every issue identifier in this team."
-              />
-            )}
-          </form.AppField>
-          <DialogFooter>
-            <form.AppForm>
+        <form.AppForm>
+          <form.Form className="grid gap-4">
+            <DialogHeader>
+              <DialogTitle>Create a team</DialogTitle>
+              <DialogDescription>
+                Each team tracks its own issues, numbered with the team key like ENG-12.
+              </DialogDescription>
+            </DialogHeader>
+            <form.AppField
+              name="name"
+              listeners={{
+                onChange: ({ value, fieldApi }) => {
+                  const key = fieldApi.form.getFieldValue('key');
+                  const previous = suggestKey(value.slice(0, -1));
+                  if (!key || key === previous)
+                    fieldApi.form.setFieldValue('key', suggestKey(value));
+                },
+              }}
+            >
+              {(field) => <field.TextField label="Name" placeholder="Engineering" />}
+            </form.AppField>
+            <form.AppField
+              name="key"
+              listeners={{
+                onChange: ({ value, fieldApi }) => {
+                  const normalized = value.toUpperCase().replaceAll(/[^A-Z0-9]/g, '');
+                  if (normalized !== value) fieldApi.setValue(normalized);
+                },
+              }}
+            >
+              {(field) => (
+                <field.TextField
+                  label="Key"
+                  placeholder="ENG"
+                  description="Prefixes every issue identifier in this team."
+                />
+              )}
+            </form.AppField>
+            <DialogFooter>
               <form.SubmitButton>Create team</form.SubmitButton>
-            </form.AppForm>
-          </DialogFooter>
-        </form>
+            </DialogFooter>
+          </form.Form>
+        </form.AppForm>
       </DialogContent>
     </Dialog>
   );

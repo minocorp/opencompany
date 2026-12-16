@@ -1,27 +1,19 @@
-import { asc, eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
-import {
-  botCalls,
-  botManifests,
-  bots,
-  channelMembers,
-  messages,
-  users,
-  type JsonObject,
-} from '@opencompany/db/schema';
-import type { Database } from '@opencompany/db';
+import { botCalls, messages, type JsonObject } from '@opencompany/db/schema';
 import { authenticated, type Context } from '../../orpc/base.ts';
 import { requireChannel, requireJoined } from '../channels/access.ts';
 import { requireIssue } from '../issues/access.ts';
 import { requireMessage, requireThreadRoot } from '../messages/access.ts';
 import { requireMember } from '../workspaces/access.ts';
-import { requireCall } from '../calls/access.ts';
+import { requireCall, requireOpenCall } from '../calls/access.ts';
 import { seatedBots } from '../calls/bots.ts';
-import { approvedManifestOf } from '../bots/apps.ts';
-import { Manifest, Surface, Tool } from '../bots/manifest.ts';
+import { approvedManifestOf } from '../bots/access.ts';
+import { Surface } from '../bots/manifest.ts';
 import { checkArguments } from './arguments.ts';
+import { allowedFor, botsWithManifests, channelBots, workspaceBots } from './available.ts';
 import { checkPress } from './presses.ts';
 
 const ListedSurface = z.enum(['slash', 'message_action', 'issue_action', 'voice']);
@@ -62,42 +54,6 @@ type Place = {
   onceKey?: string | null;
 };
 
-export async function botsWithManifests(db: Database, botIds: string[]) {
-  if (botIds.length === 0) return [];
-  const rows = await db
-    .select({ id: bots.userId, name: users.name, manifest: botManifests.manifest })
-    .from(bots)
-    .innerJoin(users, eq(users.id, bots.userId))
-    .innerJoin(botManifests, eq(botManifests.id, bots.manifestId))
-    .where(inArray(bots.userId, botIds))
-    .orderBy(asc(users.name));
-  return rows.map((row) => ({ ...row, manifest: Manifest.parse(row.manifest) }));
-}
-
-export function allowedFor(tool: Tool, role: string, surface: Surface) {
-  if (!tool.surfaces.includes(surface)) return false;
-  if (!tool.who) return true;
-  const effective = role === 'owner' ? 'admin' : role;
-  return tool.who.roles.includes(effective as 'admin' | 'member');
-}
-
-async function channelBots(db: Database, channelId: string) {
-  const rows = await db
-    .select({ userId: channelMembers.userId })
-    .from(channelMembers)
-    .innerJoin(bots, eq(bots.userId, channelMembers.userId))
-    .where(eq(channelMembers.channelId, channelId));
-  return rows.map(({ userId }) => userId);
-}
-
-export async function workspaceBots(db: Database, workspaceId: string) {
-  const rows = await db
-    .select({ userId: bots.userId })
-    .from(bots)
-    .where(eq(bots.workspaceId, workspaceId));
-  return rows.map(({ userId }) => userId);
-}
-
 async function resolvePlace(
   context: Context & { actor: { id: string } },
   botId: string,
@@ -114,8 +70,7 @@ async function resolvePlace(
   switch (surface) {
     case 'voice': {
       if (!given.callId) throw new ORPCError('BAD_REQUEST', { message: 'callId is required' });
-      const call = await requireCall(db, given.callId, context.actor);
-      if (call.endedAt) throw new ORPCError('CONFLICT', { message: 'The call has ended' });
+      const call = await requireOpenCall(db, given.callId, context.actor);
       if (!(await seatedBots(db, call.id)).includes(botId))
         throw new ORPCError('NOT_FOUND', { message: 'That bot is not in this call' });
       return {
@@ -217,7 +172,7 @@ export async function callTool(
   const { db } = context;
   const role = await requireMember(db, request.place.workspaceId, context.actor.id);
   const [bot] = await botsWithManifests(db, [request.botId]);
-  if (!bot || bot.manifest === null) throw new ORPCError('NOT_FOUND', { message: 'No such tool' });
+  if (!bot) throw new ORPCError('NOT_FOUND', { message: 'No such tool' });
   const tool = bot.manifest.tools.find(({ name }) => name === request.tool);
   if (!tool || !allowedFor(tool, role, request.surface))
     throw new ORPCError('NOT_FOUND', { message: 'No such tool' });

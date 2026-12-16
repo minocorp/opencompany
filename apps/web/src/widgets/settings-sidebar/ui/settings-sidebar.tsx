@@ -25,6 +25,7 @@ import {
 import type { Viewer } from '@/entities/session';
 import { WorkspaceLogo, type Workspace } from '@/entities/workspace';
 import { CallBar } from '@/features/call';
+import { isTypingTarget } from '@/shared/lib';
 import { lastAppLocation } from '../model/app-location.ts';
 
 const accountSections = [
@@ -40,13 +41,6 @@ const workspaceSections = [
   { to: '/$workspace/settings/bots', label: 'Bots', icon: BotIcon },
 ] as const;
 
-function editing(target: EventTarget | null) {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
-  );
-}
-
 export function SettingsSidebar({ workspace, viewer }: { workspace: Workspace; viewer: Viewer }) {
   const navigate = useNavigate();
   const matchRoute = useMatchRoute();
@@ -57,7 +51,7 @@ export function SettingsSidebar({ workspace, viewer }: { workspace: Workspace; v
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape' || event.defaultPrevented || editing(event.target)) return;
+      if (event.key !== 'Escape' || event.defaultPrevented || isTypingTarget(event.target)) return;
       if (document.querySelector('[role="dialog"], [role="menu"], [role="listbox"]')) return;
       void navigate({ href: back });
     }

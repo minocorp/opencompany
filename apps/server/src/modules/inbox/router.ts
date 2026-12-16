@@ -2,22 +2,20 @@ import { and, count, desc, eq, inArray, isNull, lt } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { z } from 'zod';
 import {
-  channelMembers,
   channels,
   documents,
   issues,
-  mentions,
   messages,
   notifications as table,
   teams,
 } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
-import type { Emit } from '../../events/log.ts';
 import { authenticated } from '../../orpc/base.ts';
-import { isOpen } from '../channels/access.ts';
+import { visibleTo } from '../channels/access.ts';
 import { identifierOf } from '../issues/model.ts';
 import { Message, messageColumns } from '../messages/model.ts';
 import { requireMember } from '../workspaces/access.ts';
+import { markNotificationsRead } from './model.ts';
 
 const InboxItem = z.object({
   id: z.uuid(),
@@ -33,68 +31,11 @@ const InboxItem = z.object({
 async function visibleMessages(db: Database, messageIds: string[], viewerId: string) {
   if (messageIds.length === 0) return new Map<string, z.infer<typeof Message>>();
   const rows = await db
-    .select({ message: messageColumns, kind: channels.kind, member: channelMembers.userId })
+    .select(messageColumns)
     .from(messages)
     .innerJoin(channels, eq(channels.id, messages.channelId))
-    .leftJoin(
-      channelMembers,
-      and(eq(channelMembers.channelId, channels.id), eq(channelMembers.userId, viewerId)),
-    )
-    .where(and(inArray(messages.id, messageIds), isNull(messages.deletedAt)));
-  return new Map(
-    rows
-      .filter(({ kind, member }) => isOpen(kind) || member !== null)
-      .map(({ message }) => [message.id, message]),
-  );
-}
-
-export async function markNotificationsRead(
-  tx: Database,
-  emit: Emit,
-  workspaceId: string,
-  userId: string,
-  scope: ReturnType<typeof and>,
-) {
-  const read = await tx
-    .update(table)
-    .set({ readAt: new Date() })
-    .where(
-      and(
-        eq(table.userId, userId),
-        eq(table.workspaceId, workspaceId),
-        isNull(table.readAt),
-        scope,
-      ),
-    )
-    .returning({ id: table.id, messageId: table.messageId });
-  if (read.length === 0) return;
-  emit(
-    workspaceId,
-    { type: 'notification.read', data: { notificationIds: read.map(({ id }) => id) } },
-    { recipientId: userId },
-  );
-  const messageIds = read.flatMap(({ messageId }) => (messageId ? [messageId] : []));
-  if (messageIds.length === 0) return;
-  const mentionsRead = await tx
-    .update(mentions)
-    .set({ readAt: new Date() })
-    .where(
-      and(
-        eq(mentions.userId, userId),
-        inArray(mentions.messageId, messageIds),
-        isNull(mentions.readAt),
-      ),
-    )
-    .returning({ messageId: mentions.messageId });
-  if (mentionsRead.length > 0)
-    emit(
-      workspaceId,
-      {
-        type: 'mention.read',
-        data: { messageIds: mentionsRead.map(({ messageId }) => messageId) },
-      },
-      { recipientId: userId },
-    );
+    .where(and(inArray(messages.id, messageIds), isNull(messages.deletedAt), visibleTo(viewerId)));
+  return new Map(rows.map((message) => [message.id, message]));
 }
 
 export const inbox = {

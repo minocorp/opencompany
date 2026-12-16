@@ -9,10 +9,9 @@ import {
   FieldDescription,
   FieldLabel,
 } from '@opencompany/ui/components/field';
-import { Spinner } from '@opencompany/ui/components/spinner';
 import { useViewer } from '@/entities/session';
 import { AuthError, authorization } from '@/shared/api';
-import { AuthLayout } from './auth-layout.tsx';
+import { AuthLayout, LoadingScreen } from '@/shared/ui';
 
 const failures: Record<string, string> = {
   invalid_client: 'This app isn’t registered, or its details couldn’t be loaded.',
@@ -54,12 +53,7 @@ export function AuthorizePage({ params }: { params: Record<string, string> }) {
         {null}
       </AuthLayout>
     );
-  if (!check.data || 'redirect' in check.data)
-    return (
-      <main className="flex min-h-svh items-center justify-center">
-        <Spinner />
-      </main>
-    );
+  if (!check.data || 'redirect' in check.data) return <LoadingScreen />;
 
   const { client, write } = check.data;
   const answer = (allow: boolean) => decide.mutate({ params, allow, write: write && !readOnly });

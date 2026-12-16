@@ -2,9 +2,6 @@ import { swallowNextClick } from '@/shared/lib';
 import {
   closestCenter,
   pointerWithin,
-  PointerSensor,
-  useSensor,
-  useSensors,
   type CollisionDetection,
   type DragEndEvent,
   type DragOverEvent,
@@ -13,10 +10,10 @@ import {
 import { arrayMove } from '@dnd-kit/sortable';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import type { Category, Channel } from '@/entities/channel';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { arrange, containerOf, uncategorized, type Arrangement } from './arrangement.ts';
+import { useDragSensors } from './drag-sensors.ts';
 
 const categoryPrefix = 'category:';
 const containerPrefix = 'container:';
@@ -52,10 +49,10 @@ export function useChannelArrangement(
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<Arrangement | null>(null);
   const arrangement = draft ?? arrange(categories, rooms);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const sensors = useDragSensors();
 
   const settle = {
-    onError: (error: unknown) => toast.error(errorMessage(error)),
+    onError: toastError,
     onSettled: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: orpc.channels.list.key() }),

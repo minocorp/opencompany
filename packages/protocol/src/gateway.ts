@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 export const protocolVersion = 1;
 
+export const subprotocol = 'opencompany.v1';
+
 export const ClientFrame = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('start'),

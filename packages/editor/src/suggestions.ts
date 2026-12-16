@@ -115,18 +115,3 @@ export function settleSuggestion(editor: Editor, decision: 'accept' | 'reject', 
     })
     .run();
 }
-
-export function settleAllSuggestions(editor: Editor, decision: 'accept' | 'reject') {
-  const { doc } = editor.state;
-  const ranges: Range[] = [];
-  doc.descendants((node, position) => {
-    if (!node.isText) return;
-    for (const mark of node.marks) {
-      const name = mark.type.name as SuggestionMark;
-      if ((suggestionMarks as readonly string[]).includes(name))
-        ranges.push({ from: position, to: position + node.nodeSize, mark: name });
-    }
-  });
-  if (ranges.length > 0) settleSuggestion(editor, decision, ranges);
-  return ranges.length;
-}

@@ -19,7 +19,7 @@ import { attendee, authenticated, procedure } from '../../orpc/base.ts';
 import { requireChannel, requireJoined } from '../channels/access.ts';
 import { Message, messageColumns } from '../messages/model.ts';
 import { requireMember } from '../workspaces/access.ts';
-import { requireCall, requireLink, requireMedia } from './access.ts';
+import { requireCall, requireLink, requireMedia, requireOpenCall } from './access.ts';
 import { admitBot, callBotProcedures } from './bots.ts';
 import { Call, callColumns, endCall, findCall, generateLinkCode, startCall } from './model.ts';
 
@@ -212,8 +212,7 @@ export const calls = {
     .output(z.object({ url: z.string(), token: z.string() }))
     .handler(async ({ input, context }) => {
       const media = requireMedia(context.media);
-      const call = await requireCall(context.db, input.callId, context.actor);
-      if (call.endedAt) throw new ORPCError('CONFLICT', { message: 'The call has ended' });
+      const call = await requireOpenCall(context.db, input.callId, context.actor);
       const permissions =
         context.actor.kind === 'bot' ? await admitBot(context, call, context.actor.id) : undefined;
       return {
@@ -266,8 +265,7 @@ export const calls = {
     .input(CallId.extend({ body: z.string().trim().min(1).max(4000) }))
     .output(Message)
     .handler(async ({ input, context }) => {
-      const call = await requireCall(context.db, input.callId, context.actor);
-      if (call.endedAt) throw new ORPCError('CONFLICT', { message: 'The call has ended' });
+      const call = await requireOpenCall(context.db, input.callId, context.actor);
       const [created] = await context.db
         .insert(messages)
         .values({ channelId: call.chatChannelId, authorId: context.actor.id, body: input.body })

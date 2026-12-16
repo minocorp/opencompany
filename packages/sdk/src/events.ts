@@ -71,25 +71,27 @@ export type Event =
   | { [Type in KnownType]: Envelope & { type: Type; data: Shapes[Type] } }[KnownType]
   | (Envelope & { type: 'unknown'; rawType: string; data: unknown });
 
-const known = new Set<string>([
-  'message.created',
-  'message.updated',
-  'message.deleted',
-  'reaction.added',
-  'reaction.removed',
-  'issue.assigned',
-  'issue.unassigned',
-  'issue.created',
-  'issue.updated',
-  'issue.deleted',
-  'document.mentioned',
-  'channel.bot_added',
-  'channel.bot_removed',
-  'run.cancelled',
-  'run.wait_expired',
-  'call.ended',
-  'schedule.fired',
-] satisfies KnownType[]);
+const known = new Set<string>(
+  Object.keys({
+    'message.created': true,
+    'message.updated': true,
+    'message.deleted': true,
+    'reaction.added': true,
+    'reaction.removed': true,
+    'issue.assigned': true,
+    'issue.unassigned': true,
+    'issue.created': true,
+    'issue.updated': true,
+    'issue.deleted': true,
+    'document.mentioned': true,
+    'channel.bot_added': true,
+    'channel.bot_removed': true,
+    'run.cancelled': true,
+    'run.wait_expired': true,
+    'call.ended': true,
+    'schedule.fired': true,
+  } satisfies Record<KnownType, true>),
+);
 
 export function toEvent(frame: Envelope & { type: string; data: unknown }): Event {
   if (known.has(frame.type)) return frame as Event;

@@ -11,12 +11,12 @@ import {
   XIcon,
 } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
+import { nameLookup } from '@/entities/member';
 import { messageLink, plainText, type Message } from '@/entities/message';
 import { useBotActions } from '@/features/bot-ui';
 import { openCreateIssue } from '@/features/create-issue';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { copyText } from '@/shared/lib';
 import { menuActions, type MenuAction } from '@/shared/ui';
 import type { Delivery } from '../lib/rows.ts';
@@ -44,13 +44,13 @@ export function useMessageActions(message: Message, delivery: Delivery, context:
   const [confirming, setConfirming] = useState(false);
   const remove = useMutation(
     orpc.messages.delete.mutationOptions({
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
 
   const own = message.authorId === context.viewerId;
   const sent = delivery === 'sent';
-  const nameOf = (userId: string) => context.members.get(userId)?.name ?? 'unknown';
+  const nameOf = nameLookup(context.members, 'unknown');
   const canDelete = sent && (own || context.canModerate);
   const canEdit = sent && own && context.canPost;
   const canReply =
@@ -60,7 +60,7 @@ export function useMessageActions(message: Message, delivery: Delivery, context:
     context.canPost;
   const deleteNow = () => remove.mutate({ messageId: message.id });
   const botActions = useBotActions(
-    context.workspaceId,
+    context.workspace.id,
     'message_action',
     { messageId: message.id },
     message.channelId,
@@ -103,12 +103,12 @@ export function useMessageActions(message: Message, delivery: Delivery, context:
               label: 'Copy link',
               icon: LinkIcon,
               onSelect: () =>
-                void copyText(messageLink(context.workspaceSlug, message), 'Link copied'),
+                void copyText(messageLink(context.workspace.slug, message), 'Link copied'),
             },
             {
               label: 'Create issue',
               icon: CircleDotIcon,
-              onSelect: () => openCreateIssue(issueFrom(message, nameOf, context.workspaceSlug)),
+              onSelect: () => openCreateIssue(issueFrom(message, nameOf, context.workspace.slug)),
             },
             ...botActions,
             canDelete && {

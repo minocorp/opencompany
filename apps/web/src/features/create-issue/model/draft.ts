@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createStore } from '@/shared/lib';
 
 export type IssueDraft = {
   teamId?: string;
@@ -12,23 +12,10 @@ export type IssueDraft = {
   onCreated?: (issue: { identifier: string }) => void;
 };
 
-let current: IssueDraft | null = null;
-const listeners = new Set<() => void>();
+const draft = createStore<IssueDraft | null>(null);
 
-function publish(next: IssueDraft | null) {
-  current = next;
-  for (const listener of listeners) listener();
-}
+export const openCreateIssue = (next: IssueDraft = {}) => draft.set(next);
 
-export const openCreateIssue = (draft: IssueDraft = {}) => publish(draft);
+export const closeCreateIssue = () => draft.set(null);
 
-export const closeCreateIssue = () => publish(null);
-
-export const useIssueDraft = () =>
-  useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => current,
-  );
+export const useIssueDraft = draft.useValue;

@@ -5,7 +5,9 @@ import { openedAtLogin } from './login.ts';
 import { googleSignIn, isExternal, isInside } from './rules.ts';
 import { store } from './store.ts';
 
-export type Page = 'setup' | 'offline' | 'picker';
+const pages = ['setup', 'offline', 'picker'] as const;
+
+export type Page = (typeof pages)[number];
 
 const pagesDir = join(__dirname, 'pages');
 export const preloadPath = join(__dirname, 'preload.cjs');
@@ -19,7 +21,7 @@ export function pageUrl(name: Page, query: Record<string, string> = {}) {
 /** Whether a URL is one of the app's own pages. */
 export function isPage(url: string, name?: Page) {
   const bare = url.split(/[?#]/)[0];
-  const names: Page[] = name ? [name] : ['setup', 'offline', 'picker'];
+  const names: readonly Page[] = name ? [name] : pages;
   return names.some((page) => bare === pathToFileURL(join(pagesDir, `${page}.html`)).href);
 }
 
@@ -31,6 +33,8 @@ const isGoogleAccounts = (url: string) => {
     return false;
   }
 };
+
+export const isOnServer = (url: string) => isInside(url, store.server());
 
 let main: BrowserWindow | null = null;
 let quitting = false;

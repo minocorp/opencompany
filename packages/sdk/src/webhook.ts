@@ -1,12 +1,6 @@
+import type { CallFrame, EventFrame } from '@opencompany/protocol/gateway';
 import { createClient, type ClientOptions } from './client.ts';
-import {
-  answerDeferred,
-  runCall,
-  runEvent,
-  type CallFrame,
-  type EventFrame,
-  type Handlers,
-} from './handlers.ts';
+import { answerDeferred, runCall, runEvent, type Handlers } from './handlers.ts';
 
 export type WebhookOptions = Handlers & {
   secret: string;
@@ -52,7 +46,7 @@ export async function verifyWebhook(request: Request, secret: string, tolerance 
 export async function handleWebhook(request: Request, options: WebhookOptions): Promise<Response> {
   const body = await verifyWebhook(request, options.secret, options.tolerance);
   if (body === null) return new Response('Bad signature', { status: 401 });
-  const frame = JSON.parse(body) as ({ op: 'event' } & EventFrame) | ({ op: 'call' } & CallFrame);
+  const frame = JSON.parse(body) as EventFrame | CallFrame;
   const signal = AbortSignal.timeout(frame.op === 'call' ? 15 * 60_000 : 10_000);
   if (frame.op === 'event') {
     try {

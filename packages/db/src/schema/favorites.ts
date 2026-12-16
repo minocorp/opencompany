@@ -3,20 +3,16 @@ import { check, index, snakeCase, text, uniqueIndex, uuid } from 'drizzle-orm/pg
 import { channels } from './chat.ts';
 import { createdAt, id } from './columns.ts';
 import { documents } from './documents.ts';
-import { users } from './identity.ts';
+import { userRef } from './identity.ts';
 import { issues } from './issues.ts';
-import { workspaces } from './workspaces.ts';
+import { workspaceRef } from './workspaces.ts';
 
 export const favorites = snakeCase.table(
   'favorites',
   {
     id: id(),
-    workspaceId: uuid()
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    workspaceId: workspaceRef(),
+    userId: userRef(),
     channelId: uuid().references(() => channels.id, { onDelete: 'cascade' }),
     documentId: uuid().references(() => documents.id, { onDelete: 'cascade' }),
     issueId: uuid().references(() => issues.id, { onDelete: 'cascade' }),

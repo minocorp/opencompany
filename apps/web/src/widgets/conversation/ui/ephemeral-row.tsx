@@ -1,12 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { EyeIcon } from 'lucide-react';
-import { toast } from 'sonner';
 import { Spinner } from '@opencompany/ui/components/spinner';
 import { BotBadge, MemberAvatar, UserAvatar, type Member } from '@/entities/member';
-import { ephemeralsQuery, MessageBody, MessageView, type Ephemeral } from '@/entities/message';
+import { ephemeralsQuery, MessageView, type Ephemeral } from '@/entities/message';
 import { BotUi, isRenderable } from '@/features/bot-ui';
-import { useMessageRenderers } from '@/features/rich-text';
-import { errorMessage, orpc } from '@/shared/api';
+import { useBotMarkdown } from '@/features/rich-text';
+import { orpc, toastError } from '@/shared/api';
 import { dismissPendingCall, type PendingCall } from '../model/pending-calls.ts';
 
 function BotAuthor({ member, fallback }: { member: Member | undefined; fallback: string }) {
@@ -63,7 +62,7 @@ export function EphemeralRow({
   viewerId: string;
 }) {
   const queryClient = useQueryClient();
-  const renderers = useMessageRenderers(workspace, viewerId);
+  const markdown = useBotMarkdown(workspace, viewerId);
   const dismiss = useMutation(
     orpc.ephemerals.dismiss.mutationOptions({
       onMutate: () =>
@@ -71,7 +70,7 @@ export function EphemeralRow({
           current?.filter(({ id }) => id !== ephemeral.id),
         ),
       onError: (error) => {
-        toast.error(errorMessage(error));
+        toastError(error);
         void queryClient.invalidateQueries({
           queryKey: ephemeralsQuery(ephemeral.channelId).queryKey,
         });
@@ -98,10 +97,10 @@ export function EphemeralRow({
             botId={ephemeral.authorId}
             workspaceId={workspace.id}
             source={{ messageId: ephemeral.id }}
-            markdown={(text) => <MessageBody body={text} {...renderers} />}
+            markdown={markdown}
           />
         ) : (
-          <MessageBody body={ephemeral.body} {...renderers} />
+          markdown(ephemeral.body)
         )
       }
     />

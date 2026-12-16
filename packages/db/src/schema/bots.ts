@@ -9,15 +9,14 @@ import {
   snakeCase,
   primaryKey,
   text,
-  timestamp,
   unique,
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { channels, messages } from './chat.ts';
-import { createdAt, id } from './columns.ts';
-import { users } from './identity.ts';
-import { workspaces } from './workspaces.ts';
+import { createdAt, id, timestamptz } from './columns.ts';
+import { userRef, users } from './identity.ts';
+import { workspaceRef } from './workspaces.ts';
 
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
@@ -29,9 +28,7 @@ export const bots = snakeCase.table(
     userId: uuid()
       .primaryKey()
       .references(() => users.id, { onDelete: 'cascade' }),
-    workspaceId: uuid()
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    workspaceId: workspaceRef(),
     createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     description: text().notNull().default(''),
     manifestId: uuid().references((): AnyPgColumn => botManifests.id, { onDelete: 'set null' }),
@@ -65,7 +62,7 @@ export const botManifests = snakeCase.table(
     status: botManifestStatus().notNull(),
     submittedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     reviewedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
-    reviewedAt: timestamp({ withTimezone: true }),
+    reviewedAt: timestamptz(),
     createdAt: createdAt(),
   },
   (table) => [index().on(table.botId, table.version)],
@@ -75,9 +72,7 @@ export const auditLogs = snakeCase.table(
   'audit_logs',
   {
     id: id(),
-    workspaceId: uuid()
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    workspaceId: workspaceRef(),
     actorId: uuid().references(() => users.id, { onDelete: 'set null' }),
     botId: uuid().references(() => users.id, { onDelete: 'set null' }),
     action: text().notNull(),
@@ -105,9 +100,9 @@ export const botDeliveries = snakeCase.table(
     status: botDeliveryStatus().notNull().default('pending'),
     priority: boolean().notNull().default(false),
     attempts: integer().notNull().default(0),
-    availableAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    availableAt: timestamptz().notNull().defaultNow(),
     leaseHolder: text(),
-    leaseExpiresAt: timestamp({ withTimezone: true }),
+    leaseExpiresAt: timestamptz(),
     failure: text(),
     runId: uuid().references((): AnyPgColumn => runs.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
@@ -121,8 +116,8 @@ export const botCursors = snakeCase.table('bot_cursors', {
     .references(() => bots.userId, { onDelete: 'cascade' }),
   seq: bigint({ mode: 'number' }).notNull(),
   leaseHolder: text(),
-  leaseExpiresAt: timestamp({ withTimezone: true }),
-  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  leaseExpiresAt: timestamptz(),
+  updatedAt: timestamptz().notNull().defaultNow(),
 });
 
 export const botCallStatus = pgEnum('bot_call_status', [
@@ -137,12 +132,8 @@ export const botCalls = snakeCase.table(
   'bot_calls',
   {
     id: id(),
-    botId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    workspaceId: uuid()
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    botId: userRef(),
+    workspaceId: workspaceRef(),
     userId: uuid().references(() => users.id, { onDelete: 'set null' }),
     type: text().notNull(),
     tool: text(),
@@ -153,9 +144,9 @@ export const botCalls = snakeCase.table(
     result: jsonb().$type<JsonObject>(),
     runId: uuid().references((): AnyPgColumn => runs.id, { onDelete: 'set null' }),
     onceKey: text().unique(),
-    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    expiresAt: timestamptz().notNull(),
     createdAt: createdAt(),
-    completedAt: timestamp({ withTimezone: true }),
+    completedAt: timestamptz(),
   },
   (table) => [index().on(table.botId, table.createdAt), index().on(table.status, table.expiresAt)],
 );
@@ -173,12 +164,8 @@ export const runs = snakeCase.table(
   'runs',
   {
     id: id(),
-    botId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    workspaceId: uuid()
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    botId: userRef(),
+    workspaceId: workspaceRef(),
     channelId: uuid()
       .notNull()
       .references(() => channels.id, { onDelete: 'cascade' }),
@@ -187,13 +174,13 @@ export const runs = snakeCase.table(
     status: runStatus().notNull().default('working'),
     visible: boolean().notNull().default(false),
     detached: boolean().notNull().default(false),
-    cancelRequestedAt: timestamp({ withTimezone: true }),
+    cancelRequestedAt: timestamptz(),
     requestedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
-    waitingUntil: timestamp({ withTimezone: true }),
+    waitingUntil: timestamptz(),
     usage: jsonb().$type<JsonObject>().notNull().default({}),
-    lastActiveAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    lastActiveAt: timestamptz().notNull().defaultNow(),
     startedAt: createdAt(),
-    endedAt: timestamp({ withTimezone: true }),
+    endedAt: timestamptz(),
   },
   (table) => [
     index().on(table.botId, table.status),
@@ -216,7 +203,7 @@ export const runSteps = snakeCase.table(
     detail: text(),
     position: integer().notNull(),
     startedAt: createdAt(),
-    endedAt: timestamp({ withTimezone: true }),
+    endedAt: timestamptz(),
   },
   (table) => [index().on(table.runId, table.position)],
 );
@@ -232,8 +219,8 @@ export const schedules = snakeCase.table(
     cron: text(),
     timeZone: text().notNull().default('UTC'),
     payload: jsonb().$type<JsonObject>().notNull().default({}),
-    nextRunAt: timestamp({ withTimezone: true }),
-    lastRunAt: timestamp({ withTimezone: true }),
+    nextRunAt: timestamptz(),
+    lastRunAt: timestamptz(),
     createdAt: createdAt(),
   },
   (table) => [index().on(table.nextRunAt), unique().on(table.botId, table.name)],
@@ -242,9 +229,7 @@ export const schedules = snakeCase.table(
 export const botBlocks = snakeCase.table(
   'bot_blocks',
   {
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    userId: userRef(),
     botId: uuid()
       .notNull()
       .references(() => bots.userId, { onDelete: 'cascade' }),
@@ -269,14 +254,12 @@ export const botUsage = snakeCase.table(
 export const idempotencyKeys = snakeCase.table(
   'idempotency_keys',
   {
-    actorId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    actorId: userRef(),
     key: text().notNull(),
     procedure: text().notNull(),
     inputHash: text().notNull(),
     output: jsonb().$type<Json>(),
-    completedAt: timestamp({ withTimezone: true }),
+    completedAt: timestamptz(),
     createdAt: createdAt(),
   },
   (table) => [primaryKey({ columns: [table.actorId, table.key] }), index().on(table.createdAt)],

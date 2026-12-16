@@ -4,7 +4,7 @@ import { Room, RoomEvent } from 'livekit-client';
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { devicePreference } from '@/entities/call';
-import { client, errorMessage, orpc } from '@/shared/api';
+import { client, orpc, toastError } from '@/shared/api';
 
 type CallSession = {
   room: Room;
@@ -117,7 +117,7 @@ export function CallProvider({
           await applyDevice(room, 'microphone', preference.microphone);
           if (preference.camera) await applyDevice(room, 'camera', true);
         } catch (error) {
-          toast.error(errorMessage(error));
+          toastError(error);
         } finally {
           setConnecting(false);
         }

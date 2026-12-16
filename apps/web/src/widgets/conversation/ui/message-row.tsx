@@ -1,65 +1,29 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  MessageSquareIcon,
-  MoreHorizontalIcon,
-  PencilIcon,
-  RotateCwIcon,
-  SmilePlusIcon,
-  Trash2Icon,
-  XIcon,
-  type LucideIcon,
-} from 'lucide-react';
-import type { ReactElement, ReactNode } from 'react';
-import { toast } from 'sonner';
-import { Button } from '@opencompany/ui/components/button';
-import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@opencompany/ui/components/context-menu';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from '@opencompany/ui/components/dropdown-menu';
-import { Spinner } from '@opencompany/ui/components/spinner';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { cn } from '@opencompany/ui/lib/utils';
-import {
-  BotBadge,
-  MemberAvatar,
-  MemberProfile,
-  StatusEmoji,
-  UserAvatar,
-  type Member,
-} from '@/entities/member';
-import {
-  MessageAttachments,
-  MessageBody,
-  previewText,
-  MessageView,
-  storeMessage,
-  type Message,
-} from '@/entities/message';
-import { CallCard } from '@/features/call';
-import { AppFrame, BotUi, isRenderable } from '@/features/bot-ui';
-import { useMessageRenderers } from '@/features/rich-text';
-import { errorMessage, orpc } from '@/shared/api';
-import { useShiftHeld } from '@/shared/lib';
-import { ContextMenuActions, DropdownMenuActions, EmojiPopover } from '@/shared/ui';
+import { nameLookup, type Member } from '@/entities/member';
+import { MessageView, previewText, storeMessage, type Message } from '@/entities/message';
+import { orpc, toastError } from '@/shared/api';
+import { ContextMenuActions } from '@/shared/ui';
 import type { Delivery } from '../lib/rows.ts';
 import { recordEmoji, useFrequentEmoji } from '../model/frequent-emoji.ts';
 import { reactedBy } from '../model/reactions.ts';
 import { Composer } from './composer.tsx';
+import { MessageAuthor, MessageAvatar } from './message-author.tsx';
+import { MessageContent } from './message-content.tsx';
+import { MessageToolbar } from './message-toolbar.tsx';
 import { ReactionBar } from './reaction-bar.tsx';
 import { ThreadSummary } from './thread-summary.tsx';
 import { useMessageActions } from './use-message-actions.tsx';
 
 export type RowContext = {
-  workspaceId: string;
-  workspaceSlug: string;
+  workspace: { id: string; slug: string };
   viewerId: string;
   members: Map<string, Member>;
   direct: boolean;
@@ -74,57 +38,6 @@ export type RowContext = {
   retry: (message: Message) => void;
   discard: (message: Message) => void;
 };
-
-function ToolbarButton({
-  label,
-  onClick,
-  destructive = false,
-  children,
-}: {
-  label: string;
-  onClick?: () => void;
-  destructive?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label={label}
-            className={cn(
-              destructive && 'text-destructive hover:bg-destructive/10 hover:text-destructive',
-            )}
-            onClick={onClick}
-          />
-        }
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  );
-}
-
-function IconAction({
-  label,
-  icon: Icon,
-  onClick,
-  destructive,
-}: {
-  label: string;
-  icon: LucideIcon;
-  onClick: () => void;
-  destructive?: boolean;
-}) {
-  return (
-    <ToolbarButton label={label} onClick={onClick} destructive={destructive ?? false}>
-      <Icon />
-    </ToolbarButton>
-  );
-}
 
 export function MessageRow({
   message,
@@ -141,7 +54,7 @@ export function MessageRow({
   const edit = useMutation(
     orpc.messages.edit.mutationOptions({
       onSuccess: (updated) => storeMessage(queryClient, updated),
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
   const { actions, dialogs, canDelete, canEdit, canReply, deleteNow } = useMessageActions(
@@ -151,12 +64,9 @@ export function MessageRow({
   );
   const favourites = useFrequentEmoji(5);
   const frequent = favourites.slice(0, 3);
-  const shiftHeld = useShiftHeld();
 
   const author = message.authorId ? context.members.get(message.authorId) : undefined;
-  const nameOf = (userId: string) => context.members.get(userId)?.name ?? 'unknown';
-  const workspace = { id: context.workspaceId, slug: context.workspaceSlug };
-  const renderers = useMessageRenderers(workspace, context.viewerId);
+  const nameOf = nameLookup(context.members, 'unknown');
   const editing = context.editingId === message.id;
   const canReact = context.canPost && delivery === 'sent';
 
@@ -164,87 +74,6 @@ export function MessageRow({
     if (!reactedBy(message, emoji, context.viewerId)) recordEmoji(emoji);
     context.react(message, emoji);
   };
-
-  const profile = (trigger: ReactElement, children?: ReactNode) =>
-    author ? (
-      <MemberProfile
-        workspace={workspace}
-        member={author}
-        viewerId={context.viewerId}
-        trigger={trigger}
-      >
-        {children}
-      </MemberProfile>
-    ) : (
-      children
-    );
-
-  const toolbar = editing ? undefined : delivery === 'failed' ? (
-    <>
-      <IconAction label="Retry" icon={RotateCwIcon} onClick={() => context.retry(message)} />
-      <IconAction
-        label="Discard"
-        icon={XIcon}
-        destructive
-        onClick={() => context.discard(message)}
-      />
-    </>
-  ) : delivery === 'sent' ? (
-    <>
-      {canReact && (
-        <>
-          {frequent.map((emoji) => (
-            <ToolbarButton key={emoji} label={`React with ${emoji}`} onClick={() => react(emoji)}>
-              <span className="text-base leading-none">{emoji}</span>
-            </ToolbarButton>
-          ))}
-          <EmojiPopover
-            onPick={react}
-            trigger={
-              <Button size="icon-sm" variant="ghost" aria-label="Add reaction">
-                <SmilePlusIcon />
-              </Button>
-            }
-          />
-        </>
-      )}
-      {canReply && (
-        <IconAction
-          label="Reply in thread"
-          icon={MessageSquareIcon}
-          onClick={() => context.openThread!(message)}
-        />
-      )}
-      {canEdit && (
-        <IconAction
-          label="Edit message"
-          icon={PencilIcon}
-          onClick={() => context.setEditingId(message.id)}
-        />
-      )}
-      {shiftHeld && canDelete ? (
-        <IconAction label="Delete message" icon={Trash2Icon} destructive onClick={deleteNow} />
-      ) : (
-        <DropdownMenu>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <DropdownMenuTrigger
-                  render={<Button size="icon-sm" variant="ghost" aria-label="More options" />}
-                />
-              }
-            >
-              <MoreHorizontalIcon />
-            </TooltipTrigger>
-            <TooltipContent>More options</TooltipContent>
-          </Tooltip>
-          <DropdownMenuContent align="end" className="min-w-48">
-            <DropdownMenuActions actions={actions} />
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
-    </>
-  ) : undefined;
 
   return (
     <ContextMenu disabled={editing || (actions.length === 0 && !canReact)}>
@@ -284,55 +113,32 @@ export function MessageRow({
               ))
             )
           }
-          avatar={
-            message.webhook ? (
-              <UserAvatar
-                name={message.webhook.name}
-                kind="bot"
-                src={message.webhook.avatarUrl ?? undefined}
-                className="size-8"
+          avatar={<MessageAvatar message={message} author={author} context={context} />}
+          author={<MessageAuthor message={message} author={author} context={context} />}
+          actions={
+            editing || delivery === 'pending' ? undefined : (
+              <MessageToolbar
+                message={message}
+                failed={delivery === 'failed'}
+                context={context}
+                frequent={frequent}
+                canReact={canReact}
+                react={react}
+                actions={actions}
+                canReply={canReply}
+                canEdit={canEdit}
+                canDelete={canDelete}
+                deleteNow={deleteNow}
               />
-            ) : (
-              profile(
-                <button
-                  type="button"
-                  aria-label={author ? `${author.name}’s profile` : 'Unknown member'}
-                  className="block cursor-pointer rounded-md transition-opacity hover:opacity-85"
-                />,
-                author ? (
-                  <MemberAvatar member={author} className="size-8" />
-                ) : (
-                  <UserAvatar name="?" kind="human" className="size-8" />
-                ),
-              )
             )
           }
-          author={
-            <span className="inline-flex max-w-full items-center gap-1">
-              {message.webhook ? (
-                <span className="truncate">{message.webhook.name}</span>
-              ) : (
-                profile(
-                  <button
-                    type="button"
-                    aria-label={author?.name}
-                    className="cursor-pointer truncate hover:underline"
-                  />,
-                  author?.name ?? 'Unknown',
-                )
-              )}
-              {(message.webhook || author?.kind === 'bot') && <BotBadge />}
-              {author && <StatusEmoji status={author.status} />}
-            </span>
-          }
-          actions={toolbar}
           body={
             editing ? (
               <Composer
                 className="my-1"
                 variant="edit"
                 placeholder="Edit message"
-                workspace={workspace}
+                workspace={context.workspace}
                 viewerId={context.viewerId}
                 initialBody={message.body}
                 focusOnMount
@@ -343,47 +149,7 @@ export function MessageRow({
                 }}
               />
             ) : (
-              <>
-                {message.call ? (
-                  <CallCard
-                    call={message.call}
-                    starterId={message.authorId}
-                    viewerId={context.viewerId}
-                    members={context.members}
-                    direct={context.direct}
-                  />
-                ) : message.ui && message.authorId && isRenderable(message.ui) ? (
-                  <BotUi
-                    ui={message.ui}
-                    botId={message.authorId}
-                    workspaceId={context.workspaceId}
-                    source={{ messageId: message.id }}
-                    markdown={(text) => <MessageBody body={text} {...renderers} />}
-                  />
-                ) : (
-                  message.body && <MessageBody body={message.body} {...renderers} />
-                )}
-                {message.app && message.authorId && (
-                  <AppFrame
-                    botId={message.authorId}
-                    resourceUri={message.app.resourceUri}
-                    source={{ messageId: message.id }}
-                    toolInput={message.app.toolInput}
-                    toolResult={message.app.toolResult}
-                    title={`App from ${context.members.get(message.authorId)?.name ?? 'a bot'}`}
-                  />
-                )}
-                {message.streaming && (
-                  <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Spinner className="size-3" />
-                    Writing…
-                  </span>
-                )}
-                {message.interrupted && (
-                  <span className="text-xs text-muted-foreground">Stopped before finishing</span>
-                )}
-                <MessageAttachments attachments={message.attachments} />
-              </>
+              <MessageContent message={message} context={context} />
             )
           }
           footer={

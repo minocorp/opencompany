@@ -4,8 +4,14 @@ import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { projects as table, projectUpdates as updates } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
+import { diffFields } from '../../lib/changes.ts';
+import { Description, name } from '../../lib/text.ts';
 import { authenticated } from '../../orpc/base.ts';
-import { requireMember, requireWorkspaceMember } from '../workspaces/access.ts';
+import {
+  requireMember,
+  requireOwnerOrManager,
+  requireWorkspaceMember,
+} from '../workspaces/access.ts';
 import {
   findProject,
   Project,
@@ -17,8 +23,7 @@ import {
   requireProject,
 } from './model.ts';
 
-const Name = z.string().trim().min(1).max(120);
-const Description = z.string().max(100_000);
+const Name = name(120);
 const Day = z.iso.date();
 const ProjectId = z.object({ projectId: z.uuid() });
 
@@ -140,13 +145,7 @@ export const projects = {
             .where(eq(table.id, projectId));
         }
         const after = (await findProject(tx, projectId))!;
-        const changes = Object.keys(values)
-          .map((field) => ({
-            field,
-            from: asJson(before[field as keyof typeof before]),
-            to: asJson(after[field as keyof typeof after]),
-          }))
-          .filter(({ from, to }) => JSON.stringify(from) !== JSON.stringify(to));
+        const changes = diffFields(before, after, Object.keys(values) as (keyof typeof fields)[]);
         if (changes.length > 0)
           emit(project.workspaceId, { type: 'project.updated', data: { projectId, changes } });
         return after;
@@ -166,10 +165,12 @@ export const projects = {
     .input(ProjectId)
     .handler(async ({ input, context }) => {
       const project = await requireProject(context.db, input.projectId, context.actor.id);
-      if (project.creatorId !== context.actor.id && project.role === 'member')
-        throw new ORPCError('FORBIDDEN', {
-          message: 'Only the creator or workspace admins can delete',
-        });
+      requireOwnerOrManager(
+        project.creatorId,
+        context.actor.id,
+        project.role,
+        'Only the creator or workspace admins can delete',
+      );
       await context.events.write(context.actor.id, async (tx, emit) => {
         await tx.delete(table).where(eq(table.id, project.id));
         emit(project.workspaceId, { type: 'project.deleted', data: { projectId: project.id } });
@@ -241,10 +242,12 @@ export const projectUpdates = {
         .where(eq(updates.id, input.updateId));
       if (!update) throw new ORPCError('NOT_FOUND');
       const project = await requireProject(context.db, update.projectId, context.actor.id);
-      if (update.authorId !== context.actor.id && project.role === 'member')
-        throw new ORPCError('FORBIDDEN', {
-          message: 'Only the author or workspace admins can delete',
-        });
+      requireOwnerOrManager(
+        update.authorId,
+        context.actor.id,
+        project.role,
+        'Only the author or workspace admins can delete',
+      );
       await context.events.write(context.actor.id, async (tx, emit) => {
         await tx.delete(updates).where(eq(updates.id, input.updateId));
         emit(project.workspaceId, {
@@ -254,7 +257,3 @@ export const projectUpdates = {
       });
     }),
 };
-
-function asJson(value: unknown): z.core.util.JSONType {
-  return value instanceof Date ? value.toISOString() : ((value ?? null) as z.core.util.JSONType);
-}

@@ -2,7 +2,7 @@ import { and, asc, eq, isNotNull, lte } from 'drizzle-orm';
 import { Cron } from 'croner';
 import { schedules } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
-import * as queue from './queue.ts';
+import * as queue from '../../bots/queue.ts';
 
 const batchSize = 100;
 

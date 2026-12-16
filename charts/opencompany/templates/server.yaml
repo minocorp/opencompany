@@ -1,4 +1,4 @@
-{{- $tag := .Values.image.tag | default .Chart.AppVersion }}
+{{- $tag := include "opencompany.tag" . }}
 {{- $disk := not .Values.storage.s3.enabled }}
 apiVersion: apps/v1
 kind: Deployment

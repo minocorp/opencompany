@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, sql } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
@@ -8,20 +8,26 @@ import {
   issueStatuses,
   issues as table,
   labels,
-  messages,
   teams,
 } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
+import { Description, escapeLike, name } from '../../lib/text.ts';
 import { authenticated } from '../../orpc/base.ts';
-import { requireMember, requireWorkspaceMember } from '../workspaces/access.ts';
-import { findIssue, requireIssue, requireTeam, selectIssues } from './access.ts';
+import type { Services } from '../../services.ts';
+import { retireChannels } from '../channels/model.ts';
+import {
+  requireMember,
+  requireOwnerOrManager,
+  requireWorkspaceMember,
+} from '../workspaces/access.ts';
+import { findIssue, requireIssue, selectIssues } from './access.ts';
 import { requireOpenCycle, touchCycles } from '../cycles/model.ts';
 import { requireProjectIn } from '../projects/model.ts';
+import { requireTeam, StatusCategory } from '../teams/model.ts';
 import { Activity, listActivities, recordChanges, recordCreation } from './activity.ts';
 import { Issue, Priority } from './model.ts';
 
-const Title = z.string().trim().min(1).max(255);
-const Description = z.string().max(100_000);
+const Title = name(255);
 const DueDate = z.iso.date();
 const LabelIds = z
   .array(z.uuid())
@@ -35,11 +41,9 @@ const Identifier = z
 
 const IssueId = z.object({ issueId: z.uuid() });
 
-const Category = z.enum(['backlog', 'unstarted', 'started', 'completed', 'canceled']);
-
 type Workspace = { workspaceId: string };
 
-function timestampsFor(category: z.infer<typeof Category>) {
+function timestampsFor(category: z.infer<typeof StatusCategory>) {
   const now = new Date();
   return {
     completedAt: category === 'completed' ? now : null,
@@ -112,6 +116,18 @@ async function setLabels(tx: Database, issueId: string, labelIds: string[]) {
   await tx.delete(issueLabels).where(eq(issueLabels.issueId, issueId));
   if (labelIds.length > 0)
     await tx.insert(issueLabels).values(labelIds.map((labelId) => ({ issueId, labelId })));
+}
+
+function notifyAssignment(
+  context: Services & { actor: { id: string } },
+  issueId: string,
+  assigneeId: string | null,
+  previousAssigneeId?: string | null,
+) {
+  void context.announce.assignment(issueId, context.actor.id, previousAssigneeId);
+  if (!assigneeId) return;
+  void context.push.notifyAssignment(issueId, context.actor.id);
+  void context.inbox.assignment(issueId, context.actor.id);
 }
 
 export const issues = {
@@ -195,11 +211,7 @@ export const issues = {
         });
         return (await findIssue(tx, created!.id))!;
       });
-      if (issue.assigneeId) {
-        void context.push.notifyAssignment(issue.id, context.actor.id);
-        void context.announce.assignment(issue.id, context.actor.id);
-        void context.inbox.assignment(issue.id, context.actor.id);
-      }
+      if (issue.assigneeId) notifyAssignment(context, issue.id, issue.assigneeId);
       return issue;
     }),
 
@@ -223,7 +235,7 @@ export const issues = {
         projectId: z.uuid().optional(),
         cycleId: z.uuid().optional(),
         priority: z.coerce.number().pipe(Priority).optional(),
-        categories: z.array(Category).optional(),
+        categories: z.array(StatusCategory).optional(),
         query: z.string().trim().max(200).optional(),
         limit: z.coerce.number().int().min(1).max(500).default(250),
       }),
@@ -255,9 +267,7 @@ export const issues = {
             input.categories?.length
               ? inArray(issueStatuses.category, input.categories)
               : undefined,
-            input.query
-              ? ilike(table.title, `%${input.query.replaceAll(/[\\%_]/g, '\\$&')}%`)
-              : undefined,
+            input.query ? ilike(table.title, `%${escapeLike(input.query)}%`) : undefined,
           ),
         )
         .orderBy(
@@ -381,11 +391,7 @@ export const issues = {
         return after;
       });
       if (fields.assigneeId !== undefined && fields.assigneeId !== current.assigneeId)
-        void context.announce.assignment(issueId, context.actor.id, current.assigneeId);
-      if (fields.assigneeId && fields.assigneeId !== current.assigneeId) {
-        void context.push.notifyAssignment(issueId, context.actor.id);
-        void context.inbox.assignment(issueId, context.actor.id);
-      }
+        notifyAssignment(context, issueId, fields.assigneeId, current.assigneeId);
       return issue;
     }),
 
@@ -418,22 +424,19 @@ export const issues = {
     .input(IssueId)
     .handler(async ({ input, context }) => {
       const issue = await requireIssue(context.db, input.issueId, context.actor.id);
-      if (issue.creatorId !== context.actor.id && issue.role === 'member')
-        throw new ORPCError('FORBIDDEN', {
-          message: 'Only the creator or workspace admins can delete',
-        });
+      requireOwnerOrManager(
+        issue.creatorId,
+        context.actor.id,
+        issue.role,
+        'Only the creator or workspace admins can delete',
+      );
       await context.events.write(context.actor.id, async (tx, emit) => {
-        const now = new Date();
         const [{ cycleId }] = (await tx
           .delete(table)
           .where(eq(table.id, issue.id))
           .returning({ cycleId: table.cycleId })) as [{ cycleId: string | null }];
         await touchCycles(tx, [cycleId]);
-        await tx
-          .update(messages)
-          .set({ body: '', deletedAt: now })
-          .where(and(eq(messages.channelId, issue.channelId), isNull(messages.deletedAt)));
-        await tx.update(channels).set({ archivedAt: now }).where(eq(channels.id, issue.channelId));
+        await retireChannels(tx, [issue.channelId]);
         emit(issue.workspaceId, {
           type: 'issue.deleted',
           data: { issueId: issue.id, identifier: issue.identifier },

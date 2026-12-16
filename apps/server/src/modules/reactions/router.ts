@@ -44,7 +44,7 @@ export const reactions = {
           .onConflictDoNothing()
           .returning({ emoji: table.emoji });
         if (added)
-          announce(emit, channel, 'reaction.added', {
+          emitReaction(emit, channel, 'reaction.added', {
             messageId: message.id,
             emoji: input.emoji,
             userId: context.actor.id,
@@ -81,7 +81,7 @@ export const reactions = {
           )
           .returning({ emoji: table.emoji });
         if (removed.length > 0)
-          announce(emit, channel, 'reaction.removed', {
+          emitReaction(emit, channel, 'reaction.removed', {
             messageId: message.id,
             emoji: input.emoji,
             userId: context.actor.id,
@@ -100,7 +100,7 @@ async function requireReactable(db: Database, messageId: string, userId: string)
 
 type Reaction = { messageId: string; emoji: string; userId: string };
 
-function announce(
+function emitReaction(
   emit: Emit,
   channel: ChannelAccess,
   type: 'reaction.added' | 'reaction.removed',

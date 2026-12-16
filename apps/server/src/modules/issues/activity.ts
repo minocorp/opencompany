@@ -2,6 +2,7 @@ import { and, desc, eq, gt } from 'drizzle-orm';
 import { z } from 'zod';
 import { issueActivities, issues, teams } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
+import { diffFields, sameJson } from '../../lib/changes.ts';
 import { identifierOf } from './model.ts';
 import type { Issue } from './model.ts';
 
@@ -35,8 +36,6 @@ export const Activity = z.object({
 
 type Value = z.infer<typeof Value>;
 
-const same = (left: Value, right: Value) => JSON.stringify(left) === JSON.stringify(right);
-
 async function parentIdentifier(tx: Database, parentId: string | null) {
   if (!parentId) return null;
   const [parent] = await tx
@@ -66,17 +65,10 @@ export async function recordCreation(tx: Database, issueId: string, actorId: str
 }
 
 export async function recordChanges(tx: Database, actorId: string, before: Issue, after: Issue) {
-  const previous = await valuesOf(tx, before);
-  const next = await valuesOf(tx, after);
-  const changes: { field: string; from: Value; to: Value }[] = [];
-  for (const field of fields) {
-    if (same(previous[field], next[field])) continue;
-    await record(tx, { issueId: after.id, actorId, field, from: previous[field], to: next[field] });
-    changes.push({ field, from: previous[field], to: next[field] });
-  }
-  if (before.description !== after.description)
-    changes.push({ field: 'description', from: before.description, to: after.description });
-  return changes;
+  const changes = diffFields(await valuesOf(tx, before), await valuesOf(tx, after), fields);
+  for (const change of changes) await record(tx, { issueId: after.id, actorId, ...change });
+  if (before.description === after.description) return changes;
+  return [...changes, { field: 'description', from: before.description, to: after.description }];
 }
 
 async function record(
@@ -103,7 +95,7 @@ async function record(
     await tx.insert(issueActivities).values(change);
     return;
   }
-  if (same(recent.from, change.to)) {
+  if (sameJson(recent.from, change.to)) {
     await tx.delete(issueActivities).where(eq(issueActivities.id, recent.id));
     return;
   }

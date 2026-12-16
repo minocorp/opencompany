@@ -1,22 +1,15 @@
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
-import { createHarness } from './testing/harness.ts';
+import { createHarness, type Harness, type Member } from './testing/harness.ts';
 
 describe('issues', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
-  let owner: Awaited<ReturnType<typeof join>>;
-  let alice: Awaited<ReturnType<typeof join>>;
-  let bob: Awaited<ReturnType<typeof join>>;
+  let t: Harness;
+  let owner: Member;
+  let alice: Member;
+  let bob: Member;
   let workspaceId: string;
   let team: Awaited<ReturnType<typeof owner.rpc.teams.create>>;
-  let accounts = 0;
 
-  async function join() {
-    const person = await t.signUp(`issues${++accounts}@example.com`);
-    const { token } = await owner.rpc.invitations.create({ workspaceId });
-    await person.rpc.invitations.accept({ token });
-    const { id, name } = await person.rpc.users.me();
-    return { ...person, id, name };
-  }
+  const join = () => t.join(owner, workspaceId);
 
   const statusNamed = (name: string) => team.statuses.find((status) => status.name === name)!.id;
 

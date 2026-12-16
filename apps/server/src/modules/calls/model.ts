@@ -12,7 +12,7 @@ import {
   users,
 } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
-import type { Emit } from '../../events/log.ts';
+import type { Emit, EventLog } from '../../events/log.ts';
 import { enqueue } from '../../bots/queue.ts';
 
 const CallParticipant = z.object({
@@ -106,6 +106,16 @@ export const callColumns = {
   bots: seatedBots,
   transcribing,
 };
+
+export async function announceCall(
+  events: EventLog,
+  actorId: string | null,
+  call: { id: string; workspaceId: string },
+) {
+  await events.write(actorId, async (_tx, emit) => {
+    emit(call.workspaceId, { type: 'call.updated', data: { callId: call.id } });
+  });
+}
 
 export async function findCall(db: Database, callId: string) {
   const [call] = await db
@@ -205,6 +215,11 @@ async function touchCard(tx: Database, emit: Emit, callId: string) {
   return call;
 }
 
+async function announceAttendance(tx: Database, emit: Emit, callId: string) {
+  const call = await touchCard(tx, emit, callId);
+  if (call) emit(call.workspaceId, { type: 'call.updated', data: { callId } });
+}
+
 export async function markJoined(tx: Database, emit: Emit, callId: string, userId: string) {
   const [active] = await tx
     .select({ id: calls.id })
@@ -219,8 +234,7 @@ export async function markJoined(tx: Database, emit: Emit, callId: string, userI
       target: [callParticipants.callId, callParticipants.userId],
       set: { leftAt: null },
     });
-  const call = await touchCard(tx, emit, callId);
-  if (call) emit(call.workspaceId, { type: 'call.updated', data: { callId } });
+  await announceAttendance(tx, emit, callId);
 }
 
 export async function markLeft(tx: Database, emit: Emit, callId: string, userId: string) {
@@ -236,8 +250,7 @@ export async function markLeft(tx: Database, emit: Emit, callId: string, userId:
     )
     .returning({ userId: callParticipants.userId });
   if (!left) return;
-  const call = await touchCard(tx, emit, callId);
-  if (call) emit(call.workspaceId, { type: 'call.updated', data: { callId } });
+  await announceAttendance(tx, emit, callId);
 }
 
 export async function endCall(tx: Database, emit: Emit, callId: string) {

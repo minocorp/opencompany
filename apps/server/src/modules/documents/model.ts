@@ -48,7 +48,7 @@ export async function requireDocument(db: Database, documentId: string, userId: 
 }
 
 async function siblingsOf(db: Database, workspaceId: string, parentId: string | null) {
-  const rows = await db
+  return db
     .select({ id: documents.id, position: documents.position })
     .from(documents)
     .where(
@@ -57,7 +57,6 @@ async function siblingsOf(db: Database, workspaceId: string, parentId: string | 
         parentId ? eq(documents.parentId, parentId) : isNull(documents.parentId),
       ),
     );
-  return rows;
 }
 
 export async function positionFor(

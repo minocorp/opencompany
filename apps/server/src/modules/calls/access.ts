@@ -62,6 +62,12 @@ export async function requireCall(db: Database, callId: string, actor: Actor) {
   return call;
 }
 
+export async function requireOpenCall(db: Database, callId: string, actor: Actor) {
+  const call = await requireCall(db, callId, actor);
+  if (call.endedAt) throw new ORPCError('CONFLICT', { message: 'The call has ended' });
+  return call;
+}
+
 export async function requireLink(db: Database, code: string) {
   const [link] = await db
     .select({

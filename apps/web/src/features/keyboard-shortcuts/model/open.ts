@@ -1,21 +1,9 @@
-import { useSyncExternalStore } from 'react';
+import { createStore } from '@/shared/lib';
 
-let open = false;
-const listeners = new Set<() => void>();
+const open = createStore(false);
 
-export function setShortcutsOpen(next: boolean) {
-  open = next;
-  for (const listener of listeners) listener();
-}
+export const setShortcutsOpen = open.set;
 
 export const openShortcuts = () => setShortcutsOpen(true);
 
-export const useShortcutsOpen = () =>
-  useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => open,
-    () => false,
-  );
+export const useShortcutsOpen = open.useValue;

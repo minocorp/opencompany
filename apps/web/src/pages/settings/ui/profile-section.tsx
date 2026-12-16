@@ -5,7 +5,7 @@ import { useProfile, type Viewer } from '@/entities/session';
 import { useAppForm } from '@/shared/form';
 import { PhotoField } from '@/shared/ui';
 import { TimeZoneRows } from './time-zone-rows.tsx';
-import { Section, SettingRow } from './section.tsx';
+import { SettingRow, SettingsSection } from './section.tsx';
 
 const Schema = z.object({ name: z.string().trim().min(1, 'Enter your name').max(80) });
 
@@ -24,7 +24,10 @@ export function ProfileSection({ viewer }: { viewer: Viewer }) {
 
   return (
     <>
-      <Section title="Public profile" description="How people and bots see you in every workspace.">
+      <SettingsSection
+        title="Public profile"
+        description="How people and bots see you in every workspace."
+      >
         <div className="grid gap-6 p-4">
           <PhotoField
             preview={
@@ -41,30 +44,24 @@ export function ProfileSection({ viewer }: { viewer: Viewer }) {
             onUpload={(file) => profile.setAvatar.mutate({ file })}
             onRemove={() => profile.removeAvatar.mutate()}
           />
-          <form
-            className="grid gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void form.handleSubmit();
-            }}
-          >
-            <form.AppField name="name">
-              {(field) => <field.TextField label="Name" autoComplete="name" />}
-            </form.AppField>
-            <div>
-              <form.AppForm>
+          <form.AppForm>
+            <form.Form className="grid gap-4">
+              <form.AppField name="name">
+                {(field) => <field.TextField label="Name" autoComplete="name" />}
+              </form.AppField>
+              <div>
                 <form.SubmitButton>Save</form.SubmitButton>
-              </form.AppForm>
-            </div>
-          </form>
+              </div>
+            </form.Form>
+          </form.AppForm>
         </div>
-      </Section>
-      <Section title="Details" description="How you sign in and when people can reach you.">
+      </SettingsSection>
+      <SettingsSection title="Details" description="How you sign in and when people can reach you.">
         <SettingRow label="Email" description="You sign in with this address.">
           <span className="text-sm text-muted-foreground">{viewer.email}</span>
         </SettingRow>
         <TimeZoneRows viewer={viewer} />
-      </Section>
+      </SettingsSection>
     </>
   );
 }

@@ -1,6 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import { Checkbox } from '@opencompany/ui/components/checkbox';
 import {
@@ -14,7 +13,7 @@ import {
 import { Input } from '@opencompany/ui/components/input';
 import { Label } from '@opencompany/ui/components/label';
 import { callLinkUrl } from '@/entities/call';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { copyText } from '@/shared/lib';
 
 export function CreateLinkDialog({
@@ -35,7 +34,7 @@ export function CreateLinkDialog({
         setTitle('');
         onOpenChange(false);
       },
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
   return (

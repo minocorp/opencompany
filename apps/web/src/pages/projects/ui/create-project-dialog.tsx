@@ -1,7 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import {
   Dialog,
@@ -12,7 +11,7 @@ import {
 import { MemberPicker } from '@/entities/member';
 import { ProjectIcon, projectStatuses, type ProjectStatus } from '@/entities/project';
 import type { Workspace } from '@/entities/workspace';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { ButtonRow, DateField, OptionPicker } from '@/shared/ui';
 
 type Values = {
@@ -66,7 +65,7 @@ function CreateProjectForm({ workspace, onDone }: { workspace: Workspace; onDone
           params: { workspace: workspace.slug, projectId: project.id },
         });
       },
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
   const submit = () => {

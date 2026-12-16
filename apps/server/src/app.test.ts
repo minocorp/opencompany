@@ -1,9 +1,9 @@
 import { users } from '@opencompany/db/schema';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness, json, origin } from './testing/harness.ts';
+import { createHarness, json, origin, type Harness } from './testing/harness.ts';
 
 describe('app', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
+  let t: Harness;
   let mino: Awaited<ReturnType<typeof t.signUp>>;
 
   beforeAll(async () => {

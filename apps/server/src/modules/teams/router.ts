@@ -5,10 +5,12 @@ import { z } from 'zod';
 import { teams as table } from '@opencompany/db/schema';
 import { authenticated } from '../../orpc/base.ts';
 import { today, weekStart } from '../../lib/dates.ts';
+import { name } from '../../lib/text.ts';
 import { rescheduleCycles, stopCycles, syncCycles } from '../cycles/model.ts';
-import { requireTeam } from '../issues/access.ts';
 import { requireMember } from '../workspaces/access.ts';
-import { createTeam, findTeams, Team, TeamKey } from './model.ts';
+import { createTeam, findTeams, requireTeam, Team, TeamKey } from './model.ts';
+
+const Name = name(60);
 
 const Cycles = z.object({
   weeks: z.number().int().min(1).max(8),
@@ -40,9 +42,7 @@ export const teams = {
         description: 'Its key prefixes issue identifiers, such as `ENG` in `ENG-12`.',
       }),
     )
-    .input(
-      z.object({ workspaceId: z.uuid(), name: z.string().trim().min(1).max(60), key: TeamKey }),
-    )
+    .input(z.object({ workspaceId: z.uuid(), name: Name, key: TeamKey }))
     .output(Team)
     .handler(async ({ input, context }) => {
       await requireMember(context.db, input.workspaceId, context.actor.id);
@@ -67,7 +67,7 @@ export const teams = {
     .input(
       z.object({
         teamId: z.uuid(),
-        name: z.string().trim().min(1).max(60).optional(),
+        name: Name.optional(),
         cycles: Cycles.nullable().optional(),
       }),
     )

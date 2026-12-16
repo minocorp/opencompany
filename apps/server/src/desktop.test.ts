@@ -1,9 +1,7 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { generateToken } from './auth/token.ts';
-import { createHarness, json, origin } from './testing/harness.ts';
-
-type Harness = Awaited<ReturnType<typeof createHarness>>;
+import { createHarness, json, origin, type Harness } from './testing/harness.ts';
 type Person = Awaited<ReturnType<Harness['signUp']>> & { id: string };
 
 async function next<Item>(stream: AsyncIterator<Item>) {

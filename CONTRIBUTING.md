@@ -75,10 +75,9 @@ Tokens live in `packages/ui/src/styles/tokens.css`, and the Storybook pages unde
 - A row of buttons in a padded area is `ButtonRow`, which bleeds by the button padding so the first glyph sits on the line. A list of `Item`s inside a padded area bleeds by the gutter (`-mx-4`).
 - Text fields (input, textarea, input group, composer) share `field-focus`: the field lightens and gets a faint edge.
 - `design-rules.test.ts` fails the build on pixel values in the app, focus rings, invisible borders, fixed row offsets and ring indicators.
-- Everything else that takes focus uses the one outline in `globals.css`. Don't add `ring-*` focus styles; show an open menu or a drop target with a fill, not a ring.
+- Everything else that takes focus uses the one rule in `globals.css`: a 2px `ring` outline on `:focus-visible`. Don't add `outline-none` or `ring-*` focus styles to controls; show an open menu or a drop target with a fill, not a ring.
 - Group with space and type, not lines, bands or boxes: no borders, dividers, separator lines or tinted bands inside a surface. A tinted box is only for something you act on (a field, an attachment, a draggable card). A side panel that has to stand apart floats with `shadow-popover`.
 - Floating layers use `shadow-popover` (menus, popovers, toolbars) or `shadow-dialog` (dialogs, sheets). Never add `border` or another shadow on top.
-- Focus is one rule in `globals.css`: a 2px `ring` outline on `:focus-visible`. Don't add `outline-none` or `focus-visible:ring-*` to controls.
 - Avatars: people are circles with a gradient from their id (`AvatarFallback seed`), bots and workspaces are rounded squares (`rounded-[28%]`). No letters, no borders.
 - Badges have `success`, `warning`, `info` and `destructive` tones, and buttons have a solid `success` variant, for joining a call and the like.
 
@@ -114,7 +113,8 @@ pnpm --filter @opencompany/web lint:fsd
 
 ## Releases
 
-Push a `v*` tag (e.g. `v0.1.0`). CI builds a multi-arch Docker image, pushes it to
+Bump `version` and `appVersion` in `charts/opencompany/Chart.yaml` by hand in a release commit; the image, the SDK and the desktop app take their version from the tag.
+Then push a `v*` tag (e.g. `v0.1.0`) on that commit. CI builds a multi-arch Docker image, pushes it to
 `ghcr.io/minocorp/opencompany`, and creates a GitHub Release with generated notes.
 It then attaches desktop installers to that release: dmg and zip for macOS, NSIS for Windows, AppImage and deb for Linux.
 It also publishes `packages/sdk` to npm as `opencompany.js` with the tag's version. npm trusts the release workflow of this repository (trusted publishing), so there is no npm token to keep.

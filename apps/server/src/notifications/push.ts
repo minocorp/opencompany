@@ -4,13 +4,12 @@ import { z } from 'zod';
 import { pushSubscriptions, settings } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import type { Logger } from '../lib/logger.ts';
-import { recipientsOf, type Delivery } from './recipients.ts';
-import { assignmentOf } from './assignment.ts';
+import { assignmentOf, recipientsOf, type Delivery } from './recipients.ts';
 import type { Desktop } from './desktop.ts';
 
 export type Push = ReturnType<typeof createPush>;
 
-type Send = typeof sendNotification;
+export type Send = typeof sendNotification;
 
 const VapidSetting = z.object({ publicKey: z.string(), privateKey: z.string() });
 const vapidSetting = 'vapid_keys';

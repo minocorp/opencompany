@@ -3,15 +3,14 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { auth, AuthError } from '@/shared/api';
-import { useAppForm } from '@/shared/form';
+import { Email, Name, NewPassword, useAppForm } from '@/shared/form';
 import { safeRedirect } from '@/shared/lib';
-import { AuthLayout } from './auth-layout.tsx';
-import { GoogleOption } from './google-option.tsx';
+import { AuthLayout, GoogleOption } from '@/shared/ui';
 
 const Schema = z.object({
-  name: z.string().trim().min(1, 'Enter your name').max(100),
-  email: z.email('Enter a valid email'),
-  password: z.string().min(10, 'Use at least 10 characters').max(256),
+  name: Name('Enter your name'),
+  email: Email,
+  password: NewPassword,
 });
 
 function invitationOf(redirect: string | undefined) {
@@ -57,33 +56,27 @@ export function SignUpPage({ redirect }: { redirect: string | undefined }) {
       }
     >
       <GoogleOption redirect={redirect} />
-      <form
-        className="grid gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void form.handleSubmit();
-        }}
-      >
-        <form.AppField name="name">
-          {(field) => <field.TextField label="Name" autoComplete="name" />}
-        </form.AppField>
-        <form.AppField name="email">
-          {(field) => <field.TextField label="Email" type="email" autoComplete="email" />}
-        </form.AppField>
-        <form.AppField name="password">
-          {(field) => (
-            <field.TextField
-              label="Password"
-              type="password"
-              autoComplete="new-password"
-              description="At least 10 characters."
-            />
-          )}
-        </form.AppField>
-        <form.AppForm>
+      <form.AppForm>
+        <form.Form className="grid gap-4">
+          <form.AppField name="name">
+            {(field) => <field.TextField label="Name" autoComplete="name" />}
+          </form.AppField>
+          <form.AppField name="email">
+            {(field) => <field.TextField label="Email" type="email" autoComplete="email" />}
+          </form.AppField>
+          <form.AppField name="password">
+            {(field) => (
+              <field.TextField
+                label="Password"
+                type="password"
+                autoComplete="new-password"
+                description="At least 10 characters."
+              />
+            )}
+          </form.AppField>
           <form.SubmitButton className="w-full">Create account</form.SubmitButton>
-        </form.AppForm>
-      </form>
+        </form.Form>
+      </form.AppForm>
     </AuthLayout>
   );
 }

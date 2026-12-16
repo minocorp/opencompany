@@ -26,6 +26,12 @@ export type ClientOptions = {
   fetch?: typeof fetch;
 };
 
+export function socketUrl(path: string, base: string | URL) {
+  const url = new URL(path, base);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  return url;
+}
+
 export function createClient(options: ClientOptions): Client {
   const base = new URL(options.url);
   const link = new RPCLink<CallOptions>({

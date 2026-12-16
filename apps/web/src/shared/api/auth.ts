@@ -7,15 +7,19 @@ export class AuthError extends Error {
   }
 }
 
-async function post(path: string, body?: unknown) {
-  const response = await fetch(`/auth/${path}`, {
+export async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body ?? {}),
+    body: JSON.stringify(body),
   });
-  if (response.ok) return;
-  const { error } = (await response.json().catch(() => ({}))) as { error?: string };
-  throw new AuthError(error ?? 'unknown');
+  const result = (await response.json().catch(() => ({}))) as T & { error?: string };
+  if (!response.ok) throw new AuthError(result.error ?? 'unknown');
+  return result;
+}
+
+async function post(path: string, body?: unknown) {
+  await postJson(`/auth/${path}`, body ?? {});
 }
 
 export type AuthOptions = { signUp: 'open' | 'invite'; passwordReset: boolean; google: boolean };

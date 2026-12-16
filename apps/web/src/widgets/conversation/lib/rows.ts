@@ -14,6 +14,30 @@ export type Row =
 
 const groupWindow = 5 * 60 * 1000;
 
+export function mergeOutgoing(
+  loaded: Message[],
+  outgoing: { message: Message; state: Exclude<Delivery, 'sent'> }[],
+) {
+  const known = new Set(loaded.map((message) => message.id));
+  return [
+    ...loaded.map((message) => ({ message, delivery: 'sent' as const })),
+    ...outgoing
+      .filter(({ message }) => !known.has(message.id))
+      .map(({ message, state }) => ({ message, delivery: state })),
+  ];
+}
+
+export function editLastOwn(
+  messages: Message[],
+  viewerId: string,
+  setEditingId: (id: string) => void,
+) {
+  const last = messages.findLast((message) => message.authorId === viewerId && !message.deletedAt);
+  if (!last) return false;
+  setEditingId(last.id);
+  return true;
+}
+
 const senderOf = (message: Message) =>
   message.authorId ??
   `${message.webhook?.id}:${message.webhook?.name}:${message.webhook?.avatarUrl}`;

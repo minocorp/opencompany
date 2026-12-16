@@ -4,10 +4,12 @@ import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { members, workspaces as table, type StoredImage } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
+import { name } from '../../lib/text.ts';
 import { authenticated, human } from '../../orpc/base.ts';
 import type { Services } from '../../services.ts';
 import { discardImage, storeImage } from '../users/avatar.ts';
-import { requireManager, Role } from './access.ts';
+import { Role } from '../../auth/roles.ts';
+import { requireManager } from './access.ts';
 import { createTeam, keyFor } from '../teams/model.ts';
 
 const reservedSlugs = new Set([
@@ -52,7 +54,7 @@ const Workspace = z.object({
   role: Role,
 });
 
-const Name = z.string().trim().min(1).max(100);
+const Name = name(100);
 
 const workspaceColumns = {
   id: table.id,

@@ -1,10 +1,10 @@
 import { eq } from 'drizzle-orm';
 import { invitations } from '@opencompany/db/schema';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness } from './testing/harness.ts';
+import { createHarness, type Harness } from './testing/harness.ts';
 
 describe('invitations', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
+  let t: Harness;
   let owner: Awaited<ReturnType<typeof t.signUp>>;
   let workspaceId: string;
   let accounts = 0;

@@ -18,7 +18,7 @@ import {
 import { Spinner } from '@opencompany/ui/components/spinner';
 import { ChannelPlace } from '@/entities/channel';
 import { DocumentIcon, documentTitle, useDocumentPlace } from '@/entities/document';
-import { useMembers } from '@/entities/member';
+import { nameLookup, useMembers } from '@/entities/member';
 import { messageSearch, type Message } from '@/entities/message';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
@@ -68,7 +68,7 @@ export function SearchPage({
     return () => clearTimeout(timer);
   }, [draft, query, navigate, workspace.slug]);
 
-  const nameOf = (userId: string) => members.byId.get(userId)?.name ?? 'Unknown';
+  const nameOf = nameLookup(members.byId, 'Unknown');
   const open = (message: Message) =>
     void navigate({
       to: '/$workspace/c/$channelId',

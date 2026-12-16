@@ -2,12 +2,10 @@ import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness } from './testing/harness.ts';
+import { createHarness, type Harness } from './testing/harness.ts';
 
 describe('web app', () => {
-  let fetch: Awaited<
-    ReturnType<Awaited<ReturnType<typeof createHarness>>['startInstance']>
-  >['fetch'];
+  let fetch: Awaited<ReturnType<Harness['startInstance']>>['fetch'];
 
   beforeAll(async () => {
     const root = await mkdtemp(join(tmpdir(), 'opencompany-web-'));

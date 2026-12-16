@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@opencompany/ui/components/button';
 import {
@@ -12,7 +11,7 @@ import {
 } from '@opencompany/ui/components/dialog';
 import { Field, FieldLabel } from '@opencompany/ui/components/field';
 import { categoriesQuery, CategoryPicker, type Channel } from '@/entities/channel';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { useAppForm } from '@/shared/form';
 
 const Schema = z.object({
@@ -51,7 +50,7 @@ export function CreateChannelDialog({
         onOpenChange(false);
         onCreated(channel);
       } catch (error) {
-        toast.error(errorMessage(error));
+        toastError(error);
       }
     },
   });
@@ -59,73 +58,67 @@ export function CreateChannelDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <form
-          className="grid gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>Create a channel</DialogTitle>
-            <DialogDescription>
-              Channels are where conversations about a topic happen.
-            </DialogDescription>
-          </DialogHeader>
-          <form.AppField
-            name="name"
-            listeners={{
-              onChange: ({ value, fieldApi }) => {
-                const normalized = value.toLowerCase().replaceAll(/\s+/g, '-');
-                if (normalized !== value) fieldApi.setValue(normalized);
-              },
-            }}
-          >
-            {(field) => <field.TextField label="Name" placeholder="design-review" />}
-          </form.AppField>
-          <form.AppField name="topic">
-            {(field) => <field.TextField label="Topic" placeholder="Optional" />}
-          </form.AppField>
-          <form.Field name="kind">
-            {(field) => (
-              <Field>
-                <FieldLabel>Visibility</FieldLabel>
-                <div className="grid grid-cols-2 gap-2">
-                  {(['public', 'private'] as const).map((kind) => (
-                    <Button
-                      key={kind}
-                      type="button"
-                      variant={field.state.value === kind ? 'default' : 'secondary'}
-                      aria-pressed={field.state.value === kind}
-                      onClick={() => field.handleChange(kind)}
-                    >
-                      {kind === 'public' ? 'Public' : 'Private'}
-                    </Button>
-                  ))}
-                </div>
-              </Field>
-            )}
-          </form.Field>
-          {categories.length > 0 && (
-            <form.Field name="categoryId">
+        <form.AppForm>
+          <form.Form className="grid gap-4">
+            <DialogHeader>
+              <DialogTitle>Create a channel</DialogTitle>
+              <DialogDescription>
+                Channels are where conversations about a topic happen.
+              </DialogDescription>
+            </DialogHeader>
+            <form.AppField
+              name="name"
+              listeners={{
+                onChange: ({ value, fieldApi }) => {
+                  const normalized = value.toLowerCase().replaceAll(/\s+/g, '-');
+                  if (normalized !== value) fieldApi.setValue(normalized);
+                },
+              }}
+            >
+              {(field) => <field.TextField label="Name" placeholder="design-review" />}
+            </form.AppField>
+            <form.AppField name="topic">
+              {(field) => <field.TextField label="Topic" placeholder="Optional" />}
+            </form.AppField>
+            <form.Field name="kind">
               {(field) => (
                 <Field>
-                  <FieldLabel>Category</FieldLabel>
-                  <CategoryPicker
-                    workspaceId={workspaceId}
-                    value={field.state.value}
-                    onChange={field.handleChange}
-                  />
+                  <FieldLabel>Visibility</FieldLabel>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(['public', 'private'] as const).map((kind) => (
+                      <Button
+                        key={kind}
+                        type="button"
+                        variant={field.state.value === kind ? 'default' : 'secondary'}
+                        aria-pressed={field.state.value === kind}
+                        onClick={() => field.handleChange(kind)}
+                      >
+                        {kind === 'public' ? 'Public' : 'Private'}
+                      </Button>
+                    ))}
+                  </div>
                 </Field>
               )}
             </form.Field>
-          )}
-          <DialogFooter>
-            <form.AppForm>
+            {categories.length > 0 && (
+              <form.Field name="categoryId">
+                {(field) => (
+                  <Field>
+                    <FieldLabel>Category</FieldLabel>
+                    <CategoryPicker
+                      workspaceId={workspaceId}
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                    />
+                  </Field>
+                )}
+              </form.Field>
+            )}
+            <DialogFooter>
               <form.SubmitButton>Create</form.SubmitButton>
-            </form.AppForm>
-          </DialogFooter>
-        </form>
+            </DialogFooter>
+          </form.Form>
+        </form.AppForm>
       </DialogContent>
     </Dialog>
   );

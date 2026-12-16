@@ -11,13 +11,12 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@opencompany/ui/components/empty';
-import { Spinner } from '@opencompany/ui/components/spinner';
 import { MemberAvatar, useMembers } from '@/entities/member';
 import { HealthBadge, ProjectIcon, projectsQuery, type Project } from '@/entities/project';
 import type { Workspace } from '@/entities/workspace';
 import { CreateProjectDialog } from './create-project-dialog.tsx';
 import { formatDueDate, useDocumentTitle } from '@/shared/lib';
-import { ProgressRing } from '@/shared/ui';
+import { Loading, ProgressRing } from '@/shared/ui';
 import { CreateAction, PageHeader } from '@/widgets/page-header';
 
 const share = ({ scope, completed }: Pick<Project, 'scope' | 'completed'>) =>
@@ -36,9 +35,7 @@ export function ProjectsPage({ workspace }: { workspace: Workspace }) {
       </PageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {isPending ? (
-          <div className="flex h-full items-center justify-center">
-            <Spinner />
-          </div>
+          <Loading />
         ) : projects.length === 0 ? (
           <Empty className="h-full">
             <EmptyHeader>

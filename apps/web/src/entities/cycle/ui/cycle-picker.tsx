@@ -10,12 +10,10 @@ export function CyclePicker({
   teamId,
   value,
   onChange,
-  className,
 }: {
   teamId: string;
   value: string | null;
   onChange: (cycleId: string | null) => void;
-  className?: string;
 }) {
   const { data: cycles = [] } = useQuery(cyclesQuery(teamId));
   const current = cycles.find(({ id }) => id === value);
@@ -24,7 +22,7 @@ export function CyclePicker({
     <OptionPicker<string | null>
       placeholder="Move to cycle…"
       trigger={
-        <Button variant="ghost" size="sm" className={cn(propertyButton, className)}>
+        <Button variant="ghost" size="sm" className={propertyButton}>
           <CycleIcon phase={current ? phaseOf(current) : 'upcoming'} />
           <span className={cn('truncate', !current && 'text-muted-foreground')}>
             {current ? cycleName(current) : 'Cycle'}

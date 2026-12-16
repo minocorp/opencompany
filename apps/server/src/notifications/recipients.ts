@@ -8,6 +8,7 @@ import {
   members,
   mentions,
   messages,
+  teams,
   users,
   webhooks,
   workspaces,
@@ -15,10 +16,10 @@ import {
 import type { Database } from '@opencompany/db';
 import { parseMentions } from '../modules/messages/mentions.ts';
 import { isOpen } from '../modules/channels/access.ts';
+import { identifierOf } from '../modules/issues/model.ts';
+import type { DesktopNotification } from './desktop.ts';
 
-type Notification = { title: string; body: string; url: string; tag: string };
-
-export type Delivery = { userIds: string[]; notification: Notification };
+export type Delivery = { userIds: string[]; notification: DesktopNotification };
 
 type Sent = Awaited<ReturnType<typeof findSent>>;
 
@@ -36,6 +37,42 @@ export async function recipientsOf(db: Database, messageId: string): Promise<Del
   if (!audience) return null;
   const { message, subject, userIds } = audience;
   return { userIds, notification: await describe(db, message, subject) };
+}
+
+export async function assignedIssue(db: Database, issueId: string, actorId: string) {
+  const [issue] = await db
+    .select({
+      identifier: identifierOf,
+      title: issues.title,
+      assigneeId: issues.assigneeId,
+      workspaceId: teams.workspaceId,
+      slug: workspaces.slug,
+    })
+    .from(issues)
+    .innerJoin(teams, eq(teams.id, issues.teamId))
+    .innerJoin(workspaces, eq(workspaces.id, teams.workspaceId))
+    .where(eq(issues.id, issueId));
+  if (!issue?.assigneeId || issue.assigneeId === actorId) return null;
+  return { ...issue, assigneeId: issue.assigneeId };
+}
+
+export async function assignmentOf(
+  db: Database,
+  issueId: string,
+  actorId: string,
+): Promise<Delivery | null> {
+  const issue = await assignedIssue(db, issueId, actorId);
+  if (!issue) return null;
+  const [actor] = await db.select({ name: users.name }).from(users).where(eq(users.id, actorId));
+  return {
+    userIds: [issue.assigneeId],
+    notification: {
+      title: `${issue.identifier} ${issue.title}`,
+      body: `${actor?.name ?? 'Someone'} assigned this to you`,
+      url: `/${issue.slug}/issue/${issue.identifier}`,
+      tag: issue.identifier,
+    },
+  };
 }
 
 export async function audienceOf(db: Database, messageId: string): Promise<Audience | null> {
@@ -186,7 +223,7 @@ async function describe(
   db: Database,
   message: NonNullable<Sent>,
   subject: Subject | null,
-): Promise<Notification> {
+): Promise<DesktopNotification> {
   const author = message.authorName ?? 'Someone';
   if (subject)
     return {

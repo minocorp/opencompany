@@ -1,20 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness, nextEvent } from './testing/harness.ts';
+import { createHarness, nextEvent, type Harness, type Member } from './testing/harness.ts';
 
 describe('chat', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
+  let t: Harness;
   let owner: Awaited<ReturnType<typeof t.signUp>>;
-  let alice: Awaited<ReturnType<typeof join>>;
-  let bob: Awaited<ReturnType<typeof join>>;
+  let alice: Member;
+  let bob: Member;
   let workspaceId: string;
-  let accounts = 0;
 
-  async function join(role: 'admin' | 'member' = 'member') {
-    const person = await t.signUp(`person${++accounts}@example.com`);
-    const { token } = await owner.rpc.invitations.create({ workspaceId, role });
-    await person.rpc.invitations.accept({ token });
-    return { ...person, id: (await person.rpc.users.me()).id };
-  }
+  const join = () => t.join(owner, workspaceId);
 
   const channel = (name: string, kind: 'public' | 'private' = 'public') =>
     alice.rpc.channels.create({ workspaceId, name, kind });

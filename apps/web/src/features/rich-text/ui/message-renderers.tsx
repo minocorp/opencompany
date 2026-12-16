@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { PageChip } from '@/entities/document';
 import { IssueChip } from '@/entities/issue';
 import { MemberChip } from '@/entities/member';
+import { MessageBody } from '@/entities/message';
 
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 
@@ -40,4 +41,9 @@ export function useMessageRenderers(workspace: { id: string; slug: string }, vie
       return undefined;
     },
   };
+}
+
+export function useBotMarkdown(workspace: { id: string; slug: string }, viewerId: string) {
+  const renderers = useMessageRenderers(workspace, viewerId);
+  return (text: string) => <MessageBody body={text} {...renderers} />;
 }

@@ -4,7 +4,7 @@ import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { Ui } from '@opencompany/protocol/catalog';
 import { ephemeralMessages as table } from '@opencompany/db/schema';
-import { authenticated } from '../../orpc/base.ts';
+import { authenticated, requireBotActor } from '../../orpc/base.ts';
 import { requireChannel, requireJoined } from '../channels/access.ts';
 import { requireThreadRoot } from '../messages/access.ts';
 import { checkUi, requireOwnCall } from '../messages/bot-content.ts';
@@ -33,8 +33,7 @@ export const ephemerals = {
     )
     .output(Ephemeral)
     .handler(async ({ input, context }) => {
-      if (context.actor.kind !== 'bot')
-        throw new ORPCError('FORBIDDEN', { message: 'Only bots send private replies' });
+      requireBotActor(context.actor, 'Only bots send private replies');
       const channel = await requireChannel(context.db, input.channelId, context.actor.id);
       requireJoined(channel);
       await requireChannel(context.db, channel.id, input.recipientId);
@@ -46,6 +45,7 @@ export const ephemerals = {
         channelId: channel.id,
         threadId: input.threadId ?? null,
         recipientId: input.recipientId,
+        authorId: context.actor.id,
         body: input.body,
         ui,
         callId: input.callId ?? null,
@@ -110,22 +110,20 @@ export async function sendEphemeral(
     channelId: string;
     threadId: string | null;
     recipientId: string;
-    authorId?: string;
+    authorId: string;
     body: string;
     ui: z.core.util.JSONType | null;
     callId: string | null;
   },
-  actorId?: string,
 ) {
-  const authorId = ephemeral.authorId ?? actorId!;
-  return context.events.write(authorId, async (tx, emit) => {
+  return context.events.write(ephemeral.authorId, async (tx, emit) => {
     const [created] = await tx
       .insert(table)
       .values({
         channelId: ephemeral.channelId,
         threadId: ephemeral.threadId,
         recipientId: ephemeral.recipientId,
-        authorId,
+        authorId: ephemeral.authorId,
         callId: ephemeral.callId,
         body: ephemeral.body,
         ui: ephemeral.ui as Record<string, z.core.util.JSONType> | null,

@@ -17,6 +17,7 @@ import {
 import { Kbd } from '@opencompany/ui/components/kbd';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import {
+  defaultStatus,
   DueDatePicker,
   LabelPicker,
   PriorityPicker,
@@ -28,7 +29,7 @@ import { CyclePicker } from '@/entities/cycle';
 import { MemberPicker } from '@/entities/member';
 import { ProjectPicker } from '@/entities/project';
 import type { Workspace } from '@/entities/workspace';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { isTypingTarget, modifierKey } from '@/shared/lib';
 import { ButtonRow, OptionPicker } from '@/shared/ui';
 import {
@@ -55,10 +56,9 @@ type Values = {
 function initialValues(draft: IssueDraft, teams: Team[]): Values | null {
   const team = teams.find(({ id }) => id === draft.teamId) ?? teams[0];
   if (!team) return null;
-  const todo = team.statuses.find(({ category }) => category === 'unstarted') ?? team.statuses[0]!;
   return {
     teamId: team.id,
-    statusId: draft.statusId ?? todo.id,
+    statusId: draft.statusId ?? defaultStatus(team).id,
     title: draft.title ?? '',
     description: draft.description ?? '',
     priority: 0,
@@ -154,7 +154,7 @@ function CreateIssueForm({
           },
         });
       },
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
 
@@ -191,9 +191,7 @@ function CreateIssueForm({
           selected={(teamId) => teamId === values.teamId}
           onSelect={(teamId) => {
             const next = teams.find(({ id }) => id === teamId)!;
-            const todo =
-              next.statuses.find(({ category }) => category === 'unstarted') ?? next.statuses[0]!;
-            set({ teamId, statusId: todo.id, cycleId: null });
+            set({ teamId, statusId: defaultStatus(next).id, cycleId: null });
           }}
         />
         <DialogTitle className="text-sm font-normal text-muted-foreground">New issue</DialogTitle>

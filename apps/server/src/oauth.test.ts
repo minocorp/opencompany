@@ -12,7 +12,7 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import { oauthTokens } from '@opencompany/db/schema';
 import { fetchClientDocument, isPublicAddress } from './auth/client-documents.ts';
 import { purgeExpiredTokens } from './auth/oauth.ts';
-import { createHarness, origin } from './testing/harness.ts';
+import { createHarness, origin, type Harness } from './testing/harness.ts';
 
 /** An MCP client such as Claude: it keeps what the OAuth flow hands it in memory. */
 class App implements OAuthClientProvider {
@@ -69,7 +69,7 @@ class App implements OAuthClientProvider {
 }
 
 describe('mcp oauth', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
+  let t: Harness;
   let mino: Awaited<ReturnType<typeof t.signUp>>;
 
   beforeAll(async () => {

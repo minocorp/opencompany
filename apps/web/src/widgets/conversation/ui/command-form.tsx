@@ -8,7 +8,6 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import { Checkbox } from '@opencompany/ui/components/checkbox';
 import { Input } from '@opencompany/ui/components/input';
@@ -16,7 +15,7 @@ import { cn } from '@opencompany/ui/lib/utils';
 import { channelsQuery } from '@/entities/channel';
 import { issuesQuery } from '@/entities/issue';
 import { MemberAvatar, useMembers } from '@/entities/member';
-import { errorMessage } from '@/shared/api';
+import { toastError } from '@/shared/api';
 import { OptionPicker } from '@/shared/ui';
 import {
   isComplete,
@@ -201,7 +200,7 @@ export function CommandForm({
       await command.run(values);
       onDone();
     } catch (error) {
-      toast.error(errorMessage(error));
+      toastError(error);
       setRunning(false);
     }
   };

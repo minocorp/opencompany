@@ -1,7 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
-import { createHarness, json, origin } from './testing/harness.ts';
-
-type Harness = Awaited<ReturnType<typeof createHarness>>;
+import { createHarness, json, origin, type Harness } from './testing/harness.ts';
 type Server = Awaited<ReturnType<Harness['startInstance']>>;
 
 function account(subject: string, email: string, emailVerified = true) {

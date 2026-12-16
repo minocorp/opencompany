@@ -127,7 +127,7 @@ async function siblingsOf(db: Database, workspaceId: string, userId: string) {
     .where(and(eq(table.workspaceId, workspaceId), eq(table.userId, userId)));
 }
 
-function announce(emit: Emit, workspaceId: string, favoriteId: string, userId: string) {
+function emitChanged(emit: Emit, workspaceId: string, favoriteId: string, userId: string) {
   emit(workspaceId, { type: 'favorite.changed', data: { favoriteId } }, { recipientId: userId });
 }
 
@@ -182,7 +182,7 @@ export const favorites = {
               ? eq(table.documentId, input.documentId)
               : eq(table.issueId, input.issueId);
         const [row] = await selectFavorites(tx, context.actor.id, key);
-        if (created) announce(emit, workspaceId, created.id, context.actor.id);
+        if (created) emitChanged(emit, workspaceId, created.id, context.actor.id);
         return present(row!);
       });
     }),
@@ -206,7 +206,7 @@ export const favorites = {
           favorite.id,
         );
         await tx.update(table).set({ position }).where(eq(table.id, favorite.id));
-        announce(emit, favorite.workspaceId, favorite.id, context.actor.id);
+        emitChanged(emit, favorite.workspaceId, favorite.id, context.actor.id);
       });
     }),
 
@@ -223,7 +223,7 @@ export const favorites = {
       const favorite = await ownFavorite(context.db, input.favoriteId, context.actor.id);
       await context.events.write(context.actor.id, async (tx, emit) => {
         await tx.delete(table).where(eq(table.id, favorite.id));
-        announce(emit, favorite.workspaceId, favorite.id, context.actor.id);
+        emitChanged(emit, favorite.workspaceId, favorite.id, context.actor.id);
       });
     }),
 };

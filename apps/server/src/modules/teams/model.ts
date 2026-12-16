@@ -1,10 +1,11 @@
-import { asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
+import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
-import { issueStatuses, teams } from '@opencompany/db/schema';
+import { issueStatuses, members, teams } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import type { Emit } from '../../events/log.ts';
 
-const StatusCategory = z.enum(['backlog', 'unstarted', 'started', 'completed', 'canceled']);
+export const StatusCategory = z.enum(['backlog', 'unstarted', 'started', 'completed', 'canceled']);
 
 const IssueStatus = z.object({
   id: z.uuid(),
@@ -64,6 +65,16 @@ export async function createTeam(
     data: { teamId: created.id, name: team.name, key: team.key },
   });
   return created.id;
+}
+
+export async function requireTeam(db: Database, teamId: string, userId: string) {
+  const [team] = await db
+    .select({ id: teams.id, workspaceId: teams.workspaceId, key: teams.key })
+    .from(teams)
+    .innerJoin(members, and(eq(members.workspaceId, teams.workspaceId), eq(members.userId, userId)))
+    .where(eq(teams.id, teamId));
+  if (!team) throw new ORPCError('NOT_FOUND');
+  return team;
 }
 
 export async function findTeams(db: Database, where: { workspaceId: string } | { teamId: string }) {

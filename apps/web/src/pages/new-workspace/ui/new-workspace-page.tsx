@@ -1,17 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { toast } from 'sonner';
 import { z } from 'zod';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@opencompany/ui/components/card';
 import { slugify, WorkspaceName, WorkspaceSlug, workspacesQuery } from '@/entities/workspace';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { useAppForm } from '@/shared/form';
+import { AuthLayout } from '@/shared/ui';
 
 const Schema = z.object({ name: WorkspaceName, slug: WorkspaceSlug });
 
@@ -28,51 +21,40 @@ export function NewWorkspacePage() {
         await queryClient.invalidateQueries({ queryKey: workspacesQuery().queryKey });
         await navigate({ to: '/$workspace', params: { workspace: workspace.slug } });
       } catch (error) {
-        toast.error(errorMessage(error));
+        toastError(error);
       }
     },
   });
 
   return (
-    <main className="flex min-h-svh items-center justify-center p-6">
-      <Card className="w-full max-w-sm bg-transparent ring-0">
-        <CardHeader>
-          <CardTitle className="text-xl">Create a workspace</CardTitle>
-          <CardDescription>A home for your team, its bots and its conversations.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form
-            className="grid gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void form.handleSubmit();
+    <AuthLayout
+      title="Create a workspace"
+      description="A home for your team, its bots and its conversations."
+    >
+      <form.AppForm>
+        <form.Form className="grid gap-4">
+          <form.AppField
+            name="name"
+            listeners={{
+              onChange: ({ value }) => {
+                if (!form.getFieldMeta('slug')?.isDirty)
+                  form.setFieldValue('slug', slugify(value), { dontUpdateMeta: true });
+              },
             }}
           >
-            <form.AppField
-              name="name"
-              listeners={{
-                onChange: ({ value }) => {
-                  if (!form.getFieldMeta('slug')?.isDirty)
-                    form.setFieldValue('slug', slugify(value), { dontUpdateMeta: true });
-                },
-              }}
-            >
-              {(field) => <field.TextField label="Name" placeholder="Acme" />}
-            </form.AppField>
-            <form.AppField name="slug">
-              {(field) => (
-                <field.TextField
-                  label="URL"
-                  description={`${location.origin}/${field.state.value || 'acme'}`}
-                />
-              )}
-            </form.AppField>
-            <form.AppForm>
-              <form.SubmitButton className="w-full">Create workspace</form.SubmitButton>
-            </form.AppForm>
-          </form>
-        </CardContent>
-      </Card>
-    </main>
+            {(field) => <field.TextField label="Name" placeholder="Acme" />}
+          </form.AppField>
+          <form.AppField name="slug">
+            {(field) => (
+              <field.TextField
+                label="URL"
+                description={`${location.origin}/${field.state.value || 'acme'}`}
+              />
+            )}
+          </form.AppField>
+          <form.SubmitButton className="w-full">Create workspace</form.SubmitButton>
+        </form.Form>
+      </form.AppForm>
+    </AuthLayout>
   );
 }

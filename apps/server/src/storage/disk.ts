@@ -4,7 +4,8 @@ import { mkdir, rename, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { byteRange, contentDisposition, immutable, type Storage } from './file.ts';
+import type { Storage } from './index.ts';
+import { byteRange, contentDisposition, immutable } from './serve.ts';
 
 export function diskStorage(directory: string): Storage {
   const root = resolve(directory);

@@ -2,6 +2,7 @@ import { and, count, desc, eq, gt, inArray, isNull, ne } from 'drizzle-orm';
 import { botManifests, bots, channels, issues, messages, users } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import type { Logger } from '../lib/logger.ts';
+import { createTracker } from '../lib/tracker.ts';
 import { Manifest } from '../modules/bots/manifest.ts';
 import { audienceOf } from '../notifications/recipients.ts';
 import type { BotPlatform } from './platform.ts';
@@ -13,16 +14,9 @@ const loopLimit = 20;
 export type Announcer = ReturnType<typeof createAnnouncer>;
 
 export function createAnnouncer(db: Database, platform: BotPlatform, logger: Logger) {
-  const pending = new Set<Promise<unknown>>();
-
-  function track(work: Promise<unknown>, context: Record<string, unknown>) {
-    const tracked = work.catch((error: unknown) => {
-      logger.error({ err: error, ...context }, 'bot event failed');
-    });
-    pending.add(tracked);
-    void tracked.finally(() => pending.delete(tracked));
-    return tracked;
-  }
+  const tracker = createTracker(logger);
+  const track = (work: Promise<unknown>, context: Record<string, unknown>) =>
+    tracker.safely(work, 'bot event failed', context);
 
   async function botsAmong(userIds: string[]) {
     if (userIds.length === 0) return [];
@@ -176,7 +170,7 @@ export function createAnnouncer(db: Database, platform: BotPlatform, logger: Log
     membership: (channelId: string, userId: string, change: 'added' | 'removed', actorId: string) =>
       track(membership(channelId, userId, change, actorId), { channelId }),
     async idle() {
-      while (pending.size > 0) await Promise.all(pending);
+      await tracker.idle();
       await platform.idle();
     },
   };

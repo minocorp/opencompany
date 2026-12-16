@@ -6,6 +6,7 @@ import { users as table } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import { Actor, MemberKind, memberKind } from '../../auth/actor.ts';
 import { Emoji } from '../../lib/emoji.ts';
+import { name } from '../../lib/text.ts';
 import { authenticated } from '../../orpc/base.ts';
 import { replaceAvatar, storeImage } from './avatar.ts';
 import { announceProfile, Profile, profileColumns, withProfile } from './profile.ts';
@@ -74,7 +75,7 @@ export const users = {
     )
     .input(
       z.object({
-        name: z.string().trim().min(1).max(80).optional(),
+        name: name(80).optional(),
         status: StatusInput.nullable().optional(),
         timeZone: TimeZone.optional(),
         timeZoneAutomatic: z.boolean().optional(),

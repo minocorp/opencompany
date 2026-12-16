@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import type { Channel } from '@/entities/channel';
 import { issuesQuery } from '@/entities/issue';
 import type { Member } from '@/entities/member';
-import { errorMessage } from '@/shared/api';
+import { toastError } from '@/shared/api';
 import {
   isComplete,
   matchCommands,
@@ -59,7 +59,7 @@ export function useSlashAssist({
       setForm({ command, initial: values });
       return;
     }
-    command.run(values).catch((error: unknown) => toast.error(errorMessage(error)));
+    command.run(values).catch(toastError);
   };
 
   const choose = (command: SlashCommand) => {
@@ -130,6 +130,20 @@ export function useSlashAssist({
     return 'handled';
   };
 
+  const submit = (
+    enabled: boolean,
+    plain: string,
+    attachments: readonly unknown[],
+    deliver: () => void,
+  ) => {
+    if (enabled && attachments.length === 0) {
+      const outcome = intercept(plain);
+      if (outcome === 'keep') return false;
+      if (outcome === 'handled') return;
+    }
+    deliver();
+  };
+
   const commandForm = form && (
     <CommandForm
       key={form.command.key}
@@ -147,5 +161,5 @@ export function useSlashAssist({
     />
   );
 
-  return { assist, controls, intercept, commandForm };
+  return { assist, controls, submit, commandForm };
 }

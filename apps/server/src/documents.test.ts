@@ -3,23 +3,16 @@ import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import * as Y from 'yjs';
 import { contentOf, fromMarkdown, replaceContent, toMarkdown } from '@opencompany/editor';
 import { documentUpdates } from '@opencompany/db/schema';
-import { createHarness } from './testing/harness.ts';
+import { createHarness, type Harness, type Member } from './testing/harness.ts';
 
 describe('documents', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
-  let owner: Awaited<ReturnType<typeof join>>;
-  let alice: Awaited<ReturnType<typeof join>>;
-  let bob: Awaited<ReturnType<typeof join>>;
+  let t: Harness;
+  let owner: Member;
+  let alice: Member;
+  let bob: Member;
   let workspaceId: string;
-  let accounts = 0;
 
-  async function join() {
-    const person = await t.signUp(`docs${++accounts}@example.com`);
-    const { token } = await owner.rpc.invitations.create({ workspaceId });
-    await person.rpc.invitations.accept({ token });
-    const { id, name } = await person.rpc.users.me();
-    return { ...person, id, name };
-  }
+  const join = () => t.join(owner, workspaceId);
 
   beforeAll(async () => {
     t = await createHarness();

@@ -1,11 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckIcon, CircleAlertIcon, SquareIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import { Spinner } from '@opencompany/ui/components/spinner';
 import { cn } from '@opencompany/ui/lib/utils';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import type { Run } from '../api/runs.ts';
 
 const revealAfter = 3000;
@@ -40,7 +39,7 @@ export function RunCard({
   const cancel = useMutation(
     orpc.runs.cancel.mutationOptions({
       onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.runs.key() }),
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
   if (!useRevealed(run)) return null;

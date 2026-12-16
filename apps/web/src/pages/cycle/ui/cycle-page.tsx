@@ -1,8 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@opencompany/ui/components/empty';
-import { Spinner } from '@opencompany/ui/components/spinner';
 import {
   cycleName,
   cycleRange,
@@ -12,10 +10,11 @@ import {
   phaseOf,
   type Cycle,
 } from '@/entities/cycle';
-import { issuesQuery, StatusIcon, teamsQuery, type Team } from '@/entities/issue';
+import { issuesQuery, statusGroups, useTeam, type Team } from '@/entities/issue';
 import type { Workspace } from '@/entities/workspace';
 import { openCreateIssue } from '@/features/create-issue';
 import { useDocumentTitle } from '@/shared/lib';
+import { Loading, NotFound } from '@/shared/ui';
 import { IssueList } from '@/widgets/issue-list';
 import { CreateAction, PageHeader } from '@/widgets/page-header';
 import { BurnUpChart } from './burn-up-chart.tsx';
@@ -29,28 +28,17 @@ export function CyclePage({
   teamKey: string;
   number: number;
 }) {
-  const teams = useQuery(teamsQuery(workspace.id));
-  const team = teams.data?.find(({ key }) => key === teamKey);
+  const { team, isPending } = useTeam(workspace.id, teamKey);
   const cycles = useQuery({ ...cyclesQuery(team?.id ?? ''), enabled: Boolean(team) });
   const cycle = cycles.data?.find((entry) => entry.number === number);
   useDocumentTitle(team && `${team.name} · Cycle ${number}`, workspace.name);
 
-  if (teams.isPending || cycles.isPending)
-    return (
-      <div className="flex h-full items-center justify-center">
-        <Spinner />
-      </div>
-    );
+  if (isPending || cycles.isPending) return <Loading />;
   if (!team || !cycle)
     return (
-      <Empty className="h-full">
-        <EmptyHeader>
-          <EmptyTitle>Cycle not found</EmptyTitle>
-          <EmptyDescription>
-            {teamKey} has no cycle {number}.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <NotFound title="Cycle not found">
+        {teamKey} has no cycle {number}.
+      </NotFound>
     );
   return <CycleView workspace={workspace} team={team} cycle={cycle} />;
 }
@@ -122,14 +110,10 @@ function CycleView({ workspace, team, cycle }: { workspace: Workspace; team: Tea
         ) : (
           <IssueList
             workspace={workspace}
-            groups={team.statuses.map((status) => ({
-              key: status.id,
-              title: status.name,
-              icon: <StatusIcon status={status} />,
-              issues: issues.filter((issue) => issue.statusId === status.id),
-              ...(open && { onCreate: () => create(status.id) }),
-              collapsed: status.category === 'canceled',
-            }))}
+            groups={statusGroups(team, issues, {
+              collapse: ['canceled'],
+              onCreate: open && create,
+            })}
           />
         )}
       </div>

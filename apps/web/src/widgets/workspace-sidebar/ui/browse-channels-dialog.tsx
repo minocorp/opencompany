@@ -1,6 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import {
   Dialog,
@@ -16,9 +14,9 @@ import {
   ItemDescription,
   ItemTitle,
 } from '@opencompany/ui/components/item';
-import { ChannelIcon, channelsQuery } from '@/entities/channel';
+import { ChannelIcon, channelsQuery, useOpenChannel } from '@/entities/channel';
 import type { Workspace } from '@/entities/workspace';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 
 export function BrowseChannelsDialog({
   workspace,
@@ -30,7 +28,7 @@ export function BrowseChannelsDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const openChannel = useOpenChannel(workspace.slug);
   const { data: channels = [] } = useQuery(channelsQuery(workspace.id));
   const join = useMutation(orpc.channels.join.mutationOptions());
   const available = channels.filter((channel) => !channel.joined && !channel.archivedAt);
@@ -40,12 +38,9 @@ export function BrowseChannelsDialog({
       await join.mutateAsync({ channelId });
       await queryClient.invalidateQueries({ queryKey: orpc.channels.key() });
       onOpenChange(false);
-      await navigate({
-        to: '/$workspace/c/$channelId',
-        params: { workspace: workspace.slug, channelId },
-      });
+      await openChannel(channelId);
     } catch (error) {
-      toast.error(errorMessage(error));
+      toastError(error);
     }
   }
 

@@ -12,7 +12,6 @@ import {
   TrashIcon,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { toast } from 'sonner';
 import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
 import {
   DropdownMenu,
@@ -24,8 +23,8 @@ import {
 import { SidebarMenuButton, SidebarMenuItem } from '@opencompany/ui/components/sidebar';
 import { cn } from '@opencompany/ui/lib/utils';
 import { categoriesQuery, type Category, type Channel } from '@/entities/channel';
-import type { Workspace } from '@/entities/workspace';
-import { errorMessage, orpc } from '@/shared/api';
+import { isManager, type Workspace } from '@/entities/workspace';
+import { orpc, toastError } from '@/shared/api';
 import { needsAttention, uncategorized } from '../model/arrangement.ts';
 import {
   categoryDragId,
@@ -34,32 +33,12 @@ import {
 } from '../model/use-channel-arrangement.ts';
 import { CategoryDialog } from './category-dialog.tsx';
 import { SectionAction, SidebarSection } from './sidebar-section.tsx';
+import { SortableItem } from './sortable-item.tsx';
 
 type RenderChannel = (
   channel: Channel,
   itemProps?: Parameters<typeof SidebarMenuItem>[0],
 ) => ReactNode;
-
-function SortableChannel({
-  channel,
-  disabled,
-  render,
-}: {
-  channel: Channel;
-  disabled: boolean;
-  render: RenderChannel;
-}) {
-  const { setNodeRef, transform, transition, listeners, isDragging } = useSortable({
-    id: channel.id,
-    disabled,
-  });
-  return render(channel, {
-    ref: setNodeRef,
-    style: { transform: CSS.Translate.toString(transform), transition },
-    className: cn(isDragging && 'z-10 opacity-60'),
-    ...listeners,
-  });
-}
 
 function CategorySection({
   id,
@@ -92,7 +71,9 @@ function CategorySection({
   });
   const droppable = useDroppable({ id: containerDragId(id), disabled: !canArrange });
   const rows = channels.map((channel) => (
-    <SortableChannel key={channel.id} channel={channel} disabled={!canArrange} render={render} />
+    <SortableItem key={channel.id} id={channel.id} disabled={!canArrange}>
+      {(itemProps) => render(channel, itemProps)}
+    </SortableItem>
   ));
   const peek = channels
     .filter((channel) => channel.id === activeId || needsAttention(channel))
@@ -150,14 +131,14 @@ export function ChannelSections({
 }) {
   const queryClient = useQueryClient();
   const { data: categories = [] } = useQuery(categoriesQuery(workspace.id));
-  const canArrange = workspace.role !== 'member';
+  const canArrange = isManager(workspace);
   const { arrangement, context } = useChannelArrangement(workspace.id, categories, rooms);
   const [editing, setEditing] = useState<{ category: Category | null } | null>(null);
   const [deleting, setDeleting] = useState<Category | null>(null);
   const remove = useMutation(
     orpc.categories.delete.mutationOptions({
       onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.categories.key() }),
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
 

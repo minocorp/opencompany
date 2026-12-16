@@ -26,8 +26,8 @@ const relativeSteps: [Intl.RelativeTimeFormatUnit, number][] = [
   ['year', Number.POSITIVE_INFINITY],
 ];
 
-export function formatRelative(value: Date, now = Date.now()) {
-  let amount = (value.getTime() - now) / 1000;
+export function formatRelative(value: Date) {
+  let amount = (value.getTime() - Date.now()) / 1000;
   if (Math.abs(amount) < 45) return 'just now';
   for (const [unit, size] of relativeSteps) {
     if (Math.abs(amount) < size) return relative.format(Math.round(amount), unit);
@@ -61,7 +61,8 @@ export function isOverdue(value: string) {
   return value < local;
 }
 
-export function localTime(timeZone: string, now = new Date()) {
+export function localTime(timeZone: string) {
+  const now = new Date();
   const time = new Intl.DateTimeFormat(undefined, {
     hour: 'numeric',
     minute: '2-digit',

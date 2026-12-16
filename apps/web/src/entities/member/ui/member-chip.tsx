@@ -2,11 +2,10 @@ import { useMutation } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { MessageSquareIcon } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
-import { toast } from 'sonner';
 import { Badge } from '@opencompany/ui/components/badge';
 import { Button } from '@opencompany/ui/components/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@opencompany/ui/components/popover';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { localTime } from '@/shared/lib';
 import { cn } from '@opencompany/ui/lib/utils';
 import { chipClassName } from '@/shared/ui';
@@ -87,7 +86,7 @@ function ProfileCard({
           to: '/$workspace/c/$channelId',
           params: { workspace: workspace.slug, channelId: channel.id },
         }),
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
   return (

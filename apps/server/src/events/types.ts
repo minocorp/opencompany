@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { Message } from '../modules/messages/model.ts';
-import { Role } from '../modules/workspaces/access.ts';
+import { Role } from '../auth/roles.ts';
 
 const ChannelMember = z.object({ channelId: z.uuid(), userId: z.uuid() });
 const MessageRef = z.object({ messageId: z.uuid() });

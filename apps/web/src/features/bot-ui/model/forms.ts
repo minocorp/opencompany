@@ -1,8 +1,8 @@
-import { useSyncExternalStore } from 'react';
 import type { Ui } from '@opencompany/protocol/catalog';
 import type { Outputs } from '@/shared/api';
+import { createStore } from '@/shared/lib';
 
-export type BotForm = { botId: string; formId: string; title: string; ui: Ui };
+type BotForm = { botId: string; formId: string; title: string; ui: Ui };
 
 type Outcome = Outputs['tools']['invoke'];
 
@@ -11,24 +11,11 @@ type Options = {
   errors?: Record<string, string>;
 };
 
-let current: BotForm | null = null;
-const listeners = new Set<() => void>();
+const form = createStore<BotForm | null>(null);
 
-function publish(next: BotForm | null) {
-  current = next;
-  for (const listener of listeners) listener();
-}
+export const closeBotForm = () => form.set(null);
 
-export const closeBotForm = () => publish(null);
-
-export const useBotForm = () =>
-  useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => current,
-  );
+export const useBotForm = form.useValue;
 
 export function replyOf(outcome: Outcome) {
   const content = outcome.result?.['content'];
@@ -48,8 +35,8 @@ export const optionsOf = (outcome: Outcome): Options =>
   (outcome.result?._meta as { opencompany?: Options } | undefined)?.opencompany ?? {};
 
 export function openFormFrom(botId: string, outcome: Outcome) {
-  const form = optionsOf(outcome).form;
-  if (!form) return false;
-  publish({ botId, formId: outcome.callId, ...form });
+  const opened = optionsOf(outcome).form;
+  if (!opened) return false;
+  form.set({ botId, formId: outcome.callId, ...opened });
   return true;
 }

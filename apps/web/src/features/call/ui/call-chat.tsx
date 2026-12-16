@@ -1,11 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SendHorizonalIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import { callMessagesQuery, type CallParticipant } from '@/entities/call';
 import { UserAvatar } from '@/entities/member';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { formatTime } from '@/shared/lib';
 
 export function CallChat({
@@ -29,7 +28,7 @@ export function CallChat({
           message,
         ]);
       },
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
 

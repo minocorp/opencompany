@@ -1,21 +1,15 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness, origin } from './testing/harness.ts';
+import { createHarness, origin, type Harness, type Member } from './testing/harness.ts';
 import type { MediaEvent } from './modules/calls/media.ts';
 
 describe('calls', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
-  let alice: Awaited<ReturnType<typeof join>>;
-  let bob: Awaited<ReturnType<typeof join>>;
-  let carol: Awaited<ReturnType<typeof join>>;
+  let t: Harness;
+  let alice: Member;
+  let bob: Member;
+  let carol: Member;
   let workspaceId: string;
-  let accounts = 0;
 
-  async function join() {
-    const person = await t.signUp(`calls${++accounts}@example.com`);
-    const { token } = await alice.rpc.invitations.create({ workspaceId });
-    await person.rpc.invitations.accept({ token });
-    return { ...person, ...(await person.rpc.users.me()) };
-  }
+  const join = () => t.join(alice, workspaceId);
 
   const webhook = (event: MediaEvent, authorization = 'signed') =>
     t.fetch('/livekit/webhook', {

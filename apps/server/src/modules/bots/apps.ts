@@ -1,12 +1,11 @@
-import { eq } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
-import { botManifests, bots, type JsonObject } from '@opencompany/db/schema';
+import type { JsonObject } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
-import { authenticated } from '../../orpc/base.ts';
+import { authenticated, requireBotActor } from '../../orpc/base.ts';
 import { requireMember } from '../workspaces/access.ts';
-import { Manifest } from './manifest.ts';
+import { approvedManifestOf } from './access.ts';
 
 const AppResource = z.object({
   uri: z.string(),
@@ -18,26 +17,12 @@ const AppResource = z.object({
   }),
 });
 
-export async function approvedManifestOf(db: Database, botId: string) {
-  const [row] = await db
-    .select({ workspaceId: bots.workspaceId, manifest: botManifests.manifest })
-    .from(bots)
-    .leftJoin(botManifests, eq(botManifests.id, bots.manifestId))
-    .where(eq(bots.userId, botId));
-  if (!row) return null;
-  return {
-    workspaceId: row.workspaceId,
-    manifest: row.manifest ? Manifest.parse(row.manifest) : null,
-  };
-}
-
 export async function checkApp(
   db: Database,
   actor: { id: string; kind: string },
   app: { resourceUri: string; toolInput: JsonObject | null; toolResult: JsonObject | null },
 ) {
-  if (actor.kind !== 'bot')
-    throw new ORPCError('FORBIDDEN', { message: 'Only bots can send apps' });
+  requireBotActor(actor, 'Only bots can send apps');
   const found = await approvedManifestOf(db, actor.id);
   if (!found?.manifest?.resources.some(({ uri }) => uri === app.resourceUri))
     throw new ORPCError('BAD_REQUEST', {

@@ -1,6 +1,13 @@
 import type { ReactNode } from 'react';
 import { cn } from '@opencompany/ui/lib/utils';
-import { BotBadge, MemberAvatar, StatusEmoji, UserAvatar, type Member } from '@/entities/member';
+import {
+  BotBadge,
+  MemberAvatar,
+  nameLookup,
+  StatusEmoji,
+  UserAvatar,
+  type Member,
+} from '@/entities/member';
 import { MessageAttachments, MessageBody, MessageView, type Message } from '@/entities/message';
 
 export function MessagePreview({
@@ -17,7 +24,7 @@ export function MessagePreview({
   onOpen: () => void;
 }) {
   const author = message.authorId ? members.get(message.authorId) : undefined;
-  const nameOf = (userId: string) => members.get(userId)?.name ?? 'Unknown';
+  const nameOf = nameLookup(members, 'Unknown');
   return (
     <article
       className={cn(

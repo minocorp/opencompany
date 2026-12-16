@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness, nextEvent, origin } from './testing/harness.ts';
+import { createHarness, nextEvent, origin, type Harness } from './testing/harness.ts';
 
 describe('events', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
+  let t: Harness;
   let owner: Awaited<ReturnType<typeof t.signUp>>;
   let ownerId: string;
   let workspaceId: string;

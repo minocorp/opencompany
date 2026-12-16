@@ -1,12 +1,9 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronsUpDownIcon } from 'lucide-react';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import { Switch } from '@opencompany/ui/components/switch';
-import { workspacesQuery, type Workspace } from '@/entities/workspace';
-import { errorMessage, orpc } from '@/shared/api';
+import { useUpdateWorkspace, type Workspace } from '@/entities/workspace';
 import { OptionPicker } from '@/shared/ui';
-import { Section, SettingRow } from './section.tsx';
+import { SettingRow, SettingsSection } from './section.tsx';
 
 const retentions: { value: number | null; label: string }[] = [
   { value: null, label: 'Until the call is deleted' },
@@ -17,22 +14,13 @@ const retentions: { value: number | null; label: string }[] = [
 ];
 
 export function TranscriptsSection({ workspace }: { workspace: Workspace }) {
-  const queryClient = useQueryClient();
-  const update = useMutation(
-    orpc.workspaces.update.mutationOptions({
-      onSuccess: (updated) =>
-        queryClient.setQueryData(workspacesQuery().queryKey, (current) =>
-          current?.map((item) => (item.id === updated.id ? updated : item)),
-        ),
-      onError: (error) => toast.error(errorMessage(error)),
-    }),
-  );
+  const { update } = useUpdateWorkspace();
   const kept = workspace.transcriptRetentionDays;
   const label =
     retentions.find(({ value }) => value === kept)?.label ?? `${kept} days after the call`;
 
   return (
-    <Section
+    <SettingsSection
       title="Call transcripts"
       description="Bots in a call can save what people say. Everyone in the call sees when they do."
     >
@@ -68,6 +56,6 @@ export function TranscriptsSection({ workspace }: { workspace: Workspace }) {
           className="w-64"
         />
       </SettingRow>
-    </Section>
+    </SettingsSection>
   );
 }

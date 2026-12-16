@@ -1,13 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { EllipsisIcon, Trash2Icon } from 'lucide-react';
+import { Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from '@opencompany/ui/components/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { cn } from '@opencompany/ui/lib/utils';
 import { MemberAvatar, useMembers } from '@/entities/member';
@@ -21,11 +15,11 @@ import {
   type ProjectUpdate,
 } from '@/entities/project';
 import type { Viewer } from '@/entities/session';
-import type { Workspace } from '@/entities/workspace';
+import { canManage, type Workspace } from '@/entities/workspace';
 import { RichTextField, useMessageRenderers } from '@/features/rich-text';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { formatRelative, formatTimestamp } from '@/shared/lib';
-import { DropdownMenuActions, menuActions, Section } from '@/shared/ui';
+import { ActionsMenu, menuActions, Section } from '@/shared/ui';
 
 export function ProjectUpdates({
   project,
@@ -65,7 +59,7 @@ function UpdateComposer({
         setBody('');
         setGeneration((value) => value + 1);
       },
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
   const submit = () => {
@@ -134,11 +128,11 @@ function UpdateCard({
   const author = update.authorId ? members.byId.get(update.authorId) : undefined;
   const remove = useMutation(
     orpc.projectUpdates.delete.mutationOptions({
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
   const actions = menuActions(
-    (update.authorId === viewer.id || workspace.role !== 'member') && {
+    canManage(workspace, update.authorId, viewer.id) && {
       label: 'Delete update',
       icon: Trash2Icon,
       destructive: true,
@@ -165,23 +159,12 @@ function UpdateCard({
           <TooltipContent>{formatTimestamp(update.createdAt)}</TooltipContent>
         </Tooltip>
         {actions.length > 0 && (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  className="-mr-1.5 ml-auto"
-                  aria-label="Update options"
-                />
-              }
-            >
-              <EllipsisIcon />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuActions actions={actions} />
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ActionsMenu
+            label="Update options"
+            size="icon-xs"
+            triggerClassName="-mr-1.5 ml-auto"
+            actions={actions}
+          />
         )}
       </header>
       <div className="text-md">

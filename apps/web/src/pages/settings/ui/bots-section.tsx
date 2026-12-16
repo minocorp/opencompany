@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import {
   Item,
@@ -10,13 +9,13 @@ import {
   ItemTitle,
 } from '@opencompany/ui/components/item';
 import { avatarUrl, UserAvatar } from '@/entities/member';
-import type { Workspace } from '@/entities/workspace';
-import { errorMessage, orpc, type Outputs } from '@/shared/api';
+import { isManager, type Workspace } from '@/entities/workspace';
+import { orpc, toastError, type Outputs } from '@/shared/api';
 import { BotKeysDialog } from './bot-keys-dialog.tsx';
 import { BotSettingsDialog } from './bot-settings-dialog.tsx';
 import { ConfirmButton } from './confirm-button.tsx';
 import { NameDialog } from './name-dialog.tsx';
-import { Section } from './section.tsx';
+import { SettingsSection } from './section.tsx';
 
 type Bot = Outputs['bots']['create'];
 
@@ -32,13 +31,13 @@ export function BotsSection({ workspace }: { workspace: Workspace }) {
   const remove = useMutation(
     orpc.bots.delete.mutationOptions({
       onSuccess: refresh,
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
-  const manager = workspace.role !== 'member';
+  const manager = isManager(workspace);
 
   return (
-    <Section
+    <SettingsSection
       title="Workspace bots"
       description="Bots are members that act through API keys: integrations, scripts and AI agents."
       action={
@@ -105,12 +104,12 @@ export function BotsSection({ workspace }: { workspace: Workspace }) {
             setCreating(false);
             setManaging(bot);
           } catch (error) {
-            toast.error(errorMessage(error));
+            toastError(error);
           }
         }}
       />
       <BotKeysDialog bot={managing} onClose={() => setManaging(null)} />
       <BotSettingsDialog bot={editing} onClose={() => setEditing(null)} />
-    </Section>
+    </SettingsSection>
   );
 }

@@ -1,17 +1,10 @@
 import { swallowNextClick } from '@/shared/lib';
-import {
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-  type DragMoveEvent,
-  type DragStartEvent,
-} from '@dnd-kit/core';
+import type { DragEndEvent, DragMoveEvent, DragStartEvent } from '@dnd-kit/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { documentsQuery, type DocumentSummary } from '@/entities/document';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
+import { useDragSensors } from './drag-sensors.ts';
 import { applyPlacement, placementFor, zoneAt, type DropZone } from './page-placement.ts';
 
 export type DropTarget = { documentId: string; zone: DropZone };
@@ -23,13 +16,13 @@ export function usePageDrag(
   expand: (documentId: string) => void,
 ) {
   const queryClient = useQueryClient();
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const sensors = useDragSensors();
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [target, setTarget] = useState<DropTarget | null>(null);
   const listKey = documentsQuery(workspaceId).queryKey;
   const move = useMutation(
     orpc.documents.update.mutationOptions({
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
       onSettled: () => queryClient.invalidateQueries({ queryKey: listKey }),
     }),
   );

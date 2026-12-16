@@ -2,7 +2,7 @@ import { and, eq, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm';
 import { files, messages } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import type { Logger } from '../lib/logger.ts';
-import type { Storage } from './file.ts';
+import type { Storage } from './index.ts';
 
 const sweepInterval = 60 * 60 * 1000;
 const unattachedLifetime = 24 * 60 * 60 * 1000;

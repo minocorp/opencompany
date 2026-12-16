@@ -1,5 +1,5 @@
 import { randomUUIDv7 } from 'node:crypto';
-import { and, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import * as Y from 'yjs';
@@ -11,10 +11,14 @@ import {
   replaceContent,
   toMarkdown,
 } from '@opencompany/editor';
-import { channels, documents as table, documentVersions, messages } from '@opencompany/db/schema';
+import { channels, documents as table, documentVersions } from '@opencompany/db/schema';
+import type { Database } from '@opencompany/db';
 import { documentFrom, loadState, syncDocumentMentions } from '../../collaboration/store.ts';
+import { escapeLike } from '../../lib/text.ts';
 import { authenticated } from '../../orpc/base.ts';
-import { requireMember } from '../workspaces/access.ts';
+import type { Services } from '../../services.ts';
+import { retireChannels } from '../channels/model.ts';
+import { requireMember, requireOwnerOrManager } from '../workspaces/access.ts';
 import {
   DocumentSummary,
   positionFor,
@@ -35,9 +39,28 @@ const Document = DocumentSummary.extend({ markdown: z.string() });
 
 const Version = z.object({ id: z.uuid(), createdAt: z.date(), editorIds: z.array(z.uuid()) });
 
-async function markdownOf(db: Parameters<typeof loadState>[0], documentId: string) {
+type DocumentAccess = Awaited<ReturnType<typeof requireDocument>>;
+
+function withoutRole(access: DocumentAccess) {
+  const { role: _, ...document } = access;
+  return document;
+}
+
+async function markdownOf(db: Database, documentId: string) {
   const loaded = await loadState(db, documentId);
   return toMarkdown(contentOf(documentFrom(loaded?.state ?? null)));
+}
+
+function contentChanged(
+  context: Services & { actor: { id: string } },
+  { id, workspaceId }: Pick<DocumentAccess, 'id' | 'workspaceId'>,
+) {
+  return context.events.write(context.actor.id, async (_tx, emit) =>
+    emit(workspaceId, {
+      type: 'document.updated',
+      data: { documentId: id, fields: ['content'] },
+    }),
+  );
 }
 
 export const documents = {
@@ -73,10 +96,8 @@ export const documents = {
     .input(DocumentId)
     .output(Document)
     .handler(async ({ input, context }) => {
-      const { role: _, ...document } = await requireDocument(
-        context.db,
-        input.documentId,
-        context.actor.id,
+      const document = withoutRole(
+        await requireDocument(context.db, input.documentId, context.actor.id),
       );
       return { ...document, markdown: await markdownOf(context.db, document.id) };
     }),
@@ -194,10 +215,7 @@ export const documents = {
           );
         }
         const fields = Object.keys(values);
-        if (fields.length === 0) {
-          const { role: _, ...unchanged } = current;
-          return unchanged;
-        }
+        if (fields.length === 0) return withoutRole(current);
         const [document] = await tx
           .update(table)
           .set({ ...values, updatedAt: new Date(), editorId: context.actor.id })
@@ -224,10 +242,8 @@ export const documents = {
     .input(DocumentId.extend({ markdown: Markdown, mode: z.enum(['replace', 'append']) }))
     .output(Document)
     .handler(async ({ input, context }) => {
-      const { role: _, ...document } = await requireDocument(
-        context.db,
-        input.documentId,
-        context.actor.id,
+      const document = withoutRole(
+        await requireDocument(context.db, input.documentId, context.actor.id),
       );
       const content = await parseMarkdown(context.db, document.workspaceId, input.markdown);
       const replacing = input.mode === 'replace';
@@ -241,12 +257,7 @@ export const documents = {
         .select(summaryColumns)
         .from(table)
         .where(eq(table.id, document.id));
-      await context.events.write(context.actor.id, async (_tx, emit) =>
-        emit(document.workspaceId, {
-          type: 'document.updated',
-          data: { documentId: document.id, fields: ['content'] },
-        }),
-      );
+      await contentChanged(context, document);
       return { ...updated!, markdown: await markdownOf(context.db, document.id) };
     }),
 
@@ -262,22 +273,19 @@ export const documents = {
     .input(DocumentId)
     .handler(async ({ input, context }) => {
       const document = await requireDocument(context.db, input.documentId, context.actor.id);
-      if (document.creatorId !== context.actor.id && document.role === 'member')
-        throw new ORPCError('FORBIDDEN', {
-          message: 'Only the creator or workspace admins can delete',
-        });
+      requireOwnerOrManager(
+        document.creatorId,
+        context.actor.id,
+        document.role,
+        'Only the creator or workspace admins can delete',
+      );
       await context.events.write(context.actor.id, async (tx, emit) => {
         const ids = await subtreeOf(tx, document.id);
         const channelIds = (
           await tx.select({ channelId: table.channelId }).from(table).where(inArray(table.id, ids))
         ).map(({ channelId }) => channelId);
-        const now = new Date();
         await tx.delete(table).where(eq(table.id, document.id));
-        await tx
-          .update(messages)
-          .set({ body: '', deletedAt: now })
-          .where(and(inArray(messages.channelId, channelIds), isNull(messages.deletedAt)));
-        await tx.update(channels).set({ archivedAt: now }).where(inArray(channels.id, channelIds));
+        await retireChannels(tx, channelIds);
         emit(document.workspaceId, { type: 'document.deleted', data: { documentIds: ids } });
       });
     }),
@@ -345,12 +353,7 @@ export const documents = {
         (doc) => replaceContent(doc, content),
         { newVersion: true },
       );
-      await context.events.write(context.actor.id, async (_tx, emit) =>
-        emit(document.workspaceId, {
-          type: 'document.updated',
-          data: { documentId: document.id, fields: ['content'] },
-        }),
-      );
+      await contentChanged(context, document);
     }),
 
   search: authenticated
@@ -373,9 +376,7 @@ export const documents = {
     .handler(async ({ input, context }) => {
       await requireMember(context.db, input.workspaceId, context.actor.id);
       const words = input.query.split(/\s+/);
-      const patterns = words.map(
-        (word) => `%${word.replaceAll(/[\\%_]/g, (character) => `\\${character}`)}%`,
-      );
+      const patterns = words.map((word) => `%${escapeLike(word)}%`);
       const rows = await context.db
         .select({ ...summaryColumns, text: table.text })
         .from(table)
@@ -399,11 +400,7 @@ export const documents = {
     }),
 };
 
-async function findVersion(
-  db: Parameters<typeof loadState>[0],
-  documentId: string,
-  versionId: string,
-) {
+async function findVersion(db: Database, documentId: string, versionId: string) {
   const [version] = await db
     .select({
       id: documentVersions.id,

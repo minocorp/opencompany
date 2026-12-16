@@ -1,13 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { viewerQuery, type Viewer } from '../api/session.ts';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 
 export function useProfile() {
   const queryClient = useQueryClient();
   const options = {
     onSuccess: (viewer: Viewer) => queryClient.setQueryData(viewerQuery().queryKey, viewer),
-    onError: (error: unknown) => toast.error(errorMessage(error)),
+    onError: toastError,
   };
   return {
     update: useMutation(orpc.users.updateProfile.mutationOptions(options)),

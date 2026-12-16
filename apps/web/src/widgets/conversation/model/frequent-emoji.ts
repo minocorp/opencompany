@@ -1,8 +1,7 @@
-import { useSyncExternalStore } from 'react';
+import { createStore } from '@/shared/lib';
 
 const storageKey = 'opencompany:frequent-emoji';
 const defaults = ['👍', '✅', '👀', '❤️', '😂'];
-const listeners = new Set<() => void>();
 
 function read(): Record<string, number> {
   try {
@@ -13,23 +12,18 @@ function read(): Record<string, number> {
   }
 }
 
-let snapshot = localStorage.getItem(storageKey) ?? '';
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+const stored = createStore(localStorage.getItem(storageKey) ?? '');
 
 export function recordEmoji(emoji: string) {
   const counts = read();
   counts[emoji] = (counts[emoji] ?? 0) + 1;
-  snapshot = JSON.stringify(counts);
-  localStorage.setItem(storageKey, snapshot);
-  for (const listener of listeners) listener();
+  const next = JSON.stringify(counts);
+  localStorage.setItem(storageKey, next);
+  stored.set(next);
 }
 
-function rank(stored: string, limit: number) {
-  const counts = stored ? read() : {};
+function rank(snapshot: string, limit: number) {
+  const counts = snapshot ? read() : {};
   const used = Object.entries(counts)
     .toSorted(([, left], [, right]) => right - left)
     .map(([emoji]) => emoji);
@@ -37,10 +31,5 @@ function rank(stored: string, limit: number) {
 }
 
 export function useFrequentEmoji(limit: number) {
-  const stored = useSyncExternalStore(
-    subscribe,
-    () => snapshot,
-    () => '',
-  );
-  return rank(stored, limit);
+  return rank(stored.useValue(), limit);
 }

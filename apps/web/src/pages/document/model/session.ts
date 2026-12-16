@@ -1,8 +1,8 @@
 import { HocuspocusProvider, WebSocketStatus } from '@hocuspocus/provider';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import * as Y from 'yjs';
+import { cursorColor } from '@opencompany/editor';
 import type { Viewer } from '@/entities/session';
-import { caretColor } from '../lib/caret-color.ts';
 
 export type Peer = { clientId: number; id: string; name: string; color: string };
 
@@ -54,7 +54,7 @@ function hold(key: string, entry: Entry) {
 export function useDocumentSession(documentId: string, viewer: Viewer) {
   const opened = useMemo(
     () =>
-      sessionFor(documentId, { id: viewer.id, name: viewer.name, color: caretColor(viewer.id) }),
+      sessionFor(documentId, { id: viewer.id, name: viewer.name, color: cursorColor(viewer.id) }),
     [documentId, viewer.id, viewer.name],
   );
   useEffect(() => hold(opened.key, opened.entry), [opened]);

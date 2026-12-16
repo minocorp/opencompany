@@ -4,10 +4,11 @@ import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { runs as table, runSteps, type JsonObject } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
-import { authenticated } from '../../orpc/base.ts';
-import { endedStatuses, runLimitReached, startRun } from '../../bots/runs.ts';
-import { isManager, requireChannel, requireJoined } from '../channels/access.ts';
+import { authenticated, requireBotActor } from '../../orpc/base.ts';
+import { announceRun, endedStatuses, runLimitReached, startRun } from './model.ts';
+import { requireChannel, requireJoined } from '../channels/access.ts';
 import { requireThreadRoot } from '../messages/access.ts';
+import { requireOwnerOrManager } from '../workspaces/access.ts';
 
 const Step = z.object({
   id: z.uuid(),
@@ -98,19 +99,6 @@ async function requireOwnRun(context: Context, runId: string) {
   return run;
 }
 
-async function announce(
-  context: Context,
-  run: { id: string; workspaceId: string; channelId: string },
-) {
-  await context.events.write(context.actor.id, async (_tx, emit) =>
-    emit(
-      run.workspaceId,
-      { type: 'run.updated', data: { runId: run.id } },
-      { channelId: run.channelId },
-    ),
-  );
-}
-
 const isEnded = (status: string) => (endedStatuses as readonly string[]).includes(status);
 
 const requireGoing = (run: { status: string }) => {
@@ -181,8 +169,7 @@ export const runs = {
     )
     .output(Run)
     .handler(async ({ input, context }) => {
-      if (context.actor.kind !== 'bot')
-        throw new ORPCError('FORBIDDEN', { message: 'Only bots have runs' });
+      requireBotActor(context.actor, 'Only bots have runs');
       const channel = await requireChannel(context.db, input.channelId, context.actor.id);
       requireJoined(channel);
       if (input.threadId) await requireThreadRoot(context.db, input.threadId, channel.id);
@@ -199,7 +186,7 @@ export const runs = {
         title: input.title ?? null,
       });
       const run = await findRun(context.db, runId);
-      await announce(context, run);
+      await announceRun(context.events, context.actor.id, run);
       const [found] = await withSteps(context.db, [run]);
       return found!;
     }),
@@ -253,7 +240,7 @@ export const runs = {
           .update(runSteps)
           .set({ status: input.status === 'completed' ? 'done' : 'failed', endedAt: new Date() })
           .where(and(eq(runSteps.runId, run.id), eq(runSteps.status, 'running')));
-      await announce(context, run);
+      await announceRun(context.events, context.actor.id, run);
       const [found] = await withSteps(context.db, [await findRun(context.db, run.id)]);
       return found!;
     }),
@@ -297,7 +284,7 @@ export const runs = {
         await tx.update(table).set({ lastActiveAt: new Date() }).where(eq(table.id, run.id));
         return created!;
       });
-      await announce(context, run);
+      await announceRun(context.events, context.actor.id, run);
       return step;
     }),
 
@@ -329,7 +316,7 @@ export const runs = {
         .where(and(eq(runSteps.id, input.stepId), eq(runSteps.runId, run.id)))
         .returning();
       if (!step) throw new ORPCError('NOT_FOUND');
-      await announce(context, run);
+      await announceRun(context.events, context.actor.id, run);
       return step;
     }),
 
@@ -348,10 +335,12 @@ export const runs = {
     .handler(async ({ input, context }) => {
       const run = await findRun(context.db, input.runId);
       const channel = await requireChannel(context.db, run.channelId, context.actor.id);
-      if (run.requestedBy !== context.actor.id && !isManager(channel))
-        throw new ORPCError('FORBIDDEN', {
-          message: 'Only the person who asked or an admin can stop this',
-        });
+      requireOwnerOrManager(
+        run.requestedBy,
+        context.actor.id,
+        channel.role,
+        'Only the person who asked or an admin can stop this',
+      );
       requireGoing(run);
       const [requested] = await context.db
         .update(table)
@@ -369,7 +358,7 @@ export const runs = {
             priority: true,
           },
         ]);
-        await announce(context, run);
+        await announceRun(context.events, context.actor.id, run);
       }
       const [found] = await withSteps(context.db, [await findRun(context.db, run.id)]);
       return found!;

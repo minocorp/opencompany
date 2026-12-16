@@ -11,11 +11,12 @@ function cityOf(timeZone: string) {
   return (timeZone.split('/').at(-1) ?? timeZone).replaceAll('_', ' ');
 }
 
-export function timeZoneLabel(timeZone: string, now = new Date()) {
-  return `${cityOf(timeZone)} (${offsetOf(timeZone, now).name})`;
+export function timeZoneLabel(timeZone: string) {
+  return `${cityOf(timeZone)} (${offsetOf(timeZone, new Date()).name})`;
 }
 
-export function timeZoneOptions(now = new Date()) {
+export function timeZoneOptions() {
+  const now = new Date();
   return Intl.supportedValuesOf('timeZone')
     .map((timeZone) => ({ timeZone, offset: offsetOf(timeZone, now) }))
     .toSorted(
@@ -29,5 +30,3 @@ export function timeZoneOptions(now = new Date()) {
       keywords: [timeZone, cityOf(timeZone), offset.name],
     }));
 }
-
-export const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;

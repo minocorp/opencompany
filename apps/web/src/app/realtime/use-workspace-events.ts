@@ -45,15 +45,24 @@ export function useWorkspaceEvents(workspaceId: string, viewerId: string, onLost
       }
     };
     const onSignal = (signal: WorkspaceSignal) => {
-      if (signal.type === 'presence') setOnline(workspaceId, signal.data.online);
-      else if (signal.type === 'stream') applyStream(queryClient, signal.data);
-      else
-        noteTyping(
-          signal.data.channelId,
-          signal.data.threadId,
-          signal.data.userId,
-          signal.data.status,
-        );
+      switch (signal.type) {
+        case 'presence':
+          setOnline(workspaceId, signal.data.online);
+          break;
+        case 'stream':
+          applyStream(queryClient, signal.data);
+          break;
+        case 'typing':
+          noteTyping(
+            signal.data.channelId,
+            signal.data.threadId,
+            signal.data.userId,
+            signal.data.status,
+          );
+          break;
+        default:
+          signal satisfies never;
+      }
     };
     void follow({
       workspaceId,

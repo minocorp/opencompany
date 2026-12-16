@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness, origin } from './testing/harness.ts';
+import { createHarness, origin, type Harness } from './testing/harness.ts';
 
 describe('account', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
+  let t: Harness;
 
   async function signIn(email: string, password: string, userAgent: string) {
     const response = await t.fetch('/auth/sign-in', {

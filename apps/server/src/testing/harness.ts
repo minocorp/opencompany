@@ -12,23 +12,11 @@ import { migrate, type Channel } from '@opencompany/db';
 import { drizzle } from 'drizzle-orm/pglite';
 import { pino } from 'pino';
 import { createApp } from '../app.ts';
-import { createCollaboration } from '../collaboration/collaboration.ts';
-import { createBroker } from '../events/broker.ts';
-import { createEventLog } from '../events/log.ts';
 import { createLifecycle } from '../lifecycle.ts';
-import { createLive } from '../live/live.ts';
-import { createDesktop } from '../notifications/desktop.ts';
-import { createPush } from '../notifications/push.ts';
 import type { ApiClient } from '../orpc/router.ts';
+import { createServices } from '../services.ts';
 import { diskStorage } from '../storage/disk.ts';
 import { createJanitor } from '../storage/janitor.ts';
-import { createAnnouncer } from '../bots/announce.ts';
-import { createBotPlatform } from '../bots/platform.ts';
-import { createResultHandler } from '../modules/tools/results.ts';
-import { createStreamCloser } from '../modules/messages/streams.ts';
-import { createInbox } from '../notifications/inbox.ts';
-import { createCycleClock } from '../modules/cycles/clock.ts';
-import { createCallKeeper } from '../modules/calls/keeper.ts';
 import { createFakeMedia } from './media.ts';
 import type { ExternalIdentity, IdentityProvider } from '../auth/google.ts';
 import { generateToken } from '../auth/token.ts';
@@ -45,6 +33,10 @@ export const json = (body: unknown) => ({
 type Sent = { to: string; subject: string; text: string; html: string };
 
 type Pushed = { endpoint: string; payload: { title: string; body: string; url: string } };
+
+export type Harness = Awaited<ReturnType<typeof createHarness>>;
+
+export type Member = Awaited<ReturnType<Harness['join']>>;
 
 export async function createHarness() {
   const storage = diskStorage(await mkdtemp(join(tmpdir(), 'opencompany-files-')));
@@ -84,6 +76,7 @@ export async function createHarness() {
     pushed.push({ endpoint: subscription.endpoint, payload: JSON.parse(String(payload)) });
     return { statusCode: 201, body: '', headers: {} };
   };
+  let accounts = 0;
   const pglite = new PGlite({ extensions: { pg_trgm } });
   const db = drizzle({ client: pglite });
   await migrate(db);
@@ -111,33 +104,34 @@ export async function createHarness() {
     /** Where a real browser reaches this instance, for tests that drive one. */
     publicOrigin?: string;
   } = {}) {
-    const logger = pino({ level: process.env.TEST_LOG_LEVEL ?? 'silent' });
-    const broker = createBroker(db, channel, logger);
-    await broker.start();
-    const live = createLive(db, channel, logger);
-    await live.start();
-    const desktop = createDesktop(db, channel, logger);
-    await desktop.start();
-
-    const events = createEventLog(db, broker);
-    const inbox = createInbox(db, events, logger);
-    const bots = createBotPlatform({ db, channel, logger, events, broker, live, post: receive });
-    bots.onSettled(createResultHandler(db, events, logger));
-    await bots.start();
-    const announce = createAnnouncer(db, bots, logger);
-    const collaboration = createCollaboration(
+    const fakeMedia = createFakeMedia();
+    const {
+      services,
+      broker,
+      live,
+      desktop,
+      bots,
+      announce,
+      inbox,
+      collaboration,
+      cycleClock,
+      callKeeper,
+    } = await createServices({
       db,
       channel,
-      logger,
-      (documentId, userIds, editorId) => {
-        void inbox.documentMentions(documentId, userIds, editorId);
-        void announce.documentMentions(documentId, userIds, editorId);
-      },
-    );
-    await collaboration.start();
-    const cycleClock = createCycleClock(db, events, logger);
-    const fakeMedia = createFakeMedia();
-    const callKeeper = createCallKeeper(db, events, fakeMedia.media, logger);
+      logger: pino({ level: process.env.TEST_LOG_LEVEL ?? 'silent' }),
+      media: fakeMedia.media,
+      secureCookies: false,
+      storage,
+      push: { subject: 'mailto:push@localhost', send },
+      post: receive,
+      publicUrl: publicOrigin,
+      maxUploadBytes: 1024 * 1024,
+      mailer,
+      signUpMode,
+      google: offersGoogle ? google : null,
+      fetchClientDocument,
+    });
     const lifecycle = createLifecycle();
     lifecycle.onShutdown(() => bots.stop());
     lifecycle.onShutdown(() => collaboration.stop());
@@ -145,29 +139,6 @@ export async function createHarness() {
     lifecycle.onShutdown(() => live.stop());
     lifecycle.onShutdown(() => desktop.stop());
 
-    const services = {
-      db,
-      collaboration,
-      events,
-      logger,
-      live,
-      media: fakeMedia.media,
-      callKeeper,
-      secureCookies: false,
-      storage,
-      push: createPush(db, logger, { subject: 'mailto:push@localhost', desktop, send }),
-      desktop,
-      bots,
-      announce,
-      inbox,
-      publicUrl: publicOrigin,
-      maxUploadBytes: 1024 * 1024,
-      mailer,
-      signUpMode,
-      google: offersGoogle ? google : null,
-      fetchClientDocument,
-    };
-    bots.onInterrupted(createStreamCloser(services));
     const { app, injectWebSocket } = createApp(services, lifecycle, publicOrigin, webRoot);
 
     async function listen(requestedPort = 0) {
@@ -208,6 +179,18 @@ export async function createHarness() {
       return { response, cookie, rpc: client({ cookie, origin: publicOrigin }) };
     }
 
+    async function join(
+      inviter: { rpc: ApiClient },
+      workspaceId: string,
+      { role = 'member' }: { role?: 'admin' | 'member' } = {},
+    ) {
+      const person = await signUp(`person${++accounts}@example.com`);
+      const { token } = await inviter.rpc.invitations.create({ workspaceId, role });
+      await person.rpc.invitations.accept({ token });
+      const { id, name } = await person.rpc.users.me();
+      return { ...person, id, name };
+    }
+
     async function connectMcp(token: string) {
       const mcp = new Client({ name: 'test-agent', version: '0.0.0' });
       await mcp.connect(
@@ -227,11 +210,12 @@ export async function createHarness() {
       announce,
       inbox,
       cycleClock,
-      callKeeper,
+      callKeeper: callKeeper!,
       media: fakeMedia,
       fetch,
       client,
       signUp,
+      join,
       connectMcp,
       listen,
     };
@@ -251,6 +235,16 @@ export async function createHarness() {
     startInstance,
     ...(await startInstance()),
   };
+}
+
+export async function openRoom(
+  { workspaceId, creator, joiner }: { workspaceId: string; creator: Member; joiner: Member },
+  name: string,
+  kind: 'public' | 'private' = 'public',
+) {
+  const created = await creator.rpc.channels.create({ workspaceId, name, kind });
+  if (kind === 'public') await joiner.rpc.channels.join({ channelId: created.id });
+  return created.id;
 }
 
 export async function nextEvent<Item extends object>(stream: AsyncIterator<Item>) {

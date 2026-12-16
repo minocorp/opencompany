@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
-import { createHarness, json } from './testing/harness.ts';
+import { createHarness, json, type Harness } from './testing/harness.ts';
 
 const password = 'correct-horse-battery';
 
 describe('sign-up and password reset', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
+  let t: Harness;
 
   beforeAll(async () => {
     t = await createHarness();

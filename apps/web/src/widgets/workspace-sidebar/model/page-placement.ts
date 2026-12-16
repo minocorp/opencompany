@@ -1,4 +1,4 @@
-import type { DocumentSummary } from '@/entities/document';
+import { isDescendantOf, type DocumentSummary } from '@/entities/document';
 
 export type DropZone = 'before' | 'inside' | 'after';
 
@@ -12,15 +12,6 @@ export function zoneAt(ratio: number): DropZone {
   return 'inside';
 }
 
-function isWithin(documents: DocumentSummary[], documentId: string, ancestorId: string) {
-  const byId = new Map(documents.map((document) => [document.id, document]));
-  for (let current = byId.get(documentId); current;) {
-    if (current.id === ancestorId) return true;
-    current = current.parentId ? byId.get(current.parentId) : undefined;
-  }
-  return false;
-}
-
 export function placementFor(
   documents: DocumentSummary[],
   movingId: string,
@@ -28,7 +19,7 @@ export function placementFor(
   zone: DropZone,
   targetOpen: boolean,
 ): Placement | null {
-  if (isWithin(documents, targetId, movingId)) return null;
+  if (isDescendantOf(documents, targetId, movingId)) return null;
   const target = documents.find(({ id }) => id === targetId);
   if (!target) return null;
   const siblings = documents.filter(

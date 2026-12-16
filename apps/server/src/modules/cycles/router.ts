@@ -1,7 +1,7 @@
 import { openapi } from '@orpc/openapi';
 import { z } from 'zod';
 import { authenticated } from '../../orpc/base.ts';
-import { requireTeam } from '../issues/access.ts';
+import { requireTeam } from '../teams/model.ts';
 import { Cycle, listCycles, syncCycles } from './model.ts';
 
 export const cycles = {

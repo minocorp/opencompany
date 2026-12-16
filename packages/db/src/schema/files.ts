@@ -3,15 +3,13 @@ import { messages } from './chat.ts';
 import { documents } from './documents.ts';
 import { createdAt, id } from './columns.ts';
 import { users } from './identity.ts';
-import { workspaces } from './workspaces.ts';
+import { workspaceRef } from './workspaces.ts';
 
 export const files = snakeCase.table(
   'files',
   {
     id: id(),
-    workspaceId: uuid()
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    workspaceId: workspaceRef(),
     uploaderId: uuid().references(() => users.id, { onDelete: 'set null' }),
     messageId: uuid().references(() => messages.id, { onDelete: 'cascade' }),
     documentId: uuid().references(() => documents.id, { onDelete: 'set null' }),

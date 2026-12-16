@@ -1,21 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-  CopyIcon,
-  EllipsisIcon,
-  HeadphonesIcon,
-  LinkIcon,
-  PlusIcon,
-  Trash2Icon,
-  UsersIcon,
-} from 'lucide-react';
+import { CopyIcon, HeadphonesIcon, LinkIcon, PlusIcon, Trash2Icon, UsersIcon } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from '@opencompany/ui/components/dropdown-menu';
 import {
   Empty,
   EmptyContent,
@@ -34,11 +20,11 @@ import {
   type CallLink,
 } from '@/entities/call';
 import type { Viewer } from '@/entities/session';
-import type { Workspace } from '@/entities/workspace';
+import { canManage, type Workspace } from '@/entities/workspace';
 import { useCallSession, useCallTitle } from '@/features/call';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { copyText, useDocumentTitle } from '@/shared/lib';
-import { DropdownMenuActions, GroupHeading, menuActions } from '@/shared/ui';
+import { ActionsMenu, GroupHeading, menuActions } from '@/shared/ui';
 import { CreateAction, PageHeader } from '@/widgets/page-header';
 import { CreateLinkDialog } from './create-link-dialog.tsx';
 
@@ -144,23 +130,19 @@ function LinkRow({
   const enter = useMutation(
     orpc.callLinks.enter.mutationOptions({
       onSuccess: (call) => void session.join(call.id),
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
-  const update = useMutation(
-    orpc.callLinks.update.mutationOptions({ onError: (error) => toast.error(errorMessage(error)) }),
-  );
-  const remove = useMutation(
-    orpc.callLinks.delete.mutationOptions({ onError: (error) => toast.error(errorMessage(error)) }),
-  );
-  const canManage = link.createdBy === viewer.id || workspace.role !== 'member';
+  const update = useMutation(orpc.callLinks.update.mutationOptions({ onError: toastError }));
+  const remove = useMutation(orpc.callLinks.delete.mutationOptions({ onError: toastError }));
+  const manageable = canManage(workspace, link.createdBy, viewer.id);
   const actions = menuActions(
-    canManage && {
+    manageable && {
       label: link.guestsAllowed ? 'Members only' : 'Let guests ask to join',
       icon: UsersIcon,
       onSelect: () => update.mutate({ linkId: link.id, guestsAllowed: !link.guestsAllowed }),
     },
-    canManage && {
+    manageable && {
       label: 'Retire link',
       icon: Trash2Icon,
       destructive: true,
@@ -199,16 +181,7 @@ function LinkRow({
         {inside ? 'Open' : link.activeCallId ? 'Join' : 'Start'}
       </Button>
       {actions.length > 0 && (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={<Button size="icon-xs" variant="ghost" aria-label="Link options" />}
-          >
-            <EllipsisIcon />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-48">
-            <DropdownMenuActions actions={actions} />
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ActionsMenu label="Link options" size="icon-xs" className="min-w-48" actions={actions} />
       )}
     </div>
   );

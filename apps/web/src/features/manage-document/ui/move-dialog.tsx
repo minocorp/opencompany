@@ -8,20 +8,12 @@ import {
   CommandItem,
   CommandList,
 } from '@opencompany/ui/components/command';
-import { DocumentIcon, documentTitle, type DocumentSummary } from '@/entities/document';
-
-function descendantsOf(documents: DocumentSummary[], documentId: string) {
-  const found = new Set([documentId]);
-  for (let grew = true; grew;) {
-    grew = false;
-    for (const document of documents)
-      if (document.parentId && found.has(document.parentId) && !found.has(document.id)) {
-        found.add(document.id);
-        grew = true;
-      }
-  }
-  return found;
-}
+import {
+  descendantIds,
+  DocumentIcon,
+  documentTitle,
+  type DocumentSummary,
+} from '@/entities/document';
 
 export function MoveDialog({
   document,
@@ -36,7 +28,7 @@ export function MoveDialog({
   onOpenChange: (open: boolean) => void;
   onMove: (parentId: string | null) => void;
 }) {
-  const excluded = descendantsOf(documents, document.id);
+  const excluded = descendantIds(documents, document.id);
   const targets = documents.filter(
     (candidate) => !excluded.has(candidate.id) && candidate.id !== document.parentId,
   );

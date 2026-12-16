@@ -1,18 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { EllipsisIcon, HashIcon, LinkIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { HashIcon, LinkIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { cn } from '@opencompany/ui/lib/utils';
 import { Button } from '@opencompany/ui/components/button';
 import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from '@opencompany/ui/components/dropdown-menu';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@opencompany/ui/components/empty';
-import { Spinner } from '@opencompany/ui/components/spinner';
 import { channelQuery } from '@/entities/channel';
 import {
   issueLink,
@@ -20,18 +12,22 @@ import {
   issuesQuery,
   StatusIcon,
   teamsQuery,
+  useUpdateIssue,
   type Issue,
   type Team,
 } from '@/entities/issue';
 import type { Viewer } from '@/entities/session';
-import type { Workspace } from '@/entities/workspace';
+import { canManage, type Workspace } from '@/entities/workspace';
 import { useBotActions } from '@/features/bot-ui';
 import { openCreateIssue } from '@/features/create-issue';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { copyText, useDocumentTitle } from '@/shared/lib';
 import {
-  DropdownMenuActions,
+  ActionsMenu,
+  EditableTitle,
+  Loading,
   menuActions,
+  NotFound,
   objectBody,
   PropertiesPanel,
   Section,
@@ -42,7 +38,6 @@ import { PageHeader } from '@/widgets/page-header';
 import { useIssueActivity } from './issue-activity.tsx';
 import { IssueDescription } from './issue-description.tsx';
 import { IssueProperties } from './issue-properties.tsx';
-import { IssueTitle } from './issue-title.tsx';
 import { FavoriteButton } from '@/features/favorite';
 
 export function IssuePage({
@@ -60,6 +55,7 @@ export function IssuePage({
 }) {
   const navigate = useNavigate();
   const issue = useQuery(issueQuery(workspace.id, identifier));
+  const update = useUpdateIssue();
   const { data: teams } = useQuery(teamsQuery(workspace.id));
   const channel = useQuery({
     ...channelQuery(issue.data?.channelId ?? ''),
@@ -73,20 +69,8 @@ export function IssuePage({
   );
 
   if (issue.isError)
-    return (
-      <Empty className="h-full">
-        <EmptyHeader>
-          <EmptyTitle>Issue not found</EmptyTitle>
-          <EmptyDescription>{identifier} may have been deleted.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
-  if (!issue.data || !team || !channel.data)
-    return (
-      <div className="flex h-full items-center justify-center">
-        <Spinner />
-      </div>
-    );
+    return <NotFound title="Issue not found">{identifier} may have been deleted.</NotFound>;
+  if (!issue.data || !team || !channel.data) return <Loading />;
 
   const current = issue.data;
   return (
@@ -100,7 +84,13 @@ export function IssuePage({
         <div className={cn('px-4', objectBody, 'pb-3')}>
           <div className="grid gap-3">
             <ParentLink issue={current} workspace={workspace} />
-            <IssueTitle key={current.id} issue={current} />
+            <EditableTitle
+              key={current.id}
+              value={current.title}
+              label="Issue title"
+              maxLength={255}
+              onSave={(title) => update(current, { title })}
+            />
             <IssueDescription issue={current} workspace={workspace} viewer={viewer} />
           </div>
           <div className="md:hidden">
@@ -152,7 +142,7 @@ function IssueHeader({
           to: '/$workspace/team/$teamKey',
           params: { workspace: workspace.slug, teamKey: team.key },
         }),
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
   const botActions = useBotActions(workspace.id, 'issue_action', { issueId: issue.id });
@@ -168,7 +158,7 @@ function IssueHeader({
       onSelect: () => void copyText(issue.identifier, 'Identifier copied'),
     },
     ...botActions,
-    (issue.creatorId === viewer.id || workspace.role !== 'member') && {
+    canManage(workspace, issue.creatorId, viewer.id) && {
       label: 'Delete issue',
       icon: Trash2Icon,
       destructive: true,
@@ -189,16 +179,7 @@ function IssueHeader({
       title={issue.identifier}
     >
       <FavoriteButton workspaceId={workspace.id} target={{ issueId: issue.id }} />
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button size="icon-sm" variant="ghost" aria-label="Issue options" />}
-        >
-          <EllipsisIcon />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-44">
-          <DropdownMenuActions actions={actions} />
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ActionsMenu label="Issue options" className="min-w-44" actions={actions} />
       <ConfirmDialog
         open={deleting}
         onOpenChange={setDeleting}

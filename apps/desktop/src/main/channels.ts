@@ -17,3 +17,5 @@ export const channels = {
 } as const;
 
 export type ScreenSource = { id: string; name: string; thumbnail: string; screen: boolean };
+
+export type ScreenChoice = { id: string; audio: boolean };

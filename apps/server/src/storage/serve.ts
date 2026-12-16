@@ -1,10 +1,4 @@
-export type StoredFile = { id: string; name: string; contentType: string; size: number };
-
-export type Storage = {
-  put(file: StoredFile, content: Blob): Promise<void>;
-  serve(file: StoredFile, range?: string | null): Promise<Response>;
-  delete(id: string): Promise<void>;
-};
+import type { StoredFile } from './index.ts';
 
 const inlineTypes =
   /^(?:image\/(?:png|jpeg|gif|webp|avif)|video\/(?:mp4|webm)|audio\/[\w.+-]+|application\/pdf)$/;

@@ -1,15 +1,6 @@
-import {
-  boolean,
-  index,
-  pgEnum,
-  snakeCase,
-  text,
-  timestamp,
-  unique,
-  uuid,
-} from 'drizzle-orm/pg-core';
-import { createdAt, id } from './columns.ts';
-import { users } from './identity.ts';
+import { boolean, index, pgEnum, snakeCase, text, unique, uuid } from 'drizzle-orm/pg-core';
+import { createdAt, id, timestamptz } from './columns.ts';
+import { userRef } from './identity.ts';
 
 /**
  * Apps that connect to /mcp with OAuth. The id is the client_id: the URL of the app's metadata
@@ -20,7 +11,7 @@ export const oauthClients = snakeCase.table('oauth_clients', {
   name: text().notNull(),
   redirectUris: text().array().notNull(),
   /** When a metadata document should be fetched again; null for registered apps. */
-  refreshAt: timestamp({ withTimezone: true }),
+  refreshAt: timestamptz(),
   createdAt: createdAt(),
 });
 
@@ -29,14 +20,12 @@ export const oauthConnections = snakeCase.table(
   'oauth_connections',
   {
     id: id(),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    userId: userRef(),
     clientId: text()
       .notNull()
       .references(() => oauthClients.id, { onDelete: 'cascade' }),
     write: boolean().notNull(),
-    lastUsedAt: timestamp({ withTimezone: true }),
+    lastUsedAt: timestamptz(),
     createdAt: createdAt(),
   },
   (table) => [unique().on(table.userId, table.clientId)],
@@ -60,8 +49,8 @@ export const oauthTokens = snakeCase.table(
     family: uuid().notNull(),
     challenge: text(),
     redirectUri: text(),
-    usedAt: timestamp({ withTimezone: true }),
-    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    usedAt: timestamptz(),
+    expiresAt: timestamptz().notNull(),
     createdAt: createdAt(),
   },
   (table) => [

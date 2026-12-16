@@ -11,11 +11,10 @@ import {
   SettingsIcon,
 } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
 import { categoriesQuery, channelLink, type Channel } from '@/entities/channel';
-import type { Workspace } from '@/entities/workspace';
-import { errorMessage, orpc } from '@/shared/api';
+import { canManage, type Workspace } from '@/entities/workspace';
+import { orpc, toastError } from '@/shared/api';
 import { copyText } from '@/shared/lib';
 import { menuActions } from '@/shared/ui';
 import { ChannelSettingsDialog } from './channel-settings-dialog.tsx';
@@ -31,7 +30,7 @@ export function useChannelActions(channel: Channel, workspace: Workspace, viewer
   const close = (open: boolean) => !open && setDialog(null);
   const options = {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.channels.key() }),
-    onError: (error: unknown) => toast.error(errorMessage(error)),
+    onError: toastError,
   };
   const markRead = useMutation(orpc.channels.markRead.mutationOptions(options));
   const leave = useMutation(orpc.channels.leave.mutationOptions(options));
@@ -44,11 +43,11 @@ export function useChannelActions(channel: Channel, workspace: Workspace, viewer
   const room = channel.kind !== 'direct';
   const unread = channel.joined && (channel.unreadCount > 0 || channel.mentionCount > 0);
   const active = channel.joined && !channel.archivedAt;
-  const canManage = workspace.role !== 'member' || channel.createdBy === viewerId;
-  const canArchive = room && !channel.archivedAt && canManage;
+  const manageable = canManage(workspace, channel.createdBy, viewerId);
+  const canArchive = room && !channel.archivedAt && manageable;
   const { data: categories = [] } = useQuery({
     ...categoriesQuery(workspace.id),
-    enabled: room && canManage,
+    enabled: room && manageable,
   });
 
   const actions = menuActions(
@@ -66,7 +65,7 @@ export function useChannelActions(channel: Channel, workspace: Workspace, viewer
       active && { label: 'Channel settings', icon: SettingsIcon, onSelect: () => show('settings') },
     room &&
       active &&
-      canManage &&
+      manageable &&
       categories.length > 0 && {
         label: 'Move to category',
         icon: FolderInputIcon,
@@ -111,8 +110,8 @@ export function useChannelActions(channel: Channel, workspace: Workspace, viewer
         <ChannelSettingsDialog
           key={opened}
           channel={channel}
-          canRename={canManage}
-          canMove={canManage}
+          canRename={manageable}
+          canMove={manageable}
           open={dialog === 'settings'}
           onOpenChange={close}
         />
@@ -128,7 +127,7 @@ export function useChannelActions(channel: Channel, workspace: Workspace, viewer
     </>
   );
 
-  const openSettings = room && active && canManage ? () => show('settings') : undefined;
+  const openSettings = room && active && manageable ? () => show('settings') : undefined;
 
   return { actions, dialogs, openSettings };
 }

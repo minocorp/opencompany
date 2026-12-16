@@ -10,7 +10,7 @@ export {
   plainText,
   replaceContent,
   toMarkdown,
-  type Block,
 } from './content.ts';
-export { contentField, documentExtensions, type ExtensionOptions } from './extensions.ts';
-export { settleAllSuggestions, settleSuggestion, suggest, suggestionAt } from './suggestions.ts';
+export { cursorColor } from './cursor.ts';
+export { contentField, documentExtensions } from './extensions.ts';
+export { settleSuggestion, suggest, suggestionAt } from './suggestions.ts';

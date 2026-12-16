@@ -1,15 +1,14 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Spinner } from '@opencompany/ui/components/spinner';
 import { cn } from '@opencompany/ui/lib/utils';
 import { channelPlace, type Channel } from '@/entities/channel';
-import { useMembers } from '@/entities/member';
+import { nameLookup, useMembers } from '@/entities/member';
 import { messageQuery, messagesQuery, type Message } from '@/entities/message';
 import type { Viewer } from '@/entities/session';
-import type { Workspace } from '@/entities/workspace';
-import { errorMessage, orpc } from '@/shared/api';
-import { buildRows, type ActivityItem } from '../lib/rows.ts';
+import { isManager, type Workspace } from '@/entities/workspace';
+import { orpc, toastError } from '@/shared/api';
+import { Loading } from '@/shared/ui';
+import { buildRows, editLastOwn, mergeOutgoing, type ActivityItem } from '../lib/rows.ts';
 import { draftKey } from '../model/drafts.ts';
 import { useMarkRead } from '../model/mark-read.ts';
 import { useToggleReaction } from '../model/reactions.ts';
@@ -75,7 +74,7 @@ export function Conversation({
   const [holdingUnread, setHoldingUnread] = useState(false);
   const markUnread = useMutation(
     orpc.channels.markUnread.mutationOptions({
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
 
@@ -107,20 +106,16 @@ export function Conversation({
   );
   useMarkRead(channel, history.data?.pages[0]?.[0]?.id, atBottom && !holdingUnread);
 
-  const rows = useMemo(() => {
-    const known = new Set(loaded.map((message) => message.id));
-    return buildRows(
-      [
-        ...loaded.map((message) => ({ message, delivery: 'sent' as const })),
-        ...outgoing
-          .filter(({ message }) => !known.has(message.id))
-          .map(({ message, state }) => ({ message, delivery: state })),
-      ],
-      !history.hasNextPage && history.isSuccess,
-      readMarker && layout === 'chat' ? readMarker : undefined,
-      privately,
-    );
-  }, [loaded, outgoing, history.hasNextPage, history.isSuccess, readMarker, layout, privately]);
+  const rows = useMemo(
+    () =>
+      buildRows(
+        mergeOutgoing(loaded, outgoing),
+        !history.hasNextPage && history.isSuccess,
+        readMarker && layout === 'chat' ? readMarker : undefined,
+        privately,
+      ),
+    [loaded, outgoing, history.hasNextPage, history.isSuccess, readMarker, layout, privately],
+  );
   const focusInChannel = threadId ? undefined : focusMessageId;
   const focusLoaded = focusInChannel ? loaded.some(({ id }) => id === focusInChannel) : true;
   const oldestLoaded = loaded[0]?.id;
@@ -138,23 +133,17 @@ export function Conversation({
       ).length
     : 0;
 
-  const nameOf = (userId: string) => members.byId.get(userId)?.name ?? 'Unknown';
-  const editLast = () => {
-    const last = loaded.findLast((message) => message.authorId === viewer.id && !message.deletedAt);
-    if (!last) return false;
-    setEditingId(last.id);
-    return true;
-  };
+  const nameOf = nameLookup(members.byId, 'Unknown');
+  const editLast = () => editLastOwn(loaded, viewer.id, setEditingId);
   const sendingOf = (message: Message) =>
     outgoing.find((item) => item.message.id === message.id)?.sending;
 
   const context: RowContext = {
-    workspaceId: workspace.id,
-    workspaceSlug: workspace.slug,
+    workspace,
     viewerId: viewer.id,
     members: members.byId,
     direct: channel.kind === 'direct',
-    canModerate: workspace.role !== 'member',
+    canModerate: isManager(workspace),
     canPost,
     editingId,
     setEditingId,
@@ -203,15 +192,12 @@ export function Conversation({
       onEditLast={editLast}
       draft={draftKey(channel.id, null)}
       {...(variant === 'chat' && commandable && { assist: slash.assist, ref: slash.controls })}
-      onSubmit={(body, attachments, text) => {
-        if (variant === 'chat' && commandable && attachments.length === 0) {
-          const outcome = slash.intercept(text);
-          if (outcome === 'keep') return false;
-          if (outcome === 'handled') return;
-        }
-        setHoldingUnread(false);
-        sender.send(channel.id, null, body, attachments);
-      }}
+      onSubmit={(body, attachments, text) =>
+        slash.submit(variant === 'chat' && commandable, text, attachments, () => {
+          setHoldingUnread(false);
+          sender.send(channel.id, null, body, attachments);
+        })
+      }
     />
   );
 
@@ -220,9 +206,7 @@ export function Conversation({
       <section className={cn('flex min-w-0 flex-1 flex-col', threadId && 'hidden md:flex')}>
         {header}
         {history.isPending ? (
-          <div className="flex flex-1 items-center justify-center">
-            <Spinner />
-          </div>
+          <Loading className="flex-1" />
         ) : (
           <Timeline
             key={channel.id}

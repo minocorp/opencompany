@@ -8,10 +8,8 @@ import {
   type Session,
   type Streams,
 } from 'electron';
-import { isInside } from './rules.ts';
-import { store } from './store.ts';
-import { mainWindow, pageUrl, preloadPath } from './window.ts';
-import type { ScreenSource } from './channels.ts';
+import { isOnServer, mainWindow, pageUrl, preloadPath } from './window.ts';
+import type { ScreenChoice, ScreenSource } from './channels.ts';
 
 const allowed = new Set([
   'media',
@@ -20,8 +18,6 @@ const allowed = new Set([
   'fullscreen',
   'speaker-selection',
 ]);
-
-const fromServer = (url: string) => isInside(url, store.server());
 
 async function askForDevices(mediaTypes: string[] = []) {
   if (process.platform !== 'darwin') return true;
@@ -35,7 +31,7 @@ async function askForDevices(mediaTypes: string[] = []) {
 
 let picking: {
   sources: Electron.DesktopCapturerSource[];
-  done: (choice: { id: string; audio: boolean } | null) => void;
+  done: (choice: ScreenChoice | null) => void;
 } | null = null;
 
 export function screenSources(): ScreenSource[] {
@@ -47,7 +43,7 @@ export function screenSources(): ScreenSource[] {
   }));
 }
 
-export function chooseScreen(choice: { id: string; audio: boolean } | null) {
+export function chooseScreen(choice: ScreenChoice | null) {
   picking?.done(choice);
 }
 
@@ -96,7 +92,7 @@ async function pick(): Promise<Streams> {
   });
   picker.setMenuBarVisibility(false);
 
-  const choice = await new Promise<{ id: string; audio: boolean } | null>((resolve) => {
+  const choice = await new Promise<ScreenChoice | null>((resolve) => {
     picking = {
       sources,
       done: (value) => {
@@ -136,16 +132,16 @@ function handleDownloads(session: Session) {
 
 export function configureSession(session: Session) {
   session.setPermissionRequestHandler((contents, permission, callback, details) => {
-    if (!allowed.has(permission) || !fromServer(details.requestingUrl)) return callback(false);
+    if (!allowed.has(permission) || !isOnServer(details.requestingUrl)) return callback(false);
     if (permission !== 'media') return callback(true);
     void askForDevices('mediaTypes' in details ? details.mediaTypes : []).then(callback);
   });
   session.setPermissionCheckHandler((_contents, permission, requestingOrigin) =>
-    allowed.has(permission) ? fromServer(requestingOrigin) : false,
+    allowed.has(permission) ? isOnServer(requestingOrigin) : false,
   );
   session.setDisplayMediaRequestHandler(
     (request, callback) => {
-      if (!fromServer(request.securityOrigin)) return callback({});
+      if (!isOnServer(request.securityOrigin)) return callback({});
       void pick()
         .catch(() => ({}))
         .then(callback);

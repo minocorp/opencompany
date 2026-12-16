@@ -1,15 +1,9 @@
 import { eq } from 'drizzle-orm';
-import {
-  documents,
-  issues,
-  notifications,
-  teams,
-  type NotificationReason,
-} from '@opencompany/db/schema';
+import { documents, notifications, type NotificationReason } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import type { EventLog } from '../events/log.ts';
 import type { Logger } from '../lib/logger.ts';
-import { audienceOf } from './recipients.ts';
+import { assignedIssue, audienceOf } from './recipients.ts';
 
 export type Inbox = ReturnType<typeof createInbox>;
 
@@ -72,12 +66,8 @@ export function createInbox(db: Database, events: EventLog, logger: Logger) {
   }
 
   async function announceAssignment(issueId: string, actorId: string) {
-    const [issue] = await db
-      .select({ workspaceId: teams.workspaceId, assigneeId: issues.assigneeId })
-      .from(issues)
-      .innerJoin(teams, eq(teams.id, issues.teamId))
-      .where(eq(issues.id, issueId));
-    if (!issue?.assigneeId || issue.assigneeId === actorId) return;
+    const issue = await assignedIssue(db, issueId, actorId);
+    if (!issue) return;
     await deliver(issue.workspaceId, actorId, [
       { userId: issue.assigneeId, reason: 'assigned', issueId },
     ]);

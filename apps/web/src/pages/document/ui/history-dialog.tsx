@@ -16,10 +16,11 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@opencompany/u
 import { Spinner } from '@opencompany/ui/components/spinner';
 import { cn } from '@opencompany/ui/lib/utils';
 import type { DocumentSummary } from '@/entities/document';
-import { useMembers } from '@/entities/member';
+import { nameLookup, useMembers } from '@/entities/member';
 import { useIssueKeys } from '@/features/rich-text';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { formatDate, formatTime } from '@/shared/lib';
+import { Loading } from '@/shared/ui';
 
 const mentionClass = 'rounded-md bg-muted px-1.5 font-medium';
 
@@ -49,10 +50,10 @@ export function HistoryDialog({
         toast.success('Version restored');
         onOpenChange(false);
       },
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
-  const nameOf = (userId: string) => members.byId.get(userId)?.name ?? 'Someone';
+  const nameOf = nameLookup(members.byId, 'Someone');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -65,9 +66,7 @@ export function HistoryDialog({
           </DialogDescription>
         </DialogHeader>
         {versions.isPending ? (
-          <div className="flex flex-1 items-center justify-center">
-            <Spinner />
-          </div>
+          <Loading className="flex-1" />
         ) : list.length === 0 || !selected ? (
           <Empty className="flex-1">
             <EmptyHeader>

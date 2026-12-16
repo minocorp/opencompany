@@ -1,15 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import { joinRequestsQuery } from '@/entities/call';
 import { UserAvatar } from '@/entities/member';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 
 export function JoinRequests({ callId }: { callId: string }) {
   const { data: requests = [] } = useQuery(joinRequestsQuery(callId));
-  const decide = useMutation(
-    orpc.calls.decide.mutationOptions({ onError: (error) => toast.error(errorMessage(error)) }),
-  );
+  const decide = useMutation(orpc.calls.decide.mutationOptions({ onError: toastError }));
   if (requests.length === 0) return null;
   return (
     <ul aria-label="Asking to join" className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
