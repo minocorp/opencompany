@@ -117,4 +117,5 @@ pnpm --filter @opencompany/web lint:fsd
 Push a `v*` tag (e.g. `v0.1.0`). CI builds a multi-arch Docker image, pushes it to
 `ghcr.io/minocorp/opencompany`, and creates a GitHub Release with generated notes.
 It then attaches desktop installers to that release: dmg and zip for macOS, NSIS for Windows, AppImage and deb for Linux.
+It also publishes `packages/sdk` to npm as `opencompany.js` with the tag's version. npm trusts the release workflow of this repository (trusted publishing), so there is no npm token to keep.
 macOS builds are signed and notarized, and are skipped until the repository has the same signing secrets as `minocorp/personal`: `APPLE_CERTIFICATE` (Developer ID Application `.p12`, base64), `APPLE_CERTIFICATE_PASSWORD`, and the App Store Connect key `APPLE_API_KEY` (`.p8` text), `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`. Windows builds are unsigned for now.

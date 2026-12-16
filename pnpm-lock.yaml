@@ -617,24 +617,54 @@ importers:
   packages/sdk:
     dependencies:
       '@hocuspocus/provider':
-        specifier: 4.10.0
+        specifier: ^4.10.0
         version: 4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
+      '@orpc/client':
+        specifier: 2.0.0-beta.55
+        version: 2.0.0-beta.55
+      '@tiptap/core':
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/pm@3.35.2)
+      '@tiptap/extension-image':
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))
+      '@tiptap/extension-list':
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
+      '@tiptap/extension-mention':
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)(@tiptap/suggestion@3.35.2(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2))
+      '@tiptap/extension-table':
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
+      '@tiptap/markdown':
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
+      '@tiptap/pm':
+        specifier: ^3.35.2
+        version: 3.35.2
+      '@tiptap/starter-kit':
+        specifier: ^3.35.2
+        version: 3.35.2
+      '@tiptap/y-tiptap':
+        specifier: ^3.3.2
+        version: 3.3.2(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.3)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
+      yjs:
+        specifier: ^13.6.33
+        version: 13.6.33
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@opencompany/db':
+        specifier: workspace:*
+        version: link:../db
       '@opencompany/editor':
         specifier: workspace:*
         version: link:../editor
       '@opencompany/protocol':
         specifier: workspace:*
         version: link:../protocol
-      '@orpc/client':
-        specifier: 2.0.0-beta.55
-        version: 2.0.0-beta.55
-      yjs:
-        specifier: 13.6.33
-        version: 13.6.33
-    devDependencies:
-      '@opencompany/db':
-        specifier: workspace:*
-        version: link:../db
       '@opencompany/server':
         specifier: workspace:*
         version: link:../../apps/server

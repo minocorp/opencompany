@@ -1,26 +1,73 @@
 {
-  "name": "@opencompany/sdk",
+  "name": "opencompany.js",
   "version": "0.0.0",
-  "private": true,
-  "description": "Build bots for opencompany",
+  "description": "Use opencompany from code, and build bots for it",
+  "keywords": [
+    "api",
+    "bot",
+    "opencompany",
+    "sdk"
+  ],
+  "homepage": "https://github.com/minocorp/opencompany/tree/main/packages/sdk#readme",
+  "bugs": "https://github.com/minocorp/opencompany/issues",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/minocorp/opencompany.git",
+    "directory": "packages/sdk"
+  },
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
     "./bot": "./src/bot.ts",
     "./testing": "./src/testing.ts"
   },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "./bot": {
+        "types": "./dist/bot.d.mts",
+        "default": "./dist/bot.mjs"
+      },
+      "./testing": {
+        "types": "./dist/testing.d.mts",
+        "default": "./dist/testing.mjs"
+      }
+    }
+  },
+  "scripts": {
+    "build": "vp pack"
+  },
   "dependencies": {
-    "@hocuspocus/provider": "4.10.0",
-    "@opencompany/editor": "workspace:*",
-    "@opencompany/protocol": "workspace:*",
+    "@hocuspocus/provider": "^4.10.0",
     "@orpc/client": "2.0.0-beta.55",
-    "yjs": "13.6.33"
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extension-image": "^3.35.2",
+    "@tiptap/extension-list": "^3.35.2",
+    "@tiptap/extension-mention": "^3.35.2",
+    "@tiptap/extension-table": "^3.35.2",
+    "@tiptap/markdown": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "@tiptap/y-tiptap": "^3.3.2",
+    "yjs": "^13.6.33",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@opencompany/db": "workspace:*",
+    "@opencompany/editor": "workspace:*",
+    "@opencompany/protocol": "workspace:*",
     "@opencompany/server": "workspace:*",
     "@types/node": "catalog:",
     "drizzle-orm": "catalog:"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

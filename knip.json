@@ -11,6 +11,19 @@
       "ignore": ["src/app/route-tree.gen.ts"],
       "entry": ["steiger.config.ts", "public/sw.js"],
       "ignoreDependencies": ["emojibase-data"]
+    },
+    "packages/sdk": {
+      "ignoreDependencies": [
+        "@tiptap/core",
+        "@tiptap/extension-image",
+        "@tiptap/extension-list",
+        "@tiptap/extension-mention",
+        "@tiptap/extension-table",
+        "@tiptap/markdown",
+        "@tiptap/pm",
+        "@tiptap/starter-kit",
+        "@tiptap/y-tiptap"
+      ]
     }
   }
 }
