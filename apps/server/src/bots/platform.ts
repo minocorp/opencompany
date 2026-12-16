@@ -18,7 +18,8 @@ import {
 } from '@opencompany/db/schema';
 import type { Channel, Database } from '@opencompany/db';
 import { audit } from '../audit.ts';
-import { purgeDelegatedTokens } from '../auth/delegated.ts';
+import { purgeExpiredTokens } from '../auth/oauth.ts';
+import { purgeUnusedClients } from '../auth/oauth-clients.ts';
 import { purgeIdempotencyKeys } from '../orpc/idempotency.ts';
 import type { Broker } from '../events/broker.ts';
 import type { EventLog } from '../events/log.ts';
@@ -635,7 +636,6 @@ export function createBotPlatform(options: {
         arguments: call.arguments,
         context: call.context,
         user: call.context.user ?? null,
-        userToken: call.context.userToken ?? null,
       },
     };
   }
@@ -855,7 +855,8 @@ export function createBotPlatform(options: {
 
   async function sweep() {
     await failed(await queue.sweep(db));
-    await purgeDelegatedTokens(db);
+    await purgeExpiredTokens(db);
+    await purgeUnusedClients(db);
     await purgeIdempotencyKeys(db);
     await usage.flush();
     await fireDueSchedules(db);

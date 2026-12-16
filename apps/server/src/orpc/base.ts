@@ -1,4 +1,4 @@
-import { ORPCError, os, type AnyProcedure } from '@orpc/server';
+import { ORPCError, os } from '@orpc/server';
 import type {
   RequestHeadersPluginContext,
   ResponseHeadersPluginContext,
@@ -6,7 +6,7 @@ import type {
 import { audit, targetOf } from '../audit.ts';
 import type { Actor, Grant, MemberActor } from '../auth/actor.ts';
 import { secondsUntilTomorrow } from '../bots/usage.ts';
-import { isRead, requirementOf } from '../auth/scopes.ts';
+import { connectionMay, isRead, requirementOf } from '../auth/scopes.ts';
 import type { Services } from '../services.ts';
 import {
   claimIdempotencyKey,
@@ -18,7 +18,7 @@ import {
 export type Context = Services & { actor: Actor | null } & RequestHeadersPluginContext &
   ResponseHeadersPluginContext;
 
-const methodOf = (procedure: AnyProcedure) =>
+export const methodOf = (procedure: { '~orpc': { meta: unknown } }) =>
   (procedure['~orpc'].meta as { '~openapi'?: { method?: string } })['~openapi']?.method;
 
 const logged = os.$context<Context>().middleware(async ({ context, path, next }) => {
@@ -83,6 +83,19 @@ const granted = os
     return result;
   });
 
+const connected = os
+  .$context<Context>()
+  .middleware(({ context, path, procedure: called, next }) => {
+    const connection = context.actor?.connection;
+    if (connection && !connectionMay(path, methodOf(called), connection.write))
+      throw new ORPCError('FORBIDDEN', {
+        message: connection.write
+          ? 'Connected apps can’t manage sign-in, keys or connections'
+          : 'This app was connected to read only',
+      });
+    return next();
+  });
+
 const idempotent = os
   .$context<Context>()
   .middleware(async ({ context, path, procedure: called, next }, input: unknown) => {
@@ -111,7 +124,12 @@ const idempotent = os
     }
   });
 
-export const procedure = os.$context<Context>().use(logged).use(granted).use(idempotent);
+export const procedure = os
+  .$context<Context>()
+  .use(logged)
+  .use(granted)
+  .use(connected)
+  .use(idempotent);
 
 export const attendee = procedure.use(({ context, next }) => {
   if (!context.actor) throw new ORPCError('UNAUTHORIZED');

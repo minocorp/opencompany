@@ -22,6 +22,7 @@ import { createCallKeeper } from './modules/calls/keeper.ts';
 import { createMedia } from './modules/calls/media.ts';
 import { createMailer } from './mail/mailer.ts';
 import { createGoogle } from './auth/google.ts';
+import { fetchClientDocument } from './auth/client-documents.ts';
 
 const config = loadConfig();
 const logger = createLogger(config.logLevel, !config.production);
@@ -92,6 +93,7 @@ const services = {
         redirectUri: new URL('/auth/google/callback', config.publicUrl).href,
       })
     : null,
+  fetchClientDocument,
 };
 bots.onInterrupted(createStreamCloser(services));
 const { app, injectWebSocket } = createApp(

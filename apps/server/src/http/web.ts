@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { Hono } from 'hono';
 import { serveStatic } from '@hono/node-server/serve-static';
 
-const reserved = /^\/(?:api|rpc|mcp|auth|files|avatars|health|collaboration)(?:\/|$)/;
+const reserved =
+  /^\/(?:api|rpc|mcp|oauth|\.well-known|auth|files|avatars|health|collaboration)(?:\/|$)/;
 const hashed = /^\/assets\//;
 
 export function web(root: string) {

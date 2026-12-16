@@ -8,5 +8,6 @@ export * from './files.ts';
 export * from './identity.ts';
 export * from './issues.ts';
 export * from './notifications.ts';
+export * from './oauth.ts';
 export * from './presences.ts';
 export * from './workspaces.ts';

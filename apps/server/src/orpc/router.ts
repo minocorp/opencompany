@@ -5,6 +5,7 @@ import { bots } from '../modules/bots/router.ts';
 import { schedules } from '../modules/schedules/router.ts';
 import { callLinks, calls } from '../modules/calls/router.ts';
 import { categories } from '../modules/channels/categories.ts';
+import { connections } from '../modules/connections/router.ts';
 import { channels } from '../modules/channels/router.ts';
 import { tools } from '../modules/tools/router.ts';
 import { runs } from '../modules/runs/router.ts';
@@ -34,6 +35,7 @@ export const router = {
   users,
   account,
   apiKeys,
+  connections,
   workspaces,
   members,
   invitations,

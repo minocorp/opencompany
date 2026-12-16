@@ -4,8 +4,8 @@ import type { Database } from '@opencompany/db';
 import { botManifests, bots, users } from '@opencompany/db/schema';
 import { grantedScopes, Manifest, type Scope } from '../modules/bots/manifest.ts';
 import { validateApiKey } from './api-keys.ts';
-import { isDelegatedToken, validateDelegatedToken } from './delegated.ts';
 import { sessionCookie } from './cookie.ts';
+import { validateAccessToken } from './oauth.ts';
 import { validateSession } from './sessions.ts';
 
 export const MemberKind = z.enum(['human', 'bot']);
@@ -27,7 +27,14 @@ export type Grant = {
   apiCallsPerDay: number | null;
 };
 
-export type Actor = z.infer<typeof Actor> & { sessionId: string | null; grant: Grant | null };
+/** An app a person connected with OAuth, acting as them; read only unless `write`. */
+export type Connection = { id: string; clientId: string; write: boolean };
+
+export type Actor = z.infer<typeof Actor> & {
+  sessionId: string | null;
+  grant: Grant | null;
+  connection: Connection | null;
+};
 
 export type MemberActor = Actor & { kind: z.infer<typeof MemberKind> };
 
@@ -40,18 +47,15 @@ export async function identify(headers: Headers, db: Database): Promise<Actor | 
   return session && toActor(session.user, session.sessionId, null);
 }
 
+/** OAuth access tokens are only for /mcp, which checks them with this instead of `identify`. */
+export async function identifyConnection(db: Database, token: string): Promise<Actor | null> {
+  const found = await validateAccessToken(db, token);
+  if (!found) return null;
+  const { id, clientId, write } = found.connection;
+  return { ...toActor(found.user, null, null), connection: { id, clientId, write } };
+}
+
 async function identifyBearer(db: Database, bearer: string): Promise<Actor | null> {
-  if (isDelegatedToken(bearer)) {
-    const delegated = await validateDelegatedToken(db, bearer);
-    if (!delegated) return null;
-    const bot = await botGrant(db, delegated.botId);
-    if (!bot) return null;
-    const allowed = new Set<string>(delegated.scopes);
-    return toActor(delegated.user, null, {
-      ...bot,
-      scopes: bot.scopes.filter((scope) => allowed.has(scope)),
-    });
-  }
   const key = await validateApiKey(db, bearer);
   if (!key) return null;
   const grant = key.user.kind === 'bot' ? await botGrant(db, key.user.id) : null;
@@ -79,15 +83,23 @@ export async function botGrant(db: Database, botId: string): Promise<Grant | nul
   };
 }
 
-function bearerToken(headers: Headers) {
+export function bearerToken(headers: Headers) {
   const [scheme, token] = headers.get('authorization')?.split(' ') ?? [];
   return scheme?.toLowerCase() === 'bearer' && token ? token : null;
 }
 
 function toActor(
-  user: Omit<Actor, 'sessionId' | 'grant'>,
+  user: z.infer<typeof Actor>,
   sessionId: string | null,
   grant: Grant | null,
 ): Actor {
-  return { id: user.id, kind: user.kind, name: user.name, email: user.email, sessionId, grant };
+  return {
+    id: user.id,
+    kind: user.kind,
+    name: user.name,
+    email: user.email,
+    sessionId,
+    grant,
+    connection: null,
+  };
 }

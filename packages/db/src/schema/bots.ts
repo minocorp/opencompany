@@ -71,24 +71,6 @@ export const botManifests = snakeCase.table(
   (table) => [index().on(table.botId, table.version)],
 );
 
-export const delegatedTokens = snakeCase.table(
-  'delegated_tokens',
-  {
-    id: id(),
-    tokenHash: text().notNull().unique(),
-    botId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    scopes: text().array().notNull(),
-    expiresAt: timestamp({ withTimezone: true }).notNull(),
-    createdAt: createdAt(),
-  },
-  (table) => [index().on(table.expiresAt)],
-);
-
 export const auditLogs = snakeCase.table(
   'audit_logs',
   {
