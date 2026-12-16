@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: pgvector/pgvector:pg19
+    image: postgres:19.0
     environment:
       POSTGRES_USER: opencompany
       POSTGRES_PASSWORD: opencompany

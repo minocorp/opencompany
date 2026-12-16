@@ -34,9 +34,15 @@ spec:
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: server
           image: {{ .Values.image.repository }}:{{ $tag }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
           ports:
             - name: http
               containerPort: 3000
@@ -72,7 +78,7 @@ spec:
             - name: LIVEKIT_URL
               value: http://livekit:7880
             - name: LIVEKIT_API_KEY
-              value: opencompany
+              value: {{ .Values.livekit.apiKey | quote }}
             {{- end }}
             {{- range $name, $value := .Values.env }}
             - name: {{ $name }}
@@ -145,7 +151,7 @@ metadata:
     helm.sh/resource-policy: keep
 spec:
   accessModes: [ReadWriteOnce]
-  {{- with .Values.postgres.storageClassName }}
+  {{- with .Values.storage.disk.storageClassName | default .Values.postgres.storageClassName }}
   storageClassName: {{ . }}
   {{- end }}
   resources:
