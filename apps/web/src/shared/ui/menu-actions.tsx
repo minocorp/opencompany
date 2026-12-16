@@ -1,5 +1,5 @@
 import { EllipsisIcon, type LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Button } from '@opencompany/ui/components/button';
 import {
   ContextMenuItem,
@@ -22,6 +22,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@opencompany/ui/components/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 
 type MenuChoices = {
   value: string;
@@ -117,6 +118,10 @@ export function DropdownMenuActions({ actions }: { actions: MenuAction[] }) {
 export function ActionsMenu({
   label,
   size = 'icon-sm',
+  variant = 'ghost',
+  icon: Icon = EllipsisIcon,
+  trigger,
+  tooltip = false,
   triggerClassName,
   className,
   actions,
@@ -124,18 +129,30 @@ export function ActionsMenu({
 }: {
   label: string;
   size?: 'icon-sm' | 'icon-xs';
+  variant?: 'ghost' | 'secondary';
+  icon?: LucideIcon;
+  trigger?: ReactElement;
+  tooltip?: boolean;
   triggerClassName?: string;
   className?: string;
 } & ({ actions: MenuAction[]; children?: never } | { children: ReactNode; actions?: never })) {
+  const button = trigger ?? (
+    <Button size={size} variant={variant} className={triggerClassName} aria-label={label} />
+  );
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button size={size} variant="ghost" className={triggerClassName} aria-label={label} />
-        }
-      >
-        <EllipsisIcon />
-      </DropdownMenuTrigger>
+      {tooltip ? (
+        <Tooltip>
+          <TooltipTrigger render={<DropdownMenuTrigger render={button} />}>
+            <Icon />
+          </TooltipTrigger>
+          <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
+      ) : (
+        <DropdownMenuTrigger render={button}>
+          <Icon />
+        </DropdownMenuTrigger>
+      )}
       <DropdownMenuContent align="end" className={className}>
         {actions ? <DropdownMenuActions actions={actions} /> : children}
       </DropdownMenuContent>

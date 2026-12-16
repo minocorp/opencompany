@@ -2,7 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '@opencompany/db';
 import { botManifests, bots, users } from '@opencompany/db/schema';
-import { grantedScopes, Manifest, type Scope } from '../modules/bots/manifest.ts';
+import { grantedScopes, type Scope } from '../modules/bots/manifest.ts';
 import { validateApiKey } from './api-keys.ts';
 import { sessionCookie } from './cookie.ts';
 import { validateAccessToken } from './oauth.ts';
@@ -38,13 +38,21 @@ export type Actor = z.infer<typeof Actor> & {
 
 export type MemberActor = Actor & { kind: z.infer<typeof MemberKind> };
 
-export async function identify(headers: Headers, db: Database): Promise<Actor | null> {
+/** Pass `renewed` where the response can carry a new cookie; only then is the session extended. */
+export async function identify(
+  headers: Headers,
+  db: Database,
+  renewed?: (token: string, expiresAt: Date) => void,
+): Promise<Actor | null> {
   const bearer = bearerToken(headers);
   if (bearer) return identifyBearer(db, bearer);
 
   const token = sessionCookie.read(headers);
-  const session = token ? await validateSession(db, token) : null;
-  return session && toActor(session.user, session.sessionId, null);
+  if (!token) return null;
+  const session = await validateSession(db, token, { renew: renewed !== undefined });
+  if (!session) return null;
+  if (session.renewed) renewed?.(token, session.renewed);
+  return toActor(session.user, session.sessionId, null);
 }
 
 /** OAuth access tokens are only for /mcp, which checks them with this instead of `identify`. */
@@ -73,11 +81,10 @@ export async function botGrant(db: Database, botId: string): Promise<Grant | nul
     .leftJoin(botManifests, eq(botManifests.id, bots.manifestId))
     .where(eq(bots.userId, botId));
   if (!bot) return null;
-  const manifest = bot.manifest ? Manifest.parse(bot.manifest) : null;
   return {
     botId,
     workspaceId: bot.workspaceId,
-    scopes: grantedScopes(manifest),
+    scopes: grantedScopes(bot.manifest),
     keyId: null,
     apiCallsPerDay: bot.apiCallsPerDay,
   };

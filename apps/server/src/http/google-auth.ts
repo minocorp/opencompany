@@ -31,10 +31,12 @@ type Failure =
   | 'google_in_use'
   | 'google_already_connected';
 
-function safeRedirect(target: string | undefined) {
-  return target?.startsWith('/') && !target.startsWith('//') && !target.startsWith('/\\')
-    ? target
-    : '/';
+function safeRedirect(target: string | undefined, publicUrl: string) {
+  if (!target?.startsWith('/')) return '/';
+  const url = new URL(target, publicUrl);
+  const path = url.pathname + url.search + url.hash;
+  const local = url.origin === new URL(publicUrl).origin && !/^\/[/\\]/.test(path);
+  return local ? path : '/';
 }
 
 function invitationOf(redirect: string) {
@@ -165,7 +167,7 @@ export function googleAuth(services: Services) {
   return new Hono()
     .get('/', async (c) => {
       if (!google) return c.notFound();
-      const redirect = safeRedirect(c.req.query('redirect'));
+      const redirect = safeRedirect(c.req.query('redirect'), publicUrl);
       const intent = c.req.query('intent') === 'link' ? 'link' : 'sign-in';
       if (intent === 'link' && !(await signedInHuman(db, c)))
         return c.redirect(signInPage(redirect));
@@ -182,7 +184,7 @@ export function googleAuth(services: Services) {
         });
         return c.redirect(url.href);
       } catch (error) {
-        logger.error({ error }, 'google sign-in could not start');
+        logger.error({ err: error }, 'google sign-in could not start');
         return fail(c, { intent, redirect, ...(challenge && { challenge }) }, 'google_failed');
       }
     })
@@ -203,7 +205,7 @@ export function googleAuth(services: Services) {
           flow,
         );
       } catch (error) {
-        logger.warn({ error }, 'google sign-in failed');
+        logger.warn({ err: error }, 'google sign-in failed');
         return fail(c, flow, 'google_failed');
       }
       if (!identity.emailVerified) return fail(c, flow, 'google_unverified');

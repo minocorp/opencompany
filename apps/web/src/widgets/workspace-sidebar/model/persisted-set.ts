@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
+type Stored = { key: string; items: Set<string> };
+
 function read(key: string) {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
@@ -9,20 +11,36 @@ function read(key: string) {
   }
 }
 
+export const storedFor = (current: Stored, key: string, load: (key: string) => Set<string>) =>
+  current.key === key ? current : { key, items: load(key) };
+
 export function usePersistedSet(key: string) {
-  const [items, setItems] = useState(() => read(key));
+  const [stored, setStored] = useState<Stored>(() => ({ key, items: read(key) }));
+  const current = storedFor(stored, key, read);
+  if (current !== stored) setStored(current);
 
   useEffect(() => {
-    localStorage.setItem(key, JSON.stringify([...items]));
-  }, [key, items]);
+    localStorage.setItem(stored.key, JSON.stringify([...stored.items]));
+  }, [stored]);
 
-  const toggle = useCallback((item: string) => {
-    setItems((current) => {
-      const next = new Set(current);
-      if (!next.delete(item)) next.add(item);
-      return next;
-    });
-  }, []);
+  const setItems = useCallback(
+    (update: (items: Set<string>) => Set<string>) =>
+      setStored((previous) => {
+        const items = update(previous.items);
+        return items === previous.items ? previous : { key: previous.key, items };
+      }),
+    [],
+  );
 
-  return { items, setItems, toggle };
+  const toggle = useCallback(
+    (item: string) =>
+      setItems((items) => {
+        const next = new Set(items);
+        if (!next.delete(item)) next.add(item);
+        return next;
+      }),
+    [setItems],
+  );
+
+  return { items: current.items, setItems, toggle };
 }

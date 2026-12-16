@@ -211,6 +211,21 @@ describe('issues', () => {
       const [message] = await alice.rpc.messages.list({ channelId: issue.channelId });
       expect(message).toMatchObject({ body: '', deletedAt: expect.any(Date) });
     });
+
+    it('never replays the text of a deleted issue, edits included', async () => {
+      const issue = await alice.rpc.issues.create({ teamId: team.id, title: 'First secret' });
+      const after = (await alice.rpc.events.list({ workspaceId, limit: 500 })).at(-1)!.seq;
+      await alice.rpc.issues.update({
+        issueId: issue.id,
+        title: 'Second secret',
+        description: 'Third secret',
+      });
+      await alice.rpc.issues.delete({ issueId: issue.id });
+
+      const events = await alice.rpc.events.list({ workspaceId, after });
+      expect(events.map(({ type }) => type)).toEqual(['issue.updated', 'issue.deleted']);
+      expect(JSON.stringify(events)).not.toContain('secret');
+    });
   });
 
   describe('discussion', () => {

@@ -66,7 +66,7 @@ export function MessageRow({
   const frequent = favourites.slice(0, 3);
 
   const author = message.authorId ? context.members.get(message.authorId) : undefined;
-  const nameOf = nameLookup(context.members, 'unknown');
+  const nameOf = nameLookup(context.members);
   const editing = context.editingId === message.id;
   const canReact = context.canPost && delivery === 'sent';
 

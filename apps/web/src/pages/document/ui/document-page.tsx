@@ -16,7 +16,7 @@ import {
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { useDocumentActions } from '@/features/manage-document';
-import { ActionsMenu, contentColumn, Loading, NotFound, SidePanel } from '@/shared/ui';
+import { ActionsMenu, contentColumn, Loading, LoadError, NotFound, SidePanel } from '@/shared/ui';
 import { Conversation } from '@/widgets/conversation';
 import { PageHeader } from '@/widgets/page-header';
 import {
@@ -53,7 +53,8 @@ export function DocumentPage({
 
   if (documents.isSuccess && !document)
     return <NotFound title="Page not found">It may have been deleted.</NotFound>;
-  if (!document || !session) return <Loading />;
+  if (documents.isLoadingError) return <LoadError onRetry={() => void documents.refetch()} />;
+  if (!document) return <Loading />;
 
   return (
     <div className="flex h-full min-h-0">
@@ -209,6 +210,8 @@ function CommentsPanel({
           placeholder="Add a comment…"
           canPost={!channel.data.archivedAt}
         />
+      ) : channel.isLoadingError ? (
+        <LoadError className="flex-1" onRetry={() => void channel.refetch()} />
       ) : (
         <Loading className="flex-1" />
       )}

@@ -1,4 +1,6 @@
+import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
+import { ephemeralMessages } from '@opencompany/db/schema';
 import { createHarness } from './testing/harness.ts';
 
 describe('ephemerals', () => {
@@ -42,6 +44,29 @@ describe('ephemerals', () => {
       { id: sent.id, authorId: created.id },
     ]);
     expect(await owner.rpc.ephemerals.list({ channelId: channel.id })).toEqual([]);
+  });
+
+  it('forgets them after a day', async () => {
+    const created = await owner.rpc.bots.create({ workspaceId, name: 'Forgetful' });
+    const { token } = await owner.rpc.bots.keys.create({ botId: created.id, name: 'default' });
+    const bot = t.client({ authorization: `Bearer ${token}` });
+    const channel = await owner.rpc.channels.create({ workspaceId, name: 'fleeting' });
+    for (const userId of [alice.id, created.id])
+      await owner.rpc.channels.addMember({ channelId: channel.id, userId });
+    const sent = await bot.ephemerals.send({
+      channelId: channel.id,
+      recipientId: alice.id,
+      body: 'This will not last',
+    });
+    await t.db
+      .update(ephemeralMessages)
+      .set({ createdAt: new Date(Date.now() - 25 * 3600_000) })
+      .where(eq(ephemeralMessages.id, sent.id));
+    expect(await alice.rpc.ephemerals.list({ channelId: channel.id })).toEqual([]);
+    await t.bots.sweep();
+    expect(
+      await t.db.select().from(ephemeralMessages).where(eq(ephemeralMessages.id, sent.id)),
+    ).toEqual([]);
   });
 
   it('keeps people from sending them', async () => {

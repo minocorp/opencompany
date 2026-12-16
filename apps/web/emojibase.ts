@@ -11,11 +11,13 @@ export function emojibase(): Plugin {
   return {
     name: 'opencompany:emojibase',
     configureServer(server) {
-      server.middlewares.use(async (request, response, next) => {
+      server.middlewares.use((request, response, next) => {
         const file = request.url?.startsWith(base) && request.url.slice(base.length);
         if (!file || !files.includes(file)) return next();
-        response.setHeader('Content-Type', 'application/json');
-        response.end(await read(file));
+        read(file).then((data) => {
+          response.setHeader('Content-Type', 'application/json');
+          response.end(data);
+        }, next);
       });
     },
     async generateBundle() {

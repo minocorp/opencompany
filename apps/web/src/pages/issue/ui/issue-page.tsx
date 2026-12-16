@@ -11,6 +11,7 @@ import {
   issueQuery,
   issuesQuery,
   StatusIcon,
+  statusOf,
   teamsQuery,
   useUpdateIssue,
   type Issue,
@@ -26,6 +27,7 @@ import {
   ActionsMenu,
   EditableTitle,
   Loading,
+  LoadError,
   menuActions,
   NotFound,
   objectBody,
@@ -56,13 +58,13 @@ export function IssuePage({
   const navigate = useNavigate();
   const issue = useQuery(issueQuery(workspace.id, identifier));
   const update = useUpdateIssue();
-  const { data: teams } = useQuery(teamsQuery(workspace.id));
+  const teams = useQuery(teamsQuery(workspace.id));
   const channel = useQuery({
     ...channelQuery(issue.data?.channelId ?? ''),
     enabled: Boolean(issue.data),
   });
-  const team = teams?.find(({ id }) => id === issue.data?.teamId);
-  const activity = useIssueActivity(issue.data, team, workspace);
+  const team = teams.data?.find(({ id }) => id === issue.data?.teamId);
+  const activity = useIssueActivity(issue.data, teams.data, workspace);
   useDocumentTitle(
     issue.data ? `${issue.data.identifier} ${issue.data.title}` : identifier,
     workspace.name,
@@ -70,7 +72,16 @@ export function IssuePage({
 
   if (issue.isError)
     return <NotFound title="Issue not found">{identifier} may have been deleted.</NotFound>;
-  if (!issue.data || !team || !channel.data) return <Loading />;
+  if (teams.isLoadingError || channel.isLoadingError)
+    return (
+      <LoadError
+        onRetry={() => {
+          void teams.refetch();
+          void channel.refetch();
+        }}
+      />
+    );
+  if (!issue.data || !teams.data || !team || !channel.data) return <Loading />;
 
   const current = issue.data;
   return (
@@ -96,7 +107,7 @@ export function IssuePage({
           <div className="md:hidden">
             <IssueProperties issue={current} team={team} workspace={workspace} />
           </div>
-          <SubIssues issue={current} team={team} workspace={workspace} />
+          <SubIssues issue={current} teams={teams.data} workspace={workspace} />
           <SectionHeading>Activity</SectionHeading>
         </div>
       }
@@ -209,12 +220,19 @@ function ParentLink({ issue, workspace }: { issue: Issue; workspace: Workspace }
   );
 }
 
-function SubIssues({ issue, team, workspace }: { issue: Issue; team: Team; workspace: Workspace }) {
+function SubIssues({
+  issue,
+  teams,
+  workspace,
+}: {
+  issue: Issue;
+  teams: Team[];
+  workspace: Workspace;
+}) {
   const { data: children = [] } = useQuery({
     ...issuesQuery(workspace.id, { parentId: issue.id }),
     enabled: issue.subIssueCount > 0,
   });
-  const statuses = new Map(team.statuses.map((status) => [status.id, status]));
   const add = (
     <Button
       className={cn(issue.subIssueCount > 0 ? '-mr-2' : '-ml-2 text-muted-foreground')}
@@ -230,7 +248,7 @@ function SubIssues({ issue, team, workspace }: { issue: Issue; team: Team; works
     <Section title="Sub-issues" count={issue.subIssueCount} action={add}>
       <div className="-mx-2 grid">
         {children.map((child) => {
-          const status = statuses.get(child.statusId);
+          const status = statusOf(teams, child);
           return (
             <Link
               key={child.id}

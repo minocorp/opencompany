@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, isNull, lt } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, lt, or } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { z } from 'zod';
 import {
@@ -120,11 +120,17 @@ export const inbox = {
       const [row] = await context.db
         .select({ count: count() })
         .from(table)
+        .leftJoin(messages, eq(messages.id, table.messageId))
+        .leftJoin(channels, eq(channels.id, messages.channelId))
         .where(
           and(
             eq(table.userId, context.actor.id),
             eq(table.workspaceId, input.workspaceId),
             isNull(table.readAt),
+            or(
+              isNull(table.messageId),
+              and(isNull(messages.deletedAt), visibleTo(context.actor.id)),
+            ),
           ),
         );
       return { count: row?.count ?? 0 };

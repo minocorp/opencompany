@@ -3,7 +3,7 @@ import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { botCalls, type JsonObject } from '@opencompany/db/schema';
 import type { CallFrame } from '@opencompany/protocol/gateway';
-import { startRun } from '../modules/runs/model.ts';
+import { runLimitReached, startRun } from '../modules/runs/model.ts';
 import { send, type Shared } from './shared.ts';
 
 const callTimeout = 3_000;
@@ -79,6 +79,7 @@ export function createCalls(shared: Shared) {
     callId: string,
     status: 'completed' | 'deferred' | 'failed',
     result: JsonObject | null,
+    botId?: string,
   ) {
     const deferred = status === 'deferred';
     const [call] = await db
@@ -94,6 +95,7 @@ export function createCalls(shared: Shared) {
       .where(
         and(
           eq(botCalls.id, callId),
+          botId ? eq(botCalls.botId, botId) : undefined,
           inArray(botCalls.status, deferred ? ['pending'] : ['pending', 'deferred']),
         ),
       )
@@ -121,32 +123,42 @@ export function createCalls(shared: Shared) {
         .where(eq(botCalls.onceKey, request.onceKey));
       if (taken) throw new ORPCError('CONFLICT', { message: 'Someone already handled this' });
     }
-    let runId: string | null = null;
-    if (request.anchor)
-      runId = await startRun(db, {
-        botId: request.botId,
-        workspaceId: request.workspaceId,
-        anchor: request.anchor,
-        requestedBy: request.userId,
+    const { anchor } = request;
+    if (anchor && (await runLimitReached(db, request.botId)))
+      throw new ORPCError('TOO_MANY_REQUESTS', {
+        message: 'This bot is already running as many runs as it may',
+        data: { quota: 'concurrentRuns' },
       });
-    const [call] = await db
-      .insert(botCalls)
-      .values({
-        botId: request.botId,
-        workspaceId: request.workspaceId,
-        userId: request.userId,
-        type: request.type,
-        tool: request.tool ?? null,
-        surface: request.surface ?? null,
-        arguments: request.arguments ?? {},
-        context: { ...request.context, ...(request.data && { data: request.data }) },
-        runId,
-        onceKey: request.onceKey ?? null,
-        expiresAt: new Date(Date.now() + callTimeout),
-      })
-      .onConflictDoNothing({ target: botCalls.onceKey })
-      .returning();
-    if (!call) throw new ORPCError('CONFLICT', { message: 'Someone already handled this' });
+    const call = await db.transaction(async (tx) => {
+      const runId = anchor
+        ? await startRun(tx, {
+            botId: request.botId,
+            workspaceId: request.workspaceId,
+            anchor,
+            requestedBy: request.userId,
+          })
+        : null;
+      const [inserted] = await tx
+        .insert(botCalls)
+        .values({
+          botId: request.botId,
+          workspaceId: request.workspaceId,
+          userId: request.userId,
+          type: request.type,
+          tool: request.tool ?? null,
+          surface: request.surface ?? null,
+          arguments: request.arguments ?? {},
+          context: { ...request.context, ...(request.data && { data: request.data }) },
+          runId,
+          onceKey: request.onceKey ?? null,
+          expiresAt: new Date(Date.now() + callTimeout),
+        })
+        .onConflictDoNothing({ target: botCalls.onceKey })
+        .returning();
+      if (!inserted) throw new ORPCError('CONFLICT', { message: 'Someone already handled this' });
+      return inserted;
+    });
+    const { runId } = call;
     if (runId) await announce(runId);
     const outcome = await dispatchCall(call);
     if (outcome.status === 'expired' || outcome.status === 'offline') {

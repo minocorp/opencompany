@@ -1,11 +1,12 @@
+import { useMemo } from 'react';
 import { createStore } from '@/shared/lib';
 
 const storageKey = 'opencompany:frequent-emoji';
 const defaults = ['👍', '✅', '👀', '❤️', '😂'];
 
-function read(): Record<string, number> {
+function parse(snapshot: string): Record<string, number> {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '{}');
+    const stored: unknown = JSON.parse(snapshot || '{}');
     return stored && typeof stored === 'object' ? (stored as Record<string, number>) : {};
   } catch {
     return {};
@@ -15,21 +16,21 @@ function read(): Record<string, number> {
 const stored = createStore(localStorage.getItem(storageKey) ?? '');
 
 export function recordEmoji(emoji: string) {
-  const counts = read();
+  const counts = parse(localStorage.getItem(storageKey) ?? '');
   counts[emoji] = (counts[emoji] ?? 0) + 1;
   const next = JSON.stringify(counts);
   localStorage.setItem(storageKey, next);
   stored.set(next);
 }
 
-function rank(snapshot: string, limit: number) {
-  const counts = snapshot ? read() : {};
-  const used = Object.entries(counts)
+export function rank(snapshot: string, limit: number) {
+  const used = Object.entries(parse(snapshot))
     .toSorted(([, left], [, right]) => right - left)
     .map(([emoji]) => emoji);
   return [...new Set([...used, ...defaults])].slice(0, limit);
 }
 
 export function useFrequentEmoji(limit: number) {
-  return rank(stored.useValue(), limit);
+  const snapshot = stored.useValue();
+  return useMemo(() => rank(snapshot, limit), [snapshot, limit]);
 }

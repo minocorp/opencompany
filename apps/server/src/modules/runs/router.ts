@@ -303,6 +303,7 @@ export const runs = {
     .output(Step)
     .handler(async ({ input, context }) => {
       const run = await requireOwnRun(context, input.runId);
+      requireGoing(run);
       const [step] = await context.db
         .update(runSteps)
         .set({

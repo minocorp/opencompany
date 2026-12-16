@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import type { Attachment } from '@/entities/message';
 import { client, errorMessage } from '@/shared/api';
-import { uuidv7 } from '@/shared/lib';
+import { createStore, uuidv7 } from '@/shared/lib';
 
 export type Upload = {
   key: string;
@@ -14,6 +14,8 @@ export type Upload = {
 };
 
 export type Uploads = ReturnType<typeof useUploads>;
+
+type Send = (file: File, signal: AbortSignal) => Promise<Attachment>;
 
 const perMessage = 10;
 
@@ -29,59 +31,82 @@ async function imageSize(file: File) {
   }
 }
 
-export function useUploads(workspaceId: string) {
-  const [items, setItems] = useState<Upload[]>([]);
-  const [previews] = useState(() => new Set<string>());
-
-  useEffect(
-    () => () => {
-      for (const url of previews) URL.revokeObjectURL(url);
-    },
-    [previews],
-  );
+export function uploadQueue() {
+  const store = createStore<Upload[]>([]);
+  const running = new Map<string, AbortController>();
 
   const update = (key: string, patch: Partial<Upload>) =>
-    setItems((list) => list.map((item) => (item.key === key ? { ...item, ...patch } : item)));
+    store.set(store.get().map((item) => (item.key === key ? { ...item, ...patch } : item)));
 
   const release = (item: Upload) => {
-    if (!item.preview) return;
-    URL.revokeObjectURL(item.preview);
-    previews.delete(item.preview);
+    running.get(item.key)?.abort();
+    running.delete(item.key);
+    if (item.preview) URL.revokeObjectURL(item.preview);
   };
 
-  async function start(file: File) {
-    const key = uuidv7();
-    const preview = file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined;
-    if (preview) previews.add(preview);
-    setItems((list) => [...list, { key, name: file.name, preview, status: 'uploading' }]);
+  async function start(key: string, file: File, send: Send) {
+    const controller = new AbortController();
+    running.set(key, controller);
     try {
-      const attachment = await client.files.upload({
-        workspaceId,
-        file,
-        ...(await imageSize(file)),
-      });
-      update(key, { status: 'done', attachment });
+      update(key, { status: 'done', attachment: await send(file, controller.signal) });
     } catch (error) {
-      update(key, { status: 'failed', error: errorMessage(error) });
+      if (!controller.signal.aborted) update(key, { status: 'failed', error: errorMessage(error) });
+    } finally {
+      running.delete(key);
     }
   }
+
+  const clear = () => {
+    store.get().forEach(release);
+    store.set([]);
+  };
+
+  return {
+    store,
+    add: (files: File[], send: Send) => {
+      const room = perMessage - store.get().length;
+      if (files.length > room) toast.error(`Attach up to ${perMessage} files at a time`);
+      const started = files.slice(0, Math.max(room, 0)).map((file) => ({
+        file,
+        key: uuidv7(),
+        preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
+      }));
+      store.set([
+        ...store.get(),
+        ...started.map(({ file, key, preview }) => ({
+          key,
+          name: file.name,
+          preview,
+          status: 'uploading' as const,
+        })),
+      ]);
+      for (const { key, file } of started) void start(key, file, send);
+    },
+    remove: (key: string) => {
+      store
+        .get()
+        .filter((item) => item.key === key)
+        .forEach(release);
+      store.set(store.get().filter((item) => item.key !== key));
+    },
+    clear,
+  };
+}
+
+export function useUploads(workspaceId: string) {
+  const [queue] = useState(uploadQueue);
+  const items = queue.store.useValue();
+  useEffect(() => queue.clear, [queue]);
+
+  const send: Send = async (file, signal) =>
+    client.files.upload({ workspaceId, file, ...(await imageSize(file)) }, { signal });
 
   return {
     items,
     attachments: items.flatMap((item) => (item.attachment ? [item.attachment] : [])),
     busy: items.some((item) => item.status === 'uploading'),
-    add: (files: File[]) => {
-      const room = perMessage - items.length;
-      if (files.length > room) toast.error(`Attach up to ${perMessage} files at a time`);
-      for (const file of files.slice(0, Math.max(room, 0))) void start(file);
-    },
-    remove: (key: string) => {
-      items.filter((item) => item.key === key).forEach(release);
-      setItems((list) => list.filter((item) => item.key !== key));
-    },
-    clear: () => {
-      items.forEach(release);
-      setItems([]);
-    },
+    add: (files: File[]) => queue.add(files, send),
+    remove: queue.remove,
+    clear: queue.clear,
   };
 }

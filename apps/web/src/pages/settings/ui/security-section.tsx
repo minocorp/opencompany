@@ -182,7 +182,10 @@ function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
 
 function Devices() {
   const queryClient = useQueryClient();
-  const { data: sessions = [] } = useQuery(orpc.account.sessions.queryOptions());
+  const { data: sessions = [] } = useQuery({
+    ...orpc.account.sessions.queryOptions(),
+    refetchOnMount: 'always',
+  });
   const options = {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.account.sessions.key() }),
     onError: toastError,

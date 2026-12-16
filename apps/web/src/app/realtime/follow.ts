@@ -25,9 +25,14 @@ export async function follow({
   while (!signal.aborted) {
     try {
       const stream = await client.events.subscribe({ workspaceId, after: cursor }, { signal });
-      if (cursor === undefined) onResync();
+      // With no cursor, refetch once the server is following (its first item), so nothing falls between.
+      let fresh = cursor === undefined;
       attempt = 0;
       for await (const item of stream) {
+        if (fresh) {
+          fresh = false;
+          onResync();
+        }
         if (!('seq' in item)) {
           onSignal(item);
           continue;

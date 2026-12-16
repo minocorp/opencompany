@@ -47,10 +47,8 @@ export function StatusDialog({
   const [text, setText] = useState(current?.text ?? '');
   const [clearAfter, setClearAfter] = useState<ClearAfter>(current ? 'never' : 'today');
 
-  const save = async (status: Parameters<typeof update.mutateAsync>[0]['status']) => {
-    await update.mutateAsync({ status });
-    onOpenChange(false);
-  };
+  const save = (status: Parameters<typeof update.mutate>[0]['status']) =>
+    update.mutate({ status }, { onSuccess: () => onOpenChange(false) });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -59,7 +57,7 @@ export function StatusDialog({
           className="grid gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            void save({ emoji, text: text.trim(), expiresAt: expiryOf(clearAfter) });
+            save({ emoji, text: text.trim(), expiresAt: expiryOf(clearAfter) });
           }}
         >
           <DialogHeader>
@@ -138,7 +136,7 @@ export function StatusDialog({
                 type="button"
                 variant="ghost"
                 disabled={update.isPending}
-                onClick={() => void save(null)}
+                onClick={() => save(null)}
               >
                 Clear status
               </Button>

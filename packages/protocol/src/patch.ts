@@ -17,10 +17,12 @@ const copy = <Value>(value: Value): Value => JSON.parse(JSON.stringify(value)) a
 function segmentsOf(path: string) {
   if (path === '') return [];
   if (!path.startsWith('/')) throw new PatchError(`${path} is not a JSON Pointer`);
-  return path
+  const segments = path
     .slice(1)
     .split('/')
     .map((segment) => segment.replaceAll('~1', '/').replaceAll('~0', '~'));
+  if (segments.includes('__proto__')) throw new PatchError(`${path} is not allowed`);
+  return segments;
 }
 
 function indexIn(list: Json[], segment: string, adding: boolean) {
@@ -49,7 +51,7 @@ export function applyPatches<Document extends Json>(
     for (const segment of segments) {
       const next: Json | undefined = Array.isArray(parent)
         ? parent[indexIn(parent, segment, false)]
-        : parent && typeof parent === 'object'
+        : parent && typeof parent === 'object' && Object.hasOwn(parent, segment)
           ? parent[segment]
           : undefined;
       if (next === undefined || next === null || typeof next !== 'object')
@@ -62,7 +64,7 @@ export function applyPatches<Document extends Json>(
       else if (patch.op === 'replace') parent[index] = copy(patch.value);
       else parent.splice(index, 1);
     } else if (parent && typeof parent === 'object') {
-      if (patch.op !== 'add' && !(last in parent))
+      if (patch.op !== 'add' && !Object.hasOwn(parent, last))
         throw new PatchError(`${patch.path} does not exist`);
       if (patch.op === 'remove') delete parent[last];
       else parent[last] = copy(patch.value);

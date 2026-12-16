@@ -17,6 +17,7 @@ export const botsChannel = 'opencompany_bots';
 const leaseDuration = 60_000;
 const maxAttempts = 5;
 const lifetime = 24 * 3600_000;
+const failedKeptFor = 7 * 24 * 3600_000;
 const backoff = [5, 30, 120, 600].map((seconds) => seconds * 1000);
 
 export async function enqueue(db: Database, items: Enqueued[]) {
@@ -32,7 +33,13 @@ export async function enqueue(db: Database, items: Enqueued[]) {
   return created;
 }
 
-export async function claim(db: Database, botId: string, holder: string, limit: number) {
+export async function claim(
+  db: Database,
+  botId: string,
+  holder: string,
+  limit: number,
+  types: ReadonlySet<string> | null = null,
+) {
   if (limit <= 0) return [];
   const due = db
     .select({ id: botDeliveries.id })
@@ -41,6 +48,7 @@ export async function claim(db: Database, botId: string, holder: string, limit: 
       and(
         eq(botDeliveries.botId, botId),
         eq(botDeliveries.status, 'pending'),
+        types ? inArray(botDeliveries.type, [...types]) : undefined,
         sql`${botDeliveries.availableAt} <= now()`,
         sql`${botDeliveries.createdAt} > now() - interval '24 hours'`,
       ),
@@ -99,6 +107,7 @@ export async function postpone(db: Database, id: string, holder: string, delay: 
       status: 'pending',
       leaseHolder: null,
       leaseExpiresAt: null,
+      attempts: sql`${botDeliveries.attempts} - 1`,
       availableAt: new Date(Date.now() + delay),
     })
     .where(and(eq(botDeliveries.id, id), eq(botDeliveries.leaseHolder, holder)));
@@ -140,6 +149,14 @@ export async function sweep(db: Database) {
       ),
     )
     .returning({ id: botDeliveries.id, runId: botDeliveries.runId });
+  await db
+    .delete(botDeliveries)
+    .where(
+      and(
+        eq(botDeliveries.status, 'failed'),
+        lt(botDeliveries.createdAt, new Date(Date.now() - failedKeptFor)),
+      ),
+    );
   return [...failed, ...expired];
 }
 

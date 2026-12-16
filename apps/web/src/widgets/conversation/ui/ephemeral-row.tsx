@@ -1,17 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { EyeIcon } from 'lucide-react';
 import { Spinner } from '@opencompany/ui/components/spinner';
-import { BotBadge, MemberAvatar, UserAvatar, type Member } from '@/entities/member';
+import { BotBadge, MemberAvatar, unknownBot, UserAvatar, type Member } from '@/entities/member';
 import { ephemeralsQuery, MessageView, type Ephemeral } from '@/entities/message';
 import { BotUi, isRenderable } from '@/features/bot-ui';
 import { useBotMarkdown } from '@/features/rich-text';
 import { orpc, toastError } from '@/shared/api';
 import { dismissPendingCall, type PendingCall } from '../model/pending-calls.ts';
 
-function BotAuthor({ member, fallback }: { member: Member | undefined; fallback: string }) {
+function BotAuthor({ member }: { member: Member | undefined }) {
   return (
     <span className="inline-flex max-w-full items-center gap-1">
-      <span className="truncate">{member?.name ?? fallback}</span>
+      <span className="truncate">{member?.name ?? unknownBot}</span>
       <BotBadge />
     </span>
   );
@@ -89,7 +89,7 @@ export function EphemeralRow({
         />
       }
       avatar={botAvatar(author)}
-      author={<BotAuthor member={author} fallback="Bot" />}
+      author={<BotAuthor member={author} />}
       body={
         ephemeral.ui && isRenderable(ephemeral.ui) ? (
           <BotUi
@@ -115,7 +115,7 @@ export function PendingCallRow({
   members: Map<string, Member>;
 }) {
   const bot = members.get(call.botId);
-  const name = bot?.name ?? 'The bot';
+  const name = bot?.name ?? unknownBot;
   const text =
     call.state === 'working'
       ? `${name} is working on it…`
@@ -133,7 +133,7 @@ export function PendingCallRow({
         />
       }
       avatar={botAvatar(bot)}
-      author={<BotAuthor member={bot} fallback="Bot" />}
+      author={<BotAuthor member={bot} />}
       body={
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           {call.state === 'working' && <Spinner className="size-3.5" />}

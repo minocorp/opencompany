@@ -33,12 +33,12 @@ function EmojiPickerSearch({
 }: React.ComponentProps<typeof EmojiPickerPrimitive.Search>) {
   return (
     <div
-      className={cn('flex h-9 items-center gap-2 border-b px-3', className)}
+      className={cn('field-focus flex h-9 items-center gap-2 rounded-lg px-3', className)}
       data-slot="emoji-picker-search-wrapper"
     >
       <SearchIcon className="size-4 shrink-0 opacity-50" />
       <EmojiPickerPrimitive.Search
-        className="outline-hidden placeholder:text-muted-foreground flex h-10 w-full rounded-md bg-transparent py-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+        className="placeholder:text-muted-foreground flex h-10 w-full rounded-md bg-transparent py-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
         data-slot="emoji-picker-search"
         {...props}
       />
@@ -128,7 +128,7 @@ function EmojiPickerFooter({ className, ...props }: React.ComponentProps<'div'>)
   return (
     <div
       className={cn(
-        'max-w-(--frimousse-viewport-width) flex w-full min-w-0 items-center gap-1 border-t p-2',
+        'max-w-(--frimousse-viewport-width) flex w-full min-w-0 items-center gap-1 p-2',
         className,
       )}
       data-slot="emoji-picker-footer"

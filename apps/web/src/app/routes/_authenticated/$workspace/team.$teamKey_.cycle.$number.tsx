@@ -5,8 +5,6 @@ export const Route = createFileRoute('/_authenticated/$workspace/team/$teamKey_/
   component: function CycleRoute() {
     const { workspace } = Route.useRouteContext();
     const { teamKey, number } = Route.useParams();
-    return (
-      <CyclePage workspace={workspace} teamKey={teamKey.toUpperCase()} number={Number(number)} />
-    );
+    return <CyclePage workspace={workspace} teamKey={teamKey.toUpperCase()} number={number} />;
   },
 });

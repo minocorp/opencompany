@@ -175,10 +175,10 @@ describe('read state', () => {
         threadId: root.id,
         body: `<@${bob.id}> and here`,
       });
-      expect(await state(bob, channelId)).toMatchObject({ unreadCount: 1, mentionCount: 2 });
+      expect(await state(bob, channelId)).toMatchObject({ unreadCount: 1, mentionCount: 1 });
 
       await bob.rpc.channels.markRead({ channelId, messageId: root.id });
-      expect(await state(bob, channelId)).toMatchObject({ unreadCount: 0, mentionCount: 1 });
+      expect(await state(bob, channelId)).toMatchObject({ unreadCount: 0, mentionCount: 0 });
       expect(
         (await bob.rpc.mentions.list({ workspaceId })).map(({ message }) => message.id),
       ).toEqual([reply.id]);

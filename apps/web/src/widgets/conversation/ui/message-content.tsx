@@ -1,4 +1,5 @@
 import { Spinner } from '@opencompany/ui/components/spinner';
+import { unknownBot } from '@/entities/member';
 import { MessageAttachments, type Message } from '@/entities/message';
 import { CallCard } from '@/features/call';
 import { AppFrame, BotUi, isRenderable } from '@/features/bot-ui';
@@ -35,7 +36,7 @@ export function MessageContent({ message, context }: { message: Message; context
           source={{ messageId: message.id }}
           toolInput={message.app.toolInput}
           toolResult={message.app.toolResult}
-          title={`App from ${context.members.get(message.authorId)?.name ?? 'a bot'}`}
+          title={`App from ${context.members.get(message.authorId)?.name ?? unknownBot}`}
         />
       )}
       {message.streaming && (

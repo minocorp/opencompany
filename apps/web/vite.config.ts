@@ -38,6 +38,7 @@ export default defineConfig({
         ].map((path) => [path, server]),
       ),
       '/collaboration': { target: server, ws: true },
+      '/rpc/socket': { target: server, ws: true },
       '/rtc': { target: server, ws: true },
     },
   },

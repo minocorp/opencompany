@@ -13,7 +13,7 @@ import { Checkbox } from '@opencompany/ui/components/checkbox';
 import { Input } from '@opencompany/ui/components/input';
 import { cn } from '@opencompany/ui/lib/utils';
 import { channelsQuery } from '@/entities/channel';
-import { issuesQuery } from '@/entities/issue';
+import { useIssueSearch } from '@/entities/issue';
 import { MemberAvatar, useMembers } from '@/entities/member';
 import { toastError } from '@/shared/api';
 import { OptionPicker } from '@/shared/ui';
@@ -31,11 +31,13 @@ function PickerField({
   value,
   placeholder,
   onChange,
+  onSearch,
 }: {
   choices: Choice[];
   value: string | undefined;
   placeholder: string;
   onChange: (value: string) => void;
+  onSearch?: (query: string) => void;
 }) {
   const chosen = choices.find((choice) => choice.value === value);
   return (
@@ -52,6 +54,7 @@ function PickerField({
       options={choices}
       selected={(candidate) => candidate === value}
       onSelect={onChange}
+      {...(onSearch && { onSearch })}
     />
   );
 }
@@ -74,10 +77,11 @@ function OptionField({
     ...channelsQuery(workspaceId),
     enabled: option.type === 'channel',
   });
-  const { data: issues = [] } = useQuery({
-    ...issuesQuery(workspaceId),
-    enabled: option.type === 'issue',
-  });
+  const issueSearch = useIssueSearch(
+    workspaceId,
+    option.type === 'issue' && typeof value === 'string' ? [value] : [],
+    option.type === 'issue',
+  );
   const placeholder = option.description || option.name;
   const submitOnEnter = (event: KeyboardEvent) => {
     if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
@@ -136,11 +140,12 @@ function OptionField({
       <PickerField
         placeholder={placeholder}
         value={typeof value === 'string' ? value : undefined}
-        choices={issues.map((issue) => ({
+        choices={issueSearch.issues.map((issue) => ({
           value: issue.id,
           label: `${issue.identifier} ${issue.title}`,
         }))}
         onChange={onChange}
+        onSearch={issueSearch.search}
       />
     );
   return (

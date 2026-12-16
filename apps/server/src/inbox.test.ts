@@ -101,6 +101,23 @@ describe('inbox', () => {
     expect(await bob.rpc.inbox.list({ workspaceId, status: 'all' })).not.toEqual([]);
   });
 
+  it('stops counting a notification once its message is deleted', async () => {
+    const room = await alice.rpc.channels.create({ workspaceId, name: 'inbox-deleted' });
+    await bob.rpc.channels.join({ channelId: room.id });
+    await t.inbox.idle();
+    const { count } = await bob.rpc.inbox.unreadCount({ workspaceId });
+    const message = await alice.rpc.messages.send({
+      channelId: room.id,
+      body: `<@${bob.id}> take a look`,
+    });
+    await t.inbox.idle();
+    expect(await bob.rpc.inbox.unreadCount({ workspaceId })).toEqual({ count: count + 1 });
+
+    await alice.rpc.messages.delete({ messageId: message.id });
+    expect((await unread(bob)).map((item) => item.message?.id)).not.toContain(message.id);
+    expect(await bob.rpc.inbox.unreadCount({ workspaceId })).toEqual({ count });
+  });
+
   it('skips direct messages, which have their own unread state', async () => {
     const direct = await alice.rpc.channels.openDirect({ workspaceId, userIds: [bob.id] });
     await alice.rpc.messages.send({ channelId: direct.id, body: `<@${bob.id}> hi` });

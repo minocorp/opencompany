@@ -88,7 +88,7 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
         (!channel.hidden || channel.id === channelId || needsAttention(channel)),
     )
     .toSorted(byRecentActivity);
-  const nameOf = nameLookup(members.byId, 'Unknown');
+  const nameOf = nameLookup(members.byId);
   const params = { workspace: workspace.slug };
   const directUnread = channels.filter(
     (channel) =>

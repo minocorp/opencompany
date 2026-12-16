@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import type { Channel } from '@/entities/channel';
-import { issuesQuery } from '@/entities/issue';
+import { issueQuery } from '@/entities/issue';
 import type { Member } from '@/entities/member';
 import { toastError } from '@/shared/api';
 import {
@@ -71,9 +71,10 @@ export function useSlashAssist({
   };
 
   const issueId = (identifier: string) =>
-    queryClient
-      .getQueryData(issuesQuery(workspaceId).queryKey)
-      ?.find((issue) => issue.identifier === identifier)?.id;
+    queryClient.fetchQuery(issueQuery(workspaceId, identifier)).then(
+      (issue) => issue.id,
+      () => undefined,
+    );
 
   const assist: ComposerAssist = {
     onTextChange: (next) => {
@@ -126,7 +127,9 @@ export function useSlashAssist({
       });
       return 'keep';
     }
-    execute(command, parseArguments(command.options, parsed.rest, { issueId }));
+    void parseArguments(command.options, parsed.rest, { issueId }).then((values) =>
+      execute(command, values),
+    );
     return 'handled';
   };
 
@@ -139,9 +142,10 @@ export function useSlashAssist({
     if (enabled && attachments.length === 0) {
       const outcome = intercept(plain);
       if (outcome === 'keep') return false;
-      if (outcome === 'handled') return;
+      if (outcome === 'handled') return true;
     }
     deliver();
+    return true;
   };
 
   const commandForm = form && (

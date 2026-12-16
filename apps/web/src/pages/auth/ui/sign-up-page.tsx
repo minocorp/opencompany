@@ -1,10 +1,9 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { auth, AuthError } from '@/shared/api';
 import { Email, Name, NewPassword, useAppForm } from '@/shared/form';
-import { safeRedirect } from '@/shared/lib';
+import { safeRedirect, useDocumentTitle } from '@/shared/lib';
 import { AuthLayout, GoogleOption } from '@/shared/ui';
 
 const Schema = z.object({
@@ -24,16 +23,14 @@ const failures: Record<string, string> = {
 
 export function SignUpPage({ redirect }: { redirect: string | undefined }) {
   const invitation = invitationOf(redirect);
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  useDocumentTitle('Create an account');
   const form = useAppForm({
     defaultValues: { name: '', email: '', password: '' },
     validators: { onSubmit: Schema },
     onSubmit: async ({ value }) => {
       try {
         await auth.signUp({ ...value, ...(invitation && { invitation }) });
-        queryClient.clear();
-        await navigate({ href: safeRedirect(redirect) });
+        location.assign(safeRedirect(redirect));
       } catch (error) {
         toast.error(
           (error instanceof AuthError && failures[error.code]) || 'Could not create the account',

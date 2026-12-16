@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { MicIcon, MicOffIcon, VideoIcon, VideoOffIcon } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import { Input } from '@opencompany/ui/components/input';
@@ -11,6 +11,7 @@ import { CallProvider, CallStage, useCallSession } from '@/features/call';
 import { auth, client, errorMessage, orpc, toastError } from '@/shared/api';
 import { useDocumentTitle } from '@/shared/lib';
 import { AuthScreen, LoadingScreen } from '@/shared/ui';
+import { callToJoin } from '../lib/admission.ts';
 
 export function CallLinkPage({ code }: { code: string }) {
   return (
@@ -138,7 +139,7 @@ function Lobby({ code, link }: { code: string; link: CallLinkLookup }) {
     onError: toastError,
   });
 
-  if (requestId) return <Waiting requestId={requestId} onDenied={() => setRequestId(null)} />;
+  if (requestId) return <Waiting requestId={requestId} onEnd={() => setRequestId(null)} />;
 
   if (link.access === 'member')
     return (
@@ -211,21 +212,25 @@ function Lobby({ code, link }: { code: string; link: CallLinkLookup }) {
   );
 }
 
-function Waiting({ requestId, onDenied }: { requestId: string; onDenied: () => void }) {
-  const session = useCallSession();
+function Waiting({ requestId, onEnd }: { requestId: string; onEnd: () => void }) {
+  const { join } = useCallSession();
+  const tried = useRef<string | null>(null);
   const { data: request } = useQuery({
     ...orpc.callLinks.request.queryOptions({ input: { requestId } }),
     refetchInterval: 2000,
   });
 
   useEffect(() => {
-    if (request?.status === 'admitted' && request.callId && !session.callId && !session.connecting)
-      void session.join(request.callId);
+    const callId = callToJoin(request, tried.current);
+    if (request && callId) {
+      tried.current = request.id;
+      void join(callId).then(onEnd);
+    }
     if (request?.status === 'denied') {
       toast.error('Nobody let you in this time');
-      onDenied();
+      onEnd();
     }
-  }, [request, session, onDenied]);
+  }, [request, join, onEnd]);
 
   return (
     <div className="grid justify-items-center gap-3 text-center">

@@ -29,7 +29,7 @@ import {
 import { MemberPicker } from '@/entities/member';
 import type { Workspace } from '@/entities/workspace';
 import { openCreateIssue } from '@/features/create-issue';
-import { Loading, NotFound, OptionPicker } from '@/shared/ui';
+import { Loading, LoadError, NotFound, OptionPicker } from '@/shared/ui';
 import { IssueList } from '@/widgets/issue-list';
 import { CreateAction, PageHeader, PageTab, ViewBar } from '@/widgets/page-header';
 import { storedView, storeView } from '../model/view.ts';
@@ -183,6 +183,8 @@ export function TeamPage({
       <div className="min-h-0 flex-1 overflow-y-auto">
         {issues.isPending ? (
           <Loading />
+        ) : issues.isLoadingError ? (
+          <LoadError onRetry={() => void issues.refetch()} />
         ) : view === 'list' && list.length === 0 ? (
           <Empty className="h-full">
             <EmptyHeader>

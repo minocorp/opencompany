@@ -17,7 +17,7 @@ export function diskStorage(directory: string): Storage {
       const partial = `${path}.${randomUUID()}.part`;
       await mkdir(dirname(path), { recursive: true });
       try {
-        await pipeline(Readable.fromWeb(content.stream()), createWriteStream(partial));
+        await pipeline(content.stream(), createWriteStream(partial));
         await rename(partial, path);
       } catch (error) {
         await rm(partial, { force: true });

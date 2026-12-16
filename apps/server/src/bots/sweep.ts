@@ -3,6 +3,7 @@ import { botCalls } from '@opencompany/db/schema';
 import { purgeExpiredTokens } from '../auth/oauth.ts';
 import { purgeUnusedClients } from '../auth/oauth-clients.ts';
 import { purgeIdempotencyKeys } from '../orpc/idempotency.ts';
+import { purgeEphemerals } from '../modules/ephemerals/model.ts';
 import {
   abandonCancelled,
   expireWaits,
@@ -13,6 +14,7 @@ import { fireDueSchedules } from '../modules/schedules/model.ts';
 import type { Calls } from './calls.ts';
 import type { Delivery } from './delivery.ts';
 import * as queue from './queue.ts';
+import * as registry from './registry.ts';
 import type { Shared } from './shared.ts';
 
 export function createSweep(
@@ -20,13 +22,24 @@ export function createSweep(
   { kick, deliverWebhooks, failed }: Delivery,
   { expireCalls }: Calls,
 ) {
-  const { db, usage, connections, announce } = shared;
+  const { db, usage, connections, localConnections, announce, endRun } = shared;
 
   return async function sweep() {
+    const started = [...connections.keys()].flatMap(localConnections);
+    await registry.register(db, started);
+    await registry.unregister(
+      db,
+      started
+        .filter((connection) => !localConnections(connection.botId).includes(connection))
+        .map(({ id }) => id),
+    );
+    await registry.purgeExpired(db);
     await failed(await queue.sweep(db));
+    for (const dropped of await registry.dropUntaken(db)) await endRun(dropped.runId, 'completed');
     await purgeExpiredTokens(db);
     await purgeUnusedClients(db);
     await purgeIdempotencyKeys(db);
+    await purgeEphemerals(db);
     await usage.flush();
     await fireDueSchedules(db);
     for (const run of await stallRuns(db)) await announce(run.id);

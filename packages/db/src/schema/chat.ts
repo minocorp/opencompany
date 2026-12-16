@@ -108,7 +108,11 @@ export const messages = snakeCase.table(
   (table) => [
     index().on(table.channelId, table.id),
     index().on(table.threadId, table.id),
+    index().on(table.authorId),
     index().using('gin', table.body.op('gin_trgm_ops')),
+    index('messages_streaming_index')
+      .on(table.streamedAt)
+      .where(sql`${table.streaming}`),
   ],
 );
 
@@ -175,5 +179,5 @@ export const ephemeralMessages = snakeCase.table(
     ui: jsonb().$type<JsonObject>(),
     createdAt: createdAt(),
   },
-  (table) => [index().on(table.recipientId, table.channelId)],
+  (table) => [index().on(table.recipientId, table.channelId), index().on(table.createdAt)],
 );

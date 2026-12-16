@@ -2,9 +2,10 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@opencompany/ui/components/button';
+import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { cn } from '@opencompany/ui/lib/utils';
-import { MemberAvatar, useMembers } from '@/entities/member';
+import { MemberAvatar, unknownPerson, useMembers } from '@/entities/member';
 import { MessageBody } from '@/entities/message';
 import {
   HealthBadge,
@@ -131,19 +132,20 @@ function UpdateCard({
       onError: toastError,
     }),
   );
+  const [deleting, setDeleting] = useState(false);
   const actions = menuActions(
     canManage(workspace, update.authorId, viewer.id) && {
       label: 'Delete update',
       icon: Trash2Icon,
       destructive: true,
-      onSelect: () => remove.mutate({ updateId: update.id }),
+      onSelect: () => setDeleting(true),
     },
   );
   return (
     <article className="grid gap-2">
       <header className="flex items-center gap-2 text-sm">
         {author && <MemberAvatar member={author} className="size-5" />}
-        <span className="font-medium">{author?.name ?? 'Someone'}</span>
+        <span className="font-medium">{author?.name ?? unknownPerson}</span>
         <HealthBadge health={update.health} />
         <Tooltip>
           <TooltipTrigger
@@ -170,6 +172,14 @@ function UpdateCard({
       <div className="text-md">
         <MessageBody body={update.body} {...renderers} />
       </div>
+      <ConfirmDialog
+        open={deleting}
+        onOpenChange={setDeleting}
+        title="Delete this update?"
+        description="It is removed from the project for everyone."
+        confirm="Delete"
+        onConfirm={() => remove.mutate({ updateId: update.id })}
+      />
     </article>
   );
 }

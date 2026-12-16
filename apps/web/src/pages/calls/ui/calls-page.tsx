@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { CopyIcon, HeadphonesIcon, LinkIcon, PlusIcon, Trash2Icon, UsersIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@opencompany/ui/components/button';
+import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
 import {
   Empty,
   EmptyContent,
@@ -10,7 +11,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@opencompany/ui/components/empty';
-import { Spinner } from '@opencompany/ui/components/spinner';
 import {
   activeCallsQuery,
   callDuration,
@@ -24,7 +24,7 @@ import { canManage, type Workspace } from '@/entities/workspace';
 import { useCallSession, useCallTitle } from '@/features/call';
 import { orpc, toastError } from '@/shared/api';
 import { copyText, useDocumentTitle } from '@/shared/lib';
-import { ActionsMenu, GroupHeading, menuActions } from '@/shared/ui';
+import { ActionsMenu, GroupHeading, Loading, LoadError, menuActions } from '@/shared/ui';
 import { CreateAction, PageHeader } from '@/widgets/page-header';
 import { CreateLinkDialog } from './create-link-dialog.tsx';
 
@@ -32,7 +32,12 @@ export function CallsPage({ workspace, viewer }: { workspace: Workspace; viewer:
   useDocumentTitle('Calls', workspace.name);
   const [creating, setCreating] = useState(false);
   const { data: active = [] } = useQuery(activeCallsQuery(workspace.id));
-  const { data: links = [], isPending } = useQuery(callLinksQuery(workspace.id));
+  const {
+    data: links = [],
+    isPending,
+    isLoadingError,
+    refetch,
+  } = useQuery(callLinksQuery(workspace.id));
 
   return (
     <div className="flex h-full flex-col">
@@ -49,9 +54,12 @@ export function CallsPage({ workspace, viewer }: { workspace: Workspace; viewer:
           </section>
         )}
         {isPending ? (
-          <div className="flex h-40 items-center justify-center">
-            <Spinner />
-          </div>
+          <Loading className="h-40" />
+        ) : isLoadingError ? (
+          <LoadError
+            className={active.length > 0 ? 'py-16' : 'h-full'}
+            onRetry={() => void refetch()}
+          />
         ) : links.length === 0 ? (
           <Empty className={active.length > 0 ? 'py-16' : 'h-full'}>
             <EmptyHeader>
@@ -84,6 +92,15 @@ export function CallsPage({ workspace, viewer }: { workspace: Workspace; viewer:
   );
 }
 
+function useNow(interval: number) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), interval);
+    return () => clearInterval(timer);
+  }, [interval]);
+  return now;
+}
+
 function ActiveRow({
   call,
   workspace,
@@ -95,6 +112,7 @@ function ActiveRow({
 }) {
   const session = useCallSession();
   const title = useCallTitle(call, workspace.id, viewer.id);
+  const now = useNow(30_000);
   const present = call.participants.filter(({ present }) => present).length;
   const inside = session.callId === call.id;
   return (
@@ -102,8 +120,7 @@ function ActiveRow({
       <HeadphonesIcon className="size-4 text-success" />
       <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
       <span className="text-xs text-muted-foreground tabular-nums">
-        {present === 0 ? 'Ending soon' : `${present} in call`} ·{' '}
-        {callDuration(call.startedAt, null)}
+        {present === 0 ? 'Ending soon' : `${present} in call`} · {callDuration(call.startedAt, now)}
       </span>
       <Button
         size="xs"
@@ -135,6 +152,7 @@ function LinkRow({
   );
   const update = useMutation(orpc.callLinks.update.mutationOptions({ onError: toastError }));
   const remove = useMutation(orpc.callLinks.delete.mutationOptions({ onError: toastError }));
+  const [retiring, setRetiring] = useState(false);
   const manageable = canManage(workspace, link.createdBy, viewer.id);
   const actions = menuActions(
     manageable && {
@@ -146,7 +164,7 @@ function LinkRow({
       label: 'Retire link',
       icon: Trash2Icon,
       destructive: true,
-      onSelect: () => remove.mutate({ linkId: link.id }),
+      onSelect: () => setRetiring(true),
     },
   );
   const inside = link.activeCallId !== null && session.callId === link.activeCallId;
@@ -183,6 +201,14 @@ function LinkRow({
       {actions.length > 0 && (
         <ActionsMenu label="Link options" size="icon-xs" className="min-w-48" actions={actions} />
       )}
+      <ConfirmDialog
+        open={retiring}
+        onOpenChange={setRetiring}
+        title={`Retire ${link.title}?`}
+        description="The link stops working, and anyone waiting to be let in is turned away."
+        confirm="Retire"
+        onConfirm={() => remove.mutate({ linkId: link.id })}
+      />
     </div>
   );
 }

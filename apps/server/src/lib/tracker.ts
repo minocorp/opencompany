@@ -5,7 +5,8 @@ export function createTracker(logger: Logger) {
 
   function track<Result>(work: Promise<Result>) {
     pending.add(work);
-    void work.finally(() => pending.delete(work));
+    const remove = () => pending.delete(work);
+    void work.then(remove, remove);
     return work;
   }
 
@@ -18,7 +19,7 @@ export function createTracker(logger: Logger) {
   }
 
   async function idle() {
-    while (pending.size > 0) await Promise.all(pending);
+    while (pending.size > 0) await Promise.allSettled(pending);
   }
 
   return { track, safely, idle };

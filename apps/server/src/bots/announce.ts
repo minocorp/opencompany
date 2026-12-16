@@ -138,12 +138,7 @@ export function createAnnouncer(db: Database, platform: BotPlatform, logger: Log
     );
   }
 
-  async function membership(
-    channelId: string,
-    userId: string,
-    change: 'added' | 'removed',
-    actorId: string,
-  ) {
+  async function membership(channelId: string, userId: string, actorId: string) {
     const [bot] = await botsAmong([userId]);
     if (!bot || actorId === userId) return;
     const [channel] = await db
@@ -154,7 +149,7 @@ export function createAnnouncer(db: Database, platform: BotPlatform, logger: Log
     await platform.enqueue([
       {
         botId: userId,
-        type: change === 'added' ? 'channel.bot_added' : 'channel.bot_removed',
+        type: 'channel.bot_added',
         data: { channelId },
         actorId,
       },
@@ -167,8 +162,8 @@ export function createAnnouncer(db: Database, platform: BotPlatform, logger: Log
       track(assignment(issueId, actorId, previousAssigneeId), { issueId }),
     documentMentions: (documentId: string, userIds: string[], editorId: string | null) =>
       track(documentMentions(documentId, userIds, editorId), { documentId }),
-    membership: (channelId: string, userId: string, change: 'added' | 'removed', actorId: string) =>
-      track(membership(channelId, userId, change, actorId), { channelId }),
+    membership: (channelId: string, userId: string, actorId: string) =>
+      track(membership(channelId, userId, actorId), { channelId }),
     async idle() {
       await tracker.idle();
       await platform.idle();

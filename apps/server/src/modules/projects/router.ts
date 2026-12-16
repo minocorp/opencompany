@@ -4,6 +4,7 @@ import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { projects as table, projectUpdates as updates } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
+import { forgetChanges } from '../../events/log.ts';
 import { diffFields } from '../../lib/changes.ts';
 import { Description, name } from '../../lib/text.ts';
 import { authenticated } from '../../orpc/base.ts';
@@ -173,6 +174,7 @@ export const projects = {
       );
       await context.events.write(context.actor.id, async (tx, emit) => {
         await tx.delete(table).where(eq(table.id, project.id));
+        await forgetChanges(tx, project.workspaceId, 'project.updated', { projectId: project.id });
         emit(project.workspaceId, { type: 'project.deleted', data: { projectId: project.id } });
       });
     }),

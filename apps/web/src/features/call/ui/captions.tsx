@@ -1,5 +1,6 @@
 import { useRoomContext, useTranscriptions } from '@livekit/components-react';
 import type { CallParticipant } from '@/entities/call';
+import { unknownPerson } from '@/entities/member';
 
 const shown = 3;
 
@@ -27,7 +28,7 @@ export function Captions({ people }: { people: Map<string, CallParticipant> }) {
         return (
           <p key={streamInfo.id}>
             <span className="font-medium text-white/70">
-              {people.get(speaker)?.name ?? 'Someone'}:
+              {people.get(speaker)?.name ?? unknownPerson}:
             </span>{' '}
             {text}
           </p>

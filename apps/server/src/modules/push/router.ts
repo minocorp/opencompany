@@ -66,11 +66,14 @@ export const notifications = {
     .output(eventIterator(DesktopItem))
     .handler(async function* ({ context, signal }) {
       const connection = await context.desktop.connect(context.actor.id);
+      const access = context.revocations.watch(context.actor, signal);
       try {
         yield { type: 'connected' as const, data: { connectionId: connection.id } };
-        for await (const notification of connection.follow(signal))
+        for await (const notification of connection.follow(access.signal))
           yield { type: 'notification' as const, data: notification };
+        access.check();
       } finally {
+        access.release();
         await connection.close();
       }
     }),

@@ -41,11 +41,7 @@ const collisions: CollisionDetection = (args) => {
   return closestCenter({ ...args, droppableContainers: [...channels, ...containers] });
 };
 
-export function useChannelArrangement(
-  workspaceId: string,
-  categories: Category[],
-  rooms: Channel[],
-) {
+export function useChannelArrangement(categories: Category[], rooms: Channel[]) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<Arrangement | null>(null);
   const arrangement = draft ?? arrange(categories, rooms);

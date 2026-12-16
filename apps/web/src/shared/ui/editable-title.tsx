@@ -33,7 +33,7 @@ export function EditableTitle({
       onChange={(event) => setDraft(event.target.value.replaceAll('\n', ''))}
       onBlur={save}
       onKeyDown={(event) => {
-        if (event.key === 'Enter') {
+        if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
           event.preventDefault();
           event.currentTarget.blur();
         }

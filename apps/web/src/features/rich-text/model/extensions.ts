@@ -2,7 +2,7 @@ import { Extension, InputRule, type AnyExtension, type Editor } from '@tiptap/co
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import { Placeholder } from '@tiptap/extensions';
 import { common, createLowlight } from 'lowlight';
-import { PluginKey } from '@tiptap/pm/state';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import Suggestion from '@tiptap/suggestion';
 import { documentExtensions } from '@opencompany/editor';
@@ -54,11 +54,36 @@ function issueShortcut(issueKeys: () => string[]) {
             if (!issueKeys().includes(match[2]!)) return null;
             const node = state.schema.nodes['issueReference']!.create({ identifier: match[1] });
             state.tr.replaceWith(range.from, range.to, [node, state.schema.text(' ')]);
+            return undefined;
           },
         }),
       ];
     },
   });
+}
+
+const placeholderKey = new PluginKey<string>('placeholderText');
+
+function placeholderText(initial: string) {
+  return Extension.create({
+    name: 'placeholderText',
+    addProseMirrorPlugins() {
+      return [
+        new Plugin<string>({
+          key: placeholderKey,
+          state: {
+            init: () => initial,
+            apply: (tr, value) => (tr.getMeta(placeholderKey) as string | undefined) ?? value,
+          },
+        }),
+      ];
+    },
+  });
+}
+
+export function setPlaceholder(editor: Editor, text: string) {
+  if (placeholderKey.getState(editor.state) !== text)
+    editor.view.dispatch(editor.state.tr.setMeta(placeholderKey, text));
 }
 
 export type RichTextMenus = { blocks: MenuStore; links: MenuStore };
@@ -77,7 +102,7 @@ export function richTextExtensions({
   links: LinkSource;
   blocks: boolean;
   issueKeys: () => string[];
-  placeholder: () => string;
+  placeholder: string;
   images: ImageTarget | undefined;
   openLink: (href: string) => void;
   collaborative: boolean;
@@ -95,8 +120,10 @@ export function richTextExtensions({
         issueReference: ReactNodeViewRenderer(IssueView),
       },
     }),
+    placeholderText(placeholder),
     Placeholder.configure({
-      placeholder: ({ node }) => (node.type.name === 'heading' ? 'Heading' : placeholder()),
+      placeholder: ({ editor, node }) =>
+        node.type.name === 'heading' ? 'Heading' : (placeholderKey.getState(editor.state) ?? ''),
     }),
     menuTrigger('linkMenu', '@', menus.links, links),
     ...(blocks

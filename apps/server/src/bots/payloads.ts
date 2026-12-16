@@ -1,6 +1,5 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import {
-  channelMembers,
   channels,
   documents,
   issues,
@@ -10,37 +9,28 @@ import {
   type JsonObject,
 } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
-import { isOpen } from '../modules/channels/access.ts';
+import { visibleTo } from '../modules/channels/access.ts';
 import { findCall } from '../modules/calls/model.ts';
 import { findIssue } from '../modules/issues/access.ts';
 import { findMessage } from '../modules/messages/access.ts';
 
 export type Person = { id: string; name: string; kind: string };
 
-type ChannelSummary = { id: string; name: string | null; kind: string; workspaceId: string };
-
 async function channelVisibleToBot(db: Database, botId: string, channelId: string) {
-  const [row] = await db
+  const [channel] = await db
     .select({
       id: channels.id,
       name: channels.name,
       kind: channels.kind,
       workspaceId: channels.workspaceId,
-      joined: channelMembers.userId,
     })
     .from(channels)
     .innerJoin(
       members,
       and(eq(members.workspaceId, channels.workspaceId), eq(members.userId, botId)),
     )
-    .leftJoin(
-      channelMembers,
-      and(eq(channelMembers.channelId, channels.id), eq(channelMembers.userId, botId)),
-    )
-    .where(eq(channels.id, channelId));
-  if (!row || (!isOpen(row.kind) && !row.joined)) return null;
-  const { joined: _joined, ...channel } = row;
-  return channel satisfies ChannelSummary;
+    .where(and(eq(channels.id, channelId), visibleTo(botId)));
+  return channel ?? null;
 }
 
 export async function people(db: Database, ids: (string | null)[]) {
@@ -124,8 +114,7 @@ export async function hydrateAddressed(
         threadId: null,
       };
     }
-    case 'channel.bot_added':
-    case 'channel.bot_removed': {
+    case 'channel.bot_added': {
       const [channel] = await db
         .select({ id: channels.id, name: channels.name, kind: channels.kind })
         .from(channels)

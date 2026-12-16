@@ -128,6 +128,14 @@ describe('sidebar', () => {
       await expect(bob.rpc.favorites.remove({ favoriteId: third.id })).rejects.toThrow();
     });
 
+    it('refuses an archived channel', async () => {
+      const old = await alice.rpc.channels.create({ workspaceId, name: 'shelved' });
+      await alice.rpc.channels.archive({ channelId: old.id });
+      await expect(alice.rpc.favorites.add({ channelId: old.id })).rejects.toMatchObject({
+        code: 'CONFLICT',
+      });
+    });
+
     it('drops a private channel you left', async () => {
       const secret = await alice.rpc.channels.create({
         workspaceId,

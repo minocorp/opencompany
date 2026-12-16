@@ -1,12 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { ORPCError } from '@orpc/server';
-import {
-  callJoinRequests,
-  callLinks,
-  callParticipants,
-  calls,
-  members,
-} from '@opencompany/db/schema';
+import { callJoinRequests, callLinks, calls, members } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import type { Actor } from '../../auth/actor.ts';
 import type { Media } from './media.ts';
@@ -27,21 +21,15 @@ export async function requireCall(db: Database, callId: string, actor: Actor) {
       linkId: calls.linkId,
       chatChannelId: calls.chatChannelId,
       endedAt: calls.endedAt,
-      participant: callParticipants.userId,
       member: members.userId,
     })
     .from(calls)
-    .leftJoin(
-      callParticipants,
-      and(eq(callParticipants.callId, calls.id), eq(callParticipants.userId, actor.id)),
-    )
     .leftJoin(
       members,
       and(eq(members.workspaceId, calls.workspaceId), eq(members.userId, actor.id)),
     )
     .where(eq(calls.id, callId));
   if (!call) throw new ORPCError('NOT_FOUND');
-  if (call.participant) return call;
   if (call.channelId) {
     if (!call.member) throw new ORPCError('NOT_FOUND');
     await requireChannel(db, call.channelId, actor.id);

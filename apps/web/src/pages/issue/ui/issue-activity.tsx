@@ -8,12 +8,13 @@ import {
   priorityLabel,
   PriorityIcon,
   StatusIcon,
+  statusOf,
   type Issue,
   type IssueActivity,
   type Team,
 } from '@/entities/issue';
 import { cycleName, cyclesQuery } from '@/entities/cycle';
-import { MemberAvatar, useMembers } from '@/entities/member';
+import { MemberAvatar, unknownPerson, useMembers } from '@/entities/member';
 import { projectsQuery } from '@/entities/project';
 import type { Workspace } from '@/entities/workspace';
 import { formatDueDate, formatRelative, formatTimestamp } from '@/shared/lib';
@@ -28,9 +29,10 @@ const asList = (value: IssueActivity['to']) => (Array.isArray(value) ? value : [
 
 export function useIssueActivity(
   issue: Issue | undefined,
-  team: Team | undefined,
+  teams: Team[] | undefined,
   workspace: Workspace,
 ): ActivityItem[] {
+  const team = teams?.find(({ id }) => id === issue?.teamId);
   const { data: activity = [] } = useQuery({
     ...issueActivityQuery(issue?.id ?? ''),
     enabled: Boolean(issue),
@@ -45,9 +47,12 @@ export function useIssueActivity(
 
   return useMemo(() => {
     const person = (userId: string | null) =>
-      (userId && members.byId.get(userId)?.name) ?? 'Someone';
+      (userId && members.byId.get(userId)?.name) ?? unknownPerson;
     const status = (statusId: string | null) => {
-      const found = team?.statuses.find(({ id }) => id === statusId);
+      const found =
+        issue && teams && statusId
+          ? statusOf(teams, { teamId: issue.teamId, statusId })
+          : undefined;
       return found ? (
         <span className="inline-flex items-center gap-1 align-middle">
           <StatusIcon status={found} className="size-3.5" />
@@ -198,5 +203,5 @@ export function useIssueActivity(
         ),
       };
     });
-  }, [activity, cycles, labels, members.byId, projects, team, workspace]);
+  }, [activity, cycles, issue, labels, members.byId, projects, teams, workspace]);
 }

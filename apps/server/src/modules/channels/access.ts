@@ -2,7 +2,6 @@ import { and, eq, inArray, or, sql, type SQLWrapper } from 'drizzle-orm';
 import { ORPCError } from '@orpc/server';
 import { channelMembers, channels, members } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
-import { isManagerRole } from '../workspaces/access.ts';
 
 export type ChannelAccess = Awaited<ReturnType<typeof requireChannel>>;
 
@@ -12,7 +11,7 @@ export const attachedKinds: Kind[] = ['issue', 'document'];
 
 export const isAttached = (kind: Kind) => attachedKinds.includes(kind);
 
-export const openKinds: Kind[] = ['public', ...attachedKinds];
+const openKinds: Kind[] = ['public', ...attachedKinds];
 
 export const isOpen = (kind: Kind) => openKinds.includes(kind);
 
@@ -68,8 +67,4 @@ export function requireStandalone(channel: ChannelAccess) {
 
 export function requireNotDirect(channel: ChannelAccess, message: string) {
   if (channel.kind === 'direct') throw new ORPCError('BAD_REQUEST', { message });
-}
-
-export function isManager(channel: ChannelAccess) {
-  return isManagerRole(channel.role);
 }

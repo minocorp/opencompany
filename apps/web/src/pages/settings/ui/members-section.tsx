@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { Badge } from '@opencompany/ui/components/badge';
+import { useState } from 'react';
+import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -17,6 +18,7 @@ import {
   ItemTitle,
 } from '@opencompany/ui/components/item';
 import {
+  BotBadge,
   MemberAvatar,
   membersQuery,
   StatusEmoji,
@@ -56,6 +58,7 @@ export function MembersSection({ workspace, viewer }: { workspace: Workspace; vi
     }),
   );
   const manager = isManager(workspace);
+  const [removing, setRemoving] = useState<Member | null>(null);
 
   const actions = (member: Member) => {
     if (member.userId === viewer.id) {
@@ -70,7 +73,6 @@ export function MembersSection({ workspace, viewer }: { workspace: Workspace; vi
       ) : null;
     }
     if (!manager) return null;
-    const target = { workspaceId: workspace.id, userId: member.userId };
     return (
       <ActionsMenu label={`Manage ${member.name}`} className="min-w-40">
         {member.kind === 'human' && (
@@ -79,7 +81,9 @@ export function MembersSection({ workspace, viewer }: { workspace: Workspace; vi
               <DropdownMenuLabel>Role</DropdownMenuLabel>
               <DropdownMenuRadioGroup
                 value={member.role}
-                onValueChange={(role: Member['role']) => updateRole.mutate({ ...target, role })}
+                onValueChange={(role: Member['role']) =>
+                  updateRole.mutate({ workspaceId: workspace.id, userId: member.userId, role })
+                }
               >
                 {roles.map((role) => (
                   <DropdownMenuRadioItem key={role} value={role} className="capitalize">
@@ -91,7 +95,7 @@ export function MembersSection({ workspace, viewer }: { workspace: Workspace; vi
             <DropdownMenuSeparator />
           </>
         )}
-        <DropdownMenuItem variant="destructive" onClick={() => remove.mutate(target)}>
+        <DropdownMenuItem variant="destructive" onClick={() => setRemoving(member)}>
           Remove from workspace
         </DropdownMenuItem>
       </ActionsMenu>
@@ -107,7 +111,7 @@ export function MembersSection({ workspace, viewer }: { workspace: Workspace; vi
             <ItemTitle>
               {member.name}
               <StatusEmoji status={member.status} />
-              {member.kind === 'bot' && <Badge variant="secondary">Bot</Badge>}
+              {member.kind === 'bot' && <BotBadge />}
             </ItemTitle>
             {member.email && <ItemDescription>{member.email}</ItemDescription>}
           </ItemContent>
@@ -117,6 +121,16 @@ export function MembersSection({ workspace, viewer }: { workspace: Workspace; vi
           </ItemActions>
         </Item>
       ))}
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(open) => !open && setRemoving(null)}
+        title={`Remove ${removing?.name ?? 'member'} from ${workspace.name}?`}
+        description="They lose access to the workspace until someone invites them again."
+        confirm="Remove"
+        onConfirm={() =>
+          removing && remove.mutate({ workspaceId: workspace.id, userId: removing.userId })
+        }
+      />
     </SettingsSection>
   );
 }

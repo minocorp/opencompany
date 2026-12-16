@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
-import { cn } from 'cn';
+import { cn } from '@opencompany/ui/lib/utils';
 
 import { Button } from '@opencompany/ui/components/button';
 import { XIcon } from 'lucide-react';
@@ -128,8 +128,6 @@ export {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogOverlay,
-  DialogPortal,
   DialogTitle,
   DialogTrigger,
 };

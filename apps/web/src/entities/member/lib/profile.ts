@@ -8,6 +8,11 @@ export const avatarUrl = (userId: string, avatarId: string | null) =>
 export const currentStatus = (status: Status | null) =>
   status && (!status.expiresAt || status.expiresAt > new Date()) ? status : null;
 
+export const unknownPerson = 'Someone';
+
+export const unknownBot = 'A bot';
+
 export const nameLookup =
-  (members: ReadonlyMap<string, Pick<Member, 'name'>>, fallback: string) => (userId: string) =>
+  (members: ReadonlyMap<string, Pick<Member, 'name'>>, fallback = unknownPerson) =>
+  (userId: string) =>
     members.get(userId)?.name ?? fallback;

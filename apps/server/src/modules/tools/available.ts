@@ -1,12 +1,19 @@
 import { asc, eq, inArray } from 'drizzle-orm';
 import { botManifests, bots, channelMembers, users } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
+import type { Role } from '../../auth/roles.ts';
 import { Manifest, type Surface, type Tool } from '../bots/manifest.ts';
+import { isManagerRole } from '../workspaces/access.ts';
 
 export async function botsWithManifests(db: Database, botIds: string[]) {
   if (botIds.length === 0) return [];
   const rows = await db
-    .select({ id: bots.userId, name: users.name, manifest: botManifests.manifest })
+    .select({
+      id: bots.userId,
+      name: users.name,
+      workspaceId: bots.workspaceId,
+      manifest: botManifests.manifest,
+    })
     .from(bots)
     .innerJoin(users, eq(users.id, bots.userId))
     .innerJoin(botManifests, eq(botManifests.id, bots.manifestId))
@@ -15,11 +22,12 @@ export async function botsWithManifests(db: Database, botIds: string[]) {
   return rows.map((row) => ({ ...row, manifest: Manifest.parse(row.manifest) }));
 }
 
-export function allowedFor(tool: Tool, role: string, surface: Surface) {
+/** Bots grant tools and buttons to admins or members; owners count as admins. */
+export const toolRole = (role: Role) => (isManagerRole(role) ? 'admin' : 'member');
+
+export function allowedFor(tool: Tool, role: Role, surface: Surface) {
   if (!tool.surfaces.includes(surface)) return false;
-  if (!tool.who) return true;
-  const effective = role === 'owner' ? 'admin' : role;
-  return tool.who.roles.includes(effective as 'admin' | 'member');
+  return !tool.who || tool.who.roles.includes(toolRole(role));
 }
 
 export async function channelBots(db: Database, channelId: string) {

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { generateToken } from './auth/token.ts';
+import { sendToPublicHost } from './notifications/push.ts';
 import { createHarness, json, origin, type Harness } from './testing/harness.ts';
 type Person = Awaited<ReturnType<Harness['signUp']>> & { id: string };
 
@@ -118,6 +119,33 @@ describe('desktop app', () => {
         data: { title: '#desk', tag: channelId },
       });
       await other.lifecycle.shutdown();
+    });
+
+    it('ends open streams when the server shuts down', async () => {
+      const server = await t.startInstance();
+      const { stream } = await openStream(alice, server);
+      const ended = (async () => {
+        try {
+          while (!(await stream.next()).done);
+        } catch {}
+        return 'ended';
+      })();
+
+      await server.lifecycle.shutdown();
+      const hung = new Promise((resolve) => setTimeout(() => resolve('still open'), 2000));
+      expect(await Promise.race([ended, hung])).toBe('ended');
+    });
+
+    it('never pushes to private addresses', async () => {
+      for (const endpoint of [
+        'https://127.0.0.1/push',
+        'https://10.0.0.5/push',
+        'https://[::1]/push',
+        'https://localhost/push',
+      ])
+        await expect(
+          sendToPublicHost({ endpoint, keys: { p256dh: 'BKey', auth: 'secret' } }, 'hello'),
+        ).rejects.toThrow('public addresses');
     });
 
     it('lets only its owner mark a connection away', async () => {

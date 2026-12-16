@@ -47,10 +47,7 @@ export function AppFrame({
   const [height, setHeight] = useState(initialHeight);
   const [link, setLink] = useState<{ url: string; settle: (opened: boolean) => void } | null>(null);
   const { data: resource, error } = useQuery(
-    orpc.bots.resource.queryOptions({
-      input: { botId, uri: resourceUri },
-      staleTime: Number.POSITIVE_INFINITY,
-    }),
+    orpc.bots.resource.queryOptions({ input: { botId, uri: resourceUri } }),
   );
   const latest = useLatest({ toolInput, toolResult, source, botId });
 

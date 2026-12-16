@@ -133,7 +133,7 @@ export function Conversation({
       ).length
     : 0;
 
-  const nameOf = nameLookup(members.byId, 'Unknown');
+  const nameOf = nameLookup(members.byId);
   const editLast = () => editLastOwn(loaded, viewer.id, setEditingId);
   const sendingOf = (message: Message) =>
     outgoing.find((item) => item.message.id === message.id)?.sending;
@@ -190,7 +190,7 @@ export function Conversation({
       focusOnMount={variant === 'chat'}
       onTyping={notifyTyping}
       onEditLast={editLast}
-      draft={draftKey(channel.id, null)}
+      draft={draftKey(viewer.id, channel.id, null)}
       {...(variant === 'chat' && commandable && { assist: slash.assist, ref: slash.controls })}
       onSubmit={(body, attachments, text) =>
         slash.submit(variant === 'chat' && commandable, text, attachments, () => {
@@ -253,6 +253,7 @@ export function Conversation({
       </section>
       {threadId && onOpenThread ? (
         <ThreadPanel
+          key={threadId}
           channel={channel}
           commandable={commandable}
           threadId={threadId}

@@ -6,10 +6,12 @@ import { registerServiceWorker } from '@/features/push-notifications';
 import { desktop } from '@/shared/lib';
 import { createQueryClient } from './query-client.ts';
 import { createAppRouter } from './router.ts';
+import { reloadOnStaleChunks } from './stale-chunks.ts';
 
 const queryClient = createQueryClient();
 const router = createAppRouter(queryClient);
 registerServiceWorker();
+reloadOnStaleChunks();
 desktop?.onNavigate?.((path) => void router.navigate({ href: path }));
 
 export function App() {

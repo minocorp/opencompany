@@ -26,7 +26,11 @@ export function GeneralSection({ workspace }: { workspace: Workspace }) {
         ...(value.slug !== workspace.slug && { slug: value.slug }),
       };
       if (Object.keys(changes).length === 0) return;
-      await update.mutateAsync({ workspaceId: workspace.id, ...changes });
+      try {
+        await update.mutateAsync({ workspaceId: workspace.id, ...changes });
+      } catch {
+        return;
+      }
       formApi.reset(value);
       toast.success('Workspace updated');
     },

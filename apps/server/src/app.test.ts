@@ -1,4 +1,5 @@
-import { users } from '@opencompany/db/schema';
+import { sessions, users } from '@opencompany/db/schema';
+import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import { createHarness, json, origin, type Harness } from './testing/harness.ts';
 
@@ -49,6 +50,34 @@ describe('app', () => {
       const { cookie, rpc } = await t.signUp('leaver@example.com');
       await t.fetch('/auth/sign-out', { method: 'POST', headers: { cookie, origin } });
       await expect(rpc.users.me()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    });
+
+    it('sends a renewed session cookie when it extends the session', async () => {
+      const { cookie, rpc } = await t.signUp('renewal@example.com');
+      const { id } = await rpc.users.me();
+      await t.db
+        .update(sessions)
+        .set({ expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) })
+        .where(eq(sessions.userId, id));
+
+      const response = await t.fetch('/api/users/me', { headers: { cookie } });
+      expect(response.status).toBe(200);
+      expect(response.headers.get('set-cookie') ?? '').toMatch(/^oc_session=/);
+    });
+
+    it('limits the size of what it accepts', async () => {
+      const response = await t.fetch(
+        '/auth/sign-in',
+        json({ email: 'mino@example.com', password: 'x'.repeat(2 * 1024 * 1024) }),
+      );
+      expect(response.status).toBe(413);
+
+      const tooLong = await t.fetch('/api/channels/00000000-0000-4000-8000-000000000000/messages', {
+        method: 'POST',
+        headers: { cookie: mino.cookie, origin, 'content-type': 'application/json' },
+        body: JSON.stringify({ body: 'x'.repeat(5 * 1024 * 1024) }),
+      });
+      expect(tooLong.status).toBe(413);
     });
 
     it('rejects cookie-authenticated writes from other origins', async () => {

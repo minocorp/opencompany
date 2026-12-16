@@ -14,6 +14,7 @@ import type { Database } from '@opencompany/db';
 import { Description, escapeLike, name } from '../../lib/text.ts';
 import { authenticated } from '../../orpc/base.ts';
 import type { Services } from '../../services.ts';
+import { forgetChanges } from '../../events/log.ts';
 import { retireChannels } from '../channels/model.ts';
 import {
   requireMember,
@@ -437,6 +438,7 @@ export const issues = {
           .returning({ cycleId: table.cycleId })) as [{ cycleId: string | null }];
         await touchCycles(tx, [cycleId]);
         await retireChannels(tx, [issue.channelId]);
+        await forgetChanges(tx, issue.workspaceId, 'issue.updated', { issueId: issue.id });
         emit(issue.workspaceId, {
           type: 'issue.deleted',
           data: { issueId: issue.id, identifier: issue.identifier },

@@ -39,7 +39,7 @@ export function ChannelPage({
   const botId =
     others.length === 1 && members.byId.get(others[0]!)?.kind === 'bot' ? others[0]! : null;
   const home = useBotHome(workspace.id, botId);
-  const nameOf = nameLookup(members.byId, 'Unknown');
+  const nameOf = nameLookup(members.byId);
   useDocumentTitle(channel.data && channelPlace(channel.data, viewer.id, nameOf), workspace.name);
   const join = useMutation(
     orpc.channels.join.mutationOptions({
@@ -51,7 +51,7 @@ export function ChannelPage({
   if (channel.isPending) {
     return <Loading />;
   }
-  if (channel.isError) {
+  if (channel.isError || channel.data.workspaceId !== workspace.id) {
     return <NotFound title="Channel not found">It may be private or no longer exist.</NotFound>;
   }
 

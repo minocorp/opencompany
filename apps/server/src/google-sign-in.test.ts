@@ -56,6 +56,25 @@ describe('google sign-in', () => {
     expect(again.session).toBeDefined();
   });
 
+  it('only sends people back to this server', async () => {
+    t.googleAccounts.set('redirect', account('g-redirect', 'redirect@example.com'));
+    for (const redirect of [
+      '//evil.example',
+      '/\\evil.example',
+      '/\t/evil.example',
+      '/\n/evil.example',
+      '/.//evil.example',
+      '/..//evil.example',
+      '/a/..//evil.example',
+      '/%2e//evil.example',
+      '/./\\evil.example',
+    ])
+      expect(await viaGoogle(t, 'redirect', { redirect })).toMatchObject({
+        status: 302,
+        location: '/',
+      });
+  });
+
   it('refuses a callback whose state does not match the browser', async () => {
     t.googleAccounts.set('forged', account('g-forged', 'forged@example.com'));
     const start = await t.fetch('/auth/google');

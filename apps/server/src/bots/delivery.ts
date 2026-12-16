@@ -55,9 +55,10 @@ export function createDelivery(shared: Shared) {
         .select({ workspaceId: bots.workspaceId })
         .from(bots)
         .where(eq(bots.userId, delivery.botId));
+      if (!workspace) return 'skip';
       runId = await startRun(db, {
         botId: delivery.botId,
-        workspaceId: workspace!.workspaceId,
+        workspaceId: workspace.workspaceId,
         anchor: { channelId: hydrated.channelId, threadId: hydrated.threadId },
         requestedBy: await requesterOf(delivery.actorId, hydrated.channelId, hydrated.threadId),
       });
@@ -107,39 +108,39 @@ export function createDelivery(shared: Shared) {
     void track(work);
   }
 
+  async function claimFor(botId: string) {
+    const ready = localConnections(botId)
+      .map((connection) => ({
+        connection,
+        room: connection.maxInFlight - connection.inFlight.size,
+      }))
+      .filter(({ room }) => room > 0)
+      .sort((left, right) => right.room - left.room);
+    for (const { connection, room } of ready) {
+      const claimed = await queue.claim(db, botId, connection.id, room, connection.types);
+      if (claimed.length > 0) return { connection, claimed };
+    }
+    return null;
+  }
+
   async function pump(botId: string) {
     try {
       for (;;) {
-        const ready = localConnections(botId)
-          .map((connection) => ({
-            connection,
-            room: connection.maxInFlight - connection.inFlight.size,
-          }))
-          .filter(({ room }) => room > 0)
-          .sort((left, right) => right.room - left.room);
-        const target = ready[0];
-        if (!target) return;
-        const claimed = await queue.claim(db, botId, target.connection.id, target.room);
-        if (claimed.length === 0) return;
+        const next = await claimFor(botId);
+        if (!next) return;
+        const { connection, claimed } = next;
         for (const delivery of claimed) {
-          if (!localConnections(botId).includes(target.connection)) {
-            await queue.release(db, target.connection.id);
+          if (!localConnections(botId).includes(connection)) {
+            await queue.release(db, connection.id);
             return;
-          }
-          if (target.connection.types && !target.connection.types.has(delivery.type)) {
-            await queue.complete(db, delivery.id, target.connection.id);
-            continue;
           }
           const frame = await toFrame(delivery);
           if (typeof frame === 'string') {
-            await setAside(frame, delivery.id, target.connection.id);
+            await setAside(frame, delivery.id, connection.id);
             continue;
           }
-          target.connection.inFlight.set(delivery.id, {
-            kind: 'delivery',
-            runId: frame.run?.id ?? null,
-          });
-          send(target.connection, frame);
+          connection.inFlight.set(delivery.id, { kind: 'delivery', runId: frame.run?.id ?? null });
+          send(connection, frame);
         }
       }
     } catch (error) {
@@ -166,6 +167,7 @@ export function createDelivery(shared: Shared) {
       if (!target) continue;
       const holder = `webhook:${randomUUID()}`;
       for (const delivery of await queue.claim(db, botId, holder, 10)) {
+        if (!(await queue.extend(db, delivery.id, holder))) continue;
         const frame = await toFrame(delivery);
         if (typeof frame === 'string') {
           await setAside(frame, delivery.id, holder);

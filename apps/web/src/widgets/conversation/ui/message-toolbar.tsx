@@ -1,6 +1,5 @@
 import {
   MessageSquareIcon,
-  MoreHorizontalIcon,
   PencilIcon,
   RotateCwIcon,
   SmilePlusIcon,
@@ -10,16 +9,11 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@opencompany/ui/components/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from '@opencompany/ui/components/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { cn } from '@opencompany/ui/lib/utils';
 import type { Message } from '@/entities/message';
 import { useShiftHeld } from '@/shared/lib';
-import { DropdownMenuActions, EmojiPopover, type MenuAction } from '@/shared/ui';
+import { ActionsMenu, EmojiPopover, type MenuAction } from '@/shared/ui';
 import type { RowContext } from './message-row.tsx';
 
 function ToolbarButton({
@@ -149,23 +143,7 @@ export function MessageToolbar({
       {shiftHeld && canDelete ? (
         <IconAction label="Delete message" icon={Trash2Icon} destructive onClick={deleteNow} />
       ) : (
-        <DropdownMenu>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <DropdownMenuTrigger
-                  render={<Button size="icon-sm" variant="ghost" aria-label="More options" />}
-                />
-              }
-            >
-              <MoreHorizontalIcon />
-            </TooltipTrigger>
-            <TooltipContent>More options</TooltipContent>
-          </Tooltip>
-          <DropdownMenuContent align="end" className="min-w-48">
-            <DropdownMenuActions actions={actions} />
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ActionsMenu label="More options" tooltip className="min-w-48" actions={actions} />
       )}
     </>
   );

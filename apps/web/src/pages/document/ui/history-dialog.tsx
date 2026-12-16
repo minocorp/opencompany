@@ -13,14 +13,13 @@ import {
   DialogTitle,
 } from '@opencompany/ui/components/dialog';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@opencompany/ui/components/empty';
-import { Spinner } from '@opencompany/ui/components/spinner';
 import { cn } from '@opencompany/ui/lib/utils';
 import type { DocumentSummary } from '@/entities/document';
 import { nameLookup, useMembers } from '@/entities/member';
 import { useIssueKeys } from '@/features/rich-text';
 import { orpc, toastError } from '@/shared/api';
 import { formatDate, formatTime } from '@/shared/lib';
-import { Loading } from '@/shared/ui';
+import { Loading, LoadError } from '@/shared/ui';
 
 const mentionClass = 'rounded-md bg-muted px-1.5 font-medium';
 
@@ -40,6 +39,7 @@ export function HistoryDialog({
   const versions = useQuery({
     ...orpc.documents.versions.queryOptions({ input: { documentId: document.id } }),
     enabled: open,
+    staleTime: 0,
   });
   const [chosenId, setChosenId] = useState<string | null>(null);
   const list = versions.data ?? [];
@@ -53,7 +53,7 @@ export function HistoryDialog({
       onError: toastError,
     }),
   );
-  const nameOf = nameLookup(members.byId, 'Someone');
+  const nameOf = nameLookup(members.byId);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -67,6 +67,8 @@ export function HistoryDialog({
         </DialogHeader>
         {versions.isPending ? (
           <Loading className="flex-1" />
+        ) : versions.isLoadingError ? (
+          <LoadError className="flex-1" onRetry={() => void versions.refetch()} />
         ) : list.length === 0 || !selected ? (
           <Empty className="flex-1">
             <EmptyHeader>
@@ -154,11 +156,7 @@ function VersionPreview({
     },
     [version.data],
   );
-  if (version.isPending)
-    return (
-      <div className="flex justify-center p-6">
-        <Spinner />
-      </div>
-    );
+  if (version.isPending) return <Loading className="p-6" />;
+  if (version.isLoadingError) return <LoadError onRetry={() => void version.refetch()} />;
   return <EditorContent editor={editor} />;
 }

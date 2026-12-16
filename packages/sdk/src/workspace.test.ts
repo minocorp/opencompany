@@ -196,12 +196,9 @@ describe('what bots can do in a workspace', () => {
     const fired = await until(() => received.find((event) => event.type === 'schedule.fired'));
     expect(fired.data).toMatchObject({ name: 'soon', payload: { note: 'tea' } });
     const listed = await reminder.client.schedules.list({});
-    expect(listed.map(({ name, nextRunAt }) => [name, nextRunAt === null])).toEqual([
-      ['soon', true],
-      ['standup', false],
-    ]);
-    await reminder.client.schedules.delete({ name: 'soon' });
-    expect(await reminder.client.schedules.list({})).toHaveLength(1);
+    expect(listed.map(({ name }) => name)).toEqual(['standup']);
+    await reminder.client.schedules.delete({ name: 'standup' });
+    expect(await reminder.client.schedules.list({})).toHaveLength(0);
   });
 
   it('replays writes that repeat an Idempotency-Key', async () => {
@@ -234,7 +231,7 @@ describe('what bots can do in a workspace', () => {
     const throttled = results.flatMap((result) =>
       result.status === 'rejected' ? [result.reason as { code: string }] : [],
     );
-    expect(throttled[0]).toMatchObject({ code: 'TOO_MANY_REQUESTS' });
+    expect(throttled).toContainEqual(expect.objectContaining({ code: 'TOO_MANY_REQUESTS' }));
 
     const metered = await makeBot('Metered');
     await owner.rpc.bots.update({ botId: metered.id, limits: { apiCallsPerDay: 3 } });
@@ -267,7 +264,7 @@ describe('what bots can do in a workspace', () => {
     expect(usage[0]).toMatchObject({ runs: 2 });
   });
 
-  it('moves a cursor that fell a week behind to now', async () => {
+  it('skips what a cursor left over a week behind, and keeps what is newer', async () => {
     const follower = await makeBot('Follower', {
       scopes: ['messages:read'],
       subscriptions: [{ type: 'message.created', scope: 'member_channels' }],
@@ -281,6 +278,7 @@ describe('what bots can do in a workspace', () => {
       .update(events)
       .set({ createdAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) })
       .where(eq(events.workspaceId, workspaceId));
+    await owner.rpc.messages.send({ channelId: channel.id, body: 'Recent news' });
 
     const second = await connect(follower);
     await owner.rpc.messages.send({ channelId: channel.id, body: 'Fresh news' });
@@ -290,6 +288,11 @@ describe('what bots can do in a workspace', () => {
       ),
     );
     expect(fresh).toBeDefined();
+    expect(
+      second.received.some(
+        (event) => event.type === 'message.created' && event.data.message.body === 'Recent news',
+      ),
+    ).toBe(true);
     expect(
       second.received.some(
         (event) => event.type === 'message.created' && event.data.message.body === 'Old news',

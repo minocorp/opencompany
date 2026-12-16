@@ -12,7 +12,10 @@ import { announceRun, finishRun } from '../modules/runs/model.ts';
 import { createMeter } from './meter.ts';
 import * as queue from './queue.ts';
 
-export type Post = (url: string, init: RequestInit) => Promise<Response>;
+export type Post = (
+  url: string,
+  init: { method: 'POST'; headers: Record<string, string>; body: string; signal: AbortSignal },
+) => Promise<Response>;
 
 export type Socket = { send(text: string): void; close(code: number, reason: string): void };
 
@@ -37,6 +40,7 @@ export const Notice = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('settled'), callId: z.uuid() }),
   z.object({ kind: z.literal('cancel'), botId: z.uuid(), runId: z.uuid() }),
   z.object({ kind: z.literal('revoke'), botId: z.uuid(), keyId: z.uuid().nullable() }),
+  z.object({ kind: z.literal('observe'), botId: z.uuid() }),
 ]);
 
 type Notice = z.infer<typeof Notice>;
@@ -59,10 +63,9 @@ export function createShared(options: {
   logger: Logger;
   events: EventLog;
   broker: Broker;
-  post?: Post;
+  post: Post;
 }) {
-  const { db, channel, logger, events } = options;
-  const post = options.post ?? fetch;
+  const { db, channel, logger, events, post } = options;
   const connections = new Map<string, Set<Connection>>();
 
   async function notice(payload: Notice) {

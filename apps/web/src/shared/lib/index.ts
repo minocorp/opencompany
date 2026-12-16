@@ -9,14 +9,14 @@ export {
   formatTime,
   formatTimestamp,
   isOverdue,
+  localDate,
   localTime,
 } from './format.ts';
 export { safeRedirect } from './redirect.ts';
 export { uuidv7 } from './uuid.ts';
 export { copyText } from './clipboard.ts';
 export { useDocumentTitle, useTitleBadge } from './document-title.ts';
-export { useShiftHeld } from './shift-held.ts';
-export { isTypingTarget, modifierKey } from './keyboard.ts';
+export { isTypingTarget, modifierKey, useShiftHeld } from './keyboard.ts';
 export { swallowNextClick } from './drag.ts';
 export { desktop } from './desktop.ts';
 export { backoff, wait } from './retry.ts';

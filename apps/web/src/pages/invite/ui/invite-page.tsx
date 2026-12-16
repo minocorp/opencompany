@@ -12,7 +12,7 @@ import { Spinner } from '@opencompany/ui/components/spinner';
 import { viewerQuery } from '@/entities/session';
 import { workspacesQuery } from '@/entities/workspace';
 import { authOptionsQuery, errorCode, orpc, toastError } from '@/shared/api';
-import { formatDate } from '@/shared/lib';
+import { formatDate, useDocumentTitle } from '@/shared/lib';
 import { AuthCard, GoogleButton } from '@/shared/ui';
 
 export function InvitePage({ token }: { token: string }) {
@@ -23,6 +23,7 @@ export function InvitePage({ token }: { token: string }) {
   const accept = useMutation(orpc.invitations.accept.mutationOptions());
   const { data: options } = useQuery(authOptionsQuery());
   const redirect = `/invite/${token}`;
+  useDocumentTitle(preview.data ? `Join ${preview.data.workspace.name}` : 'Invitation');
 
   async function join(slug: string) {
     try {

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { AlertDialog as AlertDialogPrimitive } from '@base-ui/react/alert-dialog';
-import { cn } from 'cn';
+import { cn } from '@opencompany/ui/lib/utils';
 
 import { Button } from '@opencompany/ui/components/button';
 
@@ -153,8 +153,6 @@ export {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogMedia,
-  AlertDialogOverlay,
-  AlertDialogPortal,
   AlertDialogTitle,
   AlertDialogTrigger,
 };

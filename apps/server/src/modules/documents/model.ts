@@ -4,7 +4,9 @@ import { z } from 'zod';
 import { fromMarkdown, labelMentions, mentionedIds, type JSONContent } from '@opencompany/editor';
 import { documents, members, teams, users } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
+import type { Announcer } from '../../bots/announce.ts';
 import { positionAmong } from '../../lib/ordering.ts';
+import type { Inbox } from '../../notifications/inbox.ts';
 
 export const DocumentSummary = z.object({
   id: z.uuid(),
@@ -19,6 +21,17 @@ export const DocumentSummary = z.object({
   createdAt: z.date(),
   updatedAt: z.date(),
 });
+
+/** Tells people in their inbox, and bots through their events, that a page mentions them. */
+export function notifyDocumentMentions(
+  { inbox, announce }: { inbox: Inbox; announce: Announcer },
+  documentId: string,
+  userIds: string[],
+  editorId: string | null,
+) {
+  void inbox.documentMentions(documentId, userIds, editorId);
+  void announce.documentMentions(documentId, userIds, editorId);
+}
 
 export const summaryColumns = {
   id: documents.id,

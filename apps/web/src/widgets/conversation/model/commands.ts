@@ -22,8 +22,10 @@ export type SlashCommand = {
 };
 
 export type Resolvers = {
-  issueId: (identifier: string) => string | undefined;
+  issueId: (identifier: string) => Promise<string | undefined>;
 };
+
+type Value = CommandValues[string] | undefined;
 
 type ToolSchema = Outputs['tools']['list'][number]['inputSchema'];
 
@@ -60,6 +62,7 @@ export function optionsFromSchema(schema: ToolSchema): CommandOption[] {
 
 const mentionPattern = /^<@([0-9a-f-]{36})>$/i;
 const channelPattern = /^<#([0-9a-f-]{36})>$/i;
+const issuePattern = /^[A-Z][A-Z0-9]*-\d+$/;
 const truthy = new Set(['true', 'yes', 'on', '1']);
 const falsy = new Set(['false', 'no', 'off', '0']);
 
@@ -74,7 +77,11 @@ export function signature(options: CommandOption[]) {
   return options.map(({ name, required }) => (required ? `<${name}>` : `[${name}]`)).join(' ');
 }
 
-function convert(option: CommandOption, token: string, resolvers: Resolvers) {
+function convert(
+  option: CommandOption,
+  token: string,
+  resolvers: Resolvers,
+): Value | Promise<Value> {
   switch (option.type) {
     case 'string': {
       if (option.choices.length === 0) return token;
@@ -95,12 +102,14 @@ function convert(option: CommandOption, token: string, resolvers: Resolvers) {
       return mentionPattern.exec(token)?.[1]?.toLowerCase();
     case 'channel':
       return channelPattern.exec(token)?.[1]?.toLowerCase();
-    case 'issue':
-      return resolvers.issueId(token.toUpperCase());
+    case 'issue': {
+      const identifier = token.toUpperCase();
+      return issuePattern.test(identifier) ? resolvers.issueId(identifier) : undefined;
+    }
   }
 }
 
-export function parseArguments(options: CommandOption[], rest: string, resolvers: Resolvers) {
+export async function parseArguments(options: CommandOption[], rest: string, resolvers: Resolvers) {
   const values: CommandValues = {};
   let remaining = rest.trim();
   for (const [index, option] of options.entries()) {
@@ -108,7 +117,7 @@ export function parseArguments(options: CommandOption[], rest: string, resolvers
     const last = index === options.length - 1;
     const takesRest = option.type === 'string' && option.choices.length === 0 && last;
     const token = takesRest ? remaining : remaining.split(/\s+/, 1)[0]!;
-    const value = convert(option, token, resolvers);
+    const value = await convert(option, token, resolvers);
     if (value === undefined) break;
     values[option.name] = value;
     remaining = remaining.slice(token.length).trim();

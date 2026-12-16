@@ -91,6 +91,34 @@ describe('mentions', () => {
     expect(await inbox(carol, 'all')).not.toContain(message.id);
   });
 
+  it('drops mentions in the comments of a deleted issue', async () => {
+    const [team] = await alice.rpc.teams.list({ workspaceId });
+    const issue = await alice.rpc.issues.create({ teamId: team!.id, title: 'Short-lived' });
+    const comment = await alice.rpc.messages.send({
+      channelId: issue.channelId,
+      body: `${at(bob.id)} have a look`,
+    });
+    expect(await inbox(bob)).toContain(comment.id);
+
+    await alice.rpc.issues.delete({ issueId: issue.id });
+    expect(await inbox(bob, 'all')).not.toContain(comment.id);
+  });
+
+  it('clears the channel mention count once the channel is read', async () => {
+    const room = (await alice.rpc.channels.create({ workspaceId, name: 'threaded' })).id;
+    await bob.rpc.channels.join({ channelId: room });
+    const root = await alice.rpc.messages.send({ channelId: room, body: 'plan' });
+    await alice.rpc.messages.send({
+      channelId: room,
+      threadId: root.id,
+      body: `${at(bob.id)} in the thread`,
+    });
+
+    await bob.rpc.channels.markRead({ channelId: room });
+    const [listed] = (await bob.rpc.channels.list({ workspaceId })).filter(({ id }) => id === room);
+    expect(listed).toMatchObject({ unreadCount: 0, mentionCount: 0 });
+  });
+
   it('includes mentions in realtime events', async () => {
     const after = (await bob.rpc.events.list({ workspaceId, limit: 500 })).at(-1)!.seq;
     await alice.rpc.messages.send({ channelId: general, body: `${at(bob.id)} live` });

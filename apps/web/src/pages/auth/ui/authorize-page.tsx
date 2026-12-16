@@ -11,6 +11,7 @@ import {
 } from '@opencompany/ui/components/field';
 import { useViewer } from '@/entities/session';
 import { AuthError, authorization } from '@/shared/api';
+import { useDocumentTitle } from '@/shared/lib';
 import { AuthLayout, LoadingScreen } from '@/shared/ui';
 
 const failures: Record<string, string> = {
@@ -35,6 +36,9 @@ export function AuthorizePage({ params }: { params: Record<string, string> }) {
     onError: () => toast.error('Could not finish connecting. Try again.'),
   });
   const redirect = check.data && 'redirect' in check.data ? check.data.redirect : null;
+  useDocumentTitle(
+    check.data && 'client' in check.data ? `Connect ${check.data.client.name}` : 'Connect an app',
+  );
 
   useEffect(() => {
     if (redirect) window.location.assign(redirect);

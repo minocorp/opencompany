@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vite-plus/test';
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { addDays, today, weekStart } from './lib/dates.ts';
 import { createHarness, type Harness, type Member } from './testing/harness.ts';
 
@@ -132,6 +132,21 @@ describe('planning', () => {
       await owner.rpc.projects.delete({ projectId: project.id });
       expect(await alice.rpc.issues.get({ issueId: issue.id })).toMatchObject({ projectId: null });
     });
+
+    it('never replays the text of a deleted project, edits included', async () => {
+      const project = await alice.rpc.projects.create({ workspaceId, name: 'First secret' });
+      const after = (await alice.rpc.events.list({ workspaceId, limit: 500 })).at(-1)!.seq;
+      await alice.rpc.projects.update({
+        projectId: project.id,
+        name: 'Second secret',
+        description: 'Third secret',
+      });
+      await alice.rpc.projects.delete({ projectId: project.id });
+
+      const events = await alice.rpc.events.list({ workspaceId, after });
+      expect(events.map(({ type }) => type)).toEqual(['project.updated', 'project.deleted']);
+      expect(JSON.stringify(events)).not.toContain('secret');
+    });
   });
 
   describe('cycles', () => {
@@ -151,6 +166,32 @@ describe('planning', () => {
         [2, addDays(monday, 7), addDays(monday, 14)],
         [3, addDays(monday, 14), addDays(monday, 21)],
       ]);
+    });
+
+    it('reads cycles without locking them when nothing is due', async () => {
+      const transaction = vi.spyOn(t.db, 'transaction');
+      try {
+        await alice.rpc.cycles.list({ teamId: team.id });
+        expect(transaction).not.toHaveBeenCalled();
+      } finally {
+        transaction.mockRestore();
+      }
+    });
+
+    it('starts cycles on the Monday of the person who turns them on', async () => {
+      await bob.rpc.users.updateProfile({
+        timeZone: 'Pacific/Kiritimati',
+        timeZoneAutomatic: false,
+      });
+      const east = await owner.rpc.teams.create({ workspaceId, name: 'East', key: 'east' });
+      vi.useFakeTimers({ now: new Date('2027-01-03T12:00:00Z'), toFake: ['Date'] });
+      try {
+        expect(await bob.rpc.teams.update({ teamId: east.id, cycles: { weeks: 1 } })).toMatchObject(
+          { cyclesStartOn: '2027-01-04' },
+        );
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('accepts only open cycles of the same team', async () => {

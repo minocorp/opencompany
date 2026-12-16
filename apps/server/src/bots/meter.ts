@@ -1,9 +1,11 @@
-import { and, eq, sql } from 'drizzle-orm';
-import { botUsage } from '@opencompany/db/schema';
+import { and, eq, inArray, sql } from 'drizzle-orm';
+import { bots, botUsage } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import { today } from '../lib/dates.ts';
 
 type Counted = 'apiCalls' | 'events';
+
+type Counts = Record<Counted, number>;
 
 type Bucket = { tokens: number; refilledAt: number };
 
@@ -11,17 +13,22 @@ const burst = 100;
 const perSecond = 20;
 
 export function createMeter(db: Database) {
-  const pending = new Map<string, Record<Counted, number>>();
+  const pending = new Map<string, Counts>();
   const known = new Map<string, number>();
   const buckets = new Map<string, Bucket>();
 
   const keyOf = (botId: string, day: string) => `${botId}|${day}`;
 
+  function add(key: string, counts: Partial<Counts>) {
+    const entry = pending.get(key) ?? { apiCalls: 0, events: 0 };
+    entry.apiCalls += counts.apiCalls ?? 0;
+    entry.events += counts.events ?? 0;
+    pending.set(key, entry);
+  }
+
   function count(botId: string, counted: Counted, amount = 1) {
     const key = keyOf(botId, today());
-    const entry = pending.get(key) ?? { apiCalls: 0, events: 0 };
-    entry[counted] += amount;
-    pending.set(key, entry);
+    add(key, { [counted]: amount });
     if (counted === 'apiCalls' && known.has(key)) known.set(key, known.get(key)! + amount);
   }
 
@@ -50,23 +57,41 @@ export function createMeter(db: Database) {
     return Math.ceil((1 - bucket.tokens) / perSecond);
   }
 
+  async function write(entries: [string, Counts][]) {
+    const rows = entries.map(([key, counts]) => {
+      const [botId, day] = key.split('|') as [string, string];
+      return { botId, day, ...counts };
+    });
+    if (rows.length === 0) return;
+    const existing = await db
+      .select({ id: bots.userId })
+      .from(bots)
+      .where(inArray(bots.userId, [...new Set(rows.map(({ botId }) => botId))]));
+    const kept = new Set(existing.map(({ id }) => id));
+    const values = rows.filter(({ botId }) => kept.has(botId));
+    if (values.length === 0) return;
+    await db
+      .insert(botUsage)
+      .values(values)
+      .onConflictDoUpdate({
+        target: [botUsage.botId, botUsage.day],
+        set: {
+          apiCalls: sql`${botUsage.apiCalls} + excluded.api_calls`,
+          events: sql`${botUsage.events} + excluded.events`,
+        },
+      });
+  }
+
   async function flush() {
     const entries = [...pending];
     pending.clear();
     const day = today();
     for (const key of known.keys()) if (!key.endsWith(day)) known.delete(key);
-    for (const [key, counts] of entries) {
-      const [botId, entryDay] = key.split('|') as [string, string];
-      await db
-        .insert(botUsage)
-        .values({ botId, day: entryDay, ...counts })
-        .onConflictDoUpdate({
-          target: [botUsage.botId, botUsage.day],
-          set: {
-            apiCalls: sql`${botUsage.apiCalls} + ${counts.apiCalls}`,
-            events: sql`${botUsage.events} + ${counts.events}`,
-          },
-        });
+    try {
+      await write(entries);
+    } catch (error) {
+      for (const [key, counts] of entries) add(key, counts);
+      throw error;
     }
   }
 

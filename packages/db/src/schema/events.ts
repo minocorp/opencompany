@@ -26,6 +26,8 @@ export const events = snakeCase.table(
   (table) => [
     primaryKey({ columns: [table.workspaceId, table.seq] }),
     index().on(table.actorId),
+    index().on(table.channelId),
     index().on(table.recipientId),
+    index().on(table.createdAt),
   ],
 );

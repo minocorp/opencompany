@@ -5,6 +5,7 @@ import {
   MemberAvatar,
   nameLookup,
   StatusEmoji,
+  unknownPerson,
   UserAvatar,
   type Member,
 } from '@/entities/member';
@@ -24,7 +25,7 @@ export function MessagePreview({
   onOpen: () => void;
 }) {
   const author = message.authorId ? members.get(message.authorId) : undefined;
-  const nameOf = nameLookup(members, 'Unknown');
+  const nameOf = nameLookup(members);
   return (
     <article
       className={cn(
@@ -35,7 +36,7 @@ export function MessagePreview({
     >
       <button
         type="button"
-        className="px-4 pt-4 text-left text-xs text-muted-foreground after:absolute after:inset-0 after:z-10 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+        className="px-4 pt-4 text-left text-xs text-muted-foreground after:absolute after:inset-0 after:z-10"
         onClick={onOpen}
       >
         {place}
@@ -58,7 +59,7 @@ export function MessagePreview({
         }
         author={
           <span className="inline-flex items-center gap-1">
-            {message.webhook?.name ?? author?.name ?? 'Unknown'}
+            {message.webhook?.name ?? author?.name ?? unknownPerson}
             {(message.webhook || author?.kind === 'bot') && <BotBadge />}
             {author && <StatusEmoji status={author.status} />}
           </span>

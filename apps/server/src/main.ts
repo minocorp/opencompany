@@ -19,27 +19,37 @@ const database = connect(config.databaseUrl);
 await migrate(database.db);
 
 const storage = createStorage(config.storage);
-const { services, broker, live, desktop, bots, collaboration, cycleClock, callKeeper } =
-  await createServices({
-    db: database.db,
-    channel: database.channel,
-    logger,
-    media: config.media ? createMedia(config.media) : null,
-    secureCookies: config.publicUrl.protocol === 'https:',
-    storage,
-    push: { subject: pushSubject(config.publicUrl) },
-    publicUrl: config.publicUrl.origin,
-    maxUploadBytes: config.maxUploadBytes,
-    mailer: config.mail ? createMailer(config.mail, logger) : null,
-    signUpMode: config.signUpMode,
-    google: config.google
-      ? createGoogle({
-          ...config.google,
-          redirectUri: new URL('/auth/google/callback', config.publicUrl).href,
-        })
-      : null,
-    fetchClientDocument,
-  });
+const {
+  services,
+  broker,
+  live,
+  desktop,
+  revocations,
+  bots,
+  collaboration,
+  cycleClock,
+  callKeeper,
+} = await createServices({
+  db: database.db,
+  channel: database.channel,
+  logger,
+  media: config.media ? createMedia(config.media) : null,
+  secureCookies: config.publicUrl.protocol === 'https:',
+  storage,
+  push: { subject: pushSubject(config.publicUrl) },
+  publicUrl: config.publicUrl.origin,
+  maxUploadBytes: config.maxUploadBytes,
+  mailer: config.mail ? createMailer(config.mail, logger) : null,
+  signUpMode: config.signUpMode,
+  google: config.google
+    ? createGoogle({
+        ...config.google,
+        redirectUri: new URL('/auth/google/callback', config.publicUrl).href,
+      })
+    : null,
+  fetchClientDocument,
+  botEventUrls: config.botEventUrls,
+});
 const janitor = createJanitor(database.db, storage, logger);
 janitor.start();
 cycleClock.start();
@@ -61,6 +71,7 @@ injectWebSocket(server);
 lifecycle.onShutdown(() => broker.stop());
 lifecycle.onShutdown(() => live.stop());
 lifecycle.onShutdown(() => desktop.stop());
+lifecycle.onShutdown(() => revocations.stop());
 lifecycle.onShutdown(() => janitor.stop());
 lifecycle.onShutdown(() => bots.stop());
 lifecycle.onShutdown(() => cycleClock.stop());
@@ -70,10 +81,15 @@ lifecycle.onShutdown(() => new Promise<void>((resolve) => server.close(() => res
 lifecycle.onShutdown(database.close);
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.once(signal, async () => {
+  process.once(signal, () => {
     logger.info({ signal }, 'shutting down');
     setTimeout(() => process.exit(1), 10_000).unref();
-    await lifecycle.shutdown();
-    process.exit(0);
+    lifecycle.shutdown().then(
+      () => process.exit(0),
+      (error: unknown) => {
+        logger.error({ err: error }, 'shutdown failed');
+        process.exit(1);
+      },
+    );
   });
 }

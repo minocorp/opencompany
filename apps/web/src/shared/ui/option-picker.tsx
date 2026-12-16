@@ -25,6 +25,7 @@ export function OptionPicker<Value extends string | number | null>({
   multiple = false,
   align = 'start',
   className = 'w-60',
+  onSearch,
 }: {
   trigger: ReactElement;
   options: PickerOption<Value>[];
@@ -34,14 +35,19 @@ export function OptionPicker<Value extends string | number | null>({
   multiple?: boolean;
   align?: 'start' | 'center' | 'end';
   className?: string;
+  onSearch?: (query: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const toggle = (next: boolean) => {
+    setOpen(next);
+    if (!next) onSearch?.('');
+  };
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={toggle}>
       <PopoverTrigger render={trigger} />
       <PopoverContent align={align} className={`${className} p-0`}>
         <Command>
-          <CommandInput placeholder={placeholder} />
+          <CommandInput placeholder={placeholder} {...(onSearch && { onValueChange: onSearch })} />
           <CommandList>
             <CommandEmpty>No results</CommandEmpty>
             <CommandGroup>
@@ -53,7 +59,7 @@ export function OptionPicker<Value extends string | number | null>({
                   data-checked={selected(option.value)}
                   onSelect={() => {
                     onSelect(option.value);
-                    if (!multiple) setOpen(false);
+                    if (!multiple) toggle(false);
                   }}
                 >
                   {option.icon}

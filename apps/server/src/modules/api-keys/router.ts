@@ -9,10 +9,10 @@ import {
   revokeApiKey,
 } from '../../auth/api-keys.ts';
 import { name } from '../../lib/text.ts';
-import { human } from '../../orpc/base.ts';
+import { human, signedIn } from '../../orpc/base.ts';
 
 export const apiKeys = {
-  create: human
+  create: signedIn
     .meta(openapi({ method: 'POST', path: '/api-keys', summary: 'Create an API key' }))
     .input(z.object({ name: name(100) }))
     .output(CreatedApiKey)

@@ -1,6 +1,13 @@
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import type { Signal } from './live/live.ts';
-import { createHarness, openRoom, origin, type Harness, type Member } from './testing/harness.ts';
+import {
+  createHarness,
+  json,
+  openRoom,
+  origin,
+  type Harness,
+  type Member,
+} from './testing/harness.ts';
 
 describe('profiles, channel settings and presence', () => {
   let t: Harness;
@@ -47,6 +54,23 @@ describe('profiles, channel settings and presence', () => {
       ]);
 
       expect((await alice.rpc.users.updateProfile({ status: null })).status).toBeNull();
+    });
+
+    it('takes names of up to 100 characters wherever a name is set', async () => {
+      const person = await join();
+      const long = 'n'.repeat(100);
+      expect(await person.rpc.users.updateProfile({ name: long })).toMatchObject({ name: long });
+      await expect(person.rpc.users.updateProfile({ name: `${long}n` })).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+      });
+      expect((await t.fetch('/auth/guest', json({ name: long }))).status).toBe(201);
+      const signUp = (name: string) =>
+        t.fetch(
+          '/auth/sign-up',
+          json({ name, email: `${name.length}@example.com`, password: 'correct-horse-battery' }),
+        );
+      expect((await signUp(long)).status).toBe(201);
+      expect((await signUp(`${long}n`)).status).toBe(400);
     });
 
     it('keeps a valid time zone', async () => {

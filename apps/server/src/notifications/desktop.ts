@@ -32,6 +32,7 @@ export type Desktop = ReturnType<typeof createDesktop>;
 export function createDesktop(db: Database, channel: Channel, logger: Logger) {
   const instanceId = randomUUID();
   const sinks = new Map<string, Set<Sink>>();
+  const streams = new Set<() => void>();
   let heartbeatTimer: NodeJS.Timeout | undefined;
   let unlisten: (() => Promise<void>) | undefined;
 
@@ -67,30 +68,37 @@ export function createDesktop(db: Database, channel: Channel, logger: Logger) {
       const id = randomUUID();
       const queue: DesktopNotification[] = [];
       let wake: (() => void) | undefined;
+      let ended = false;
+      const end = () => {
+        ended = true;
+        wake?.();
+      };
       const sink: Sink = (notification) => {
         queue.push(notification);
         wake?.();
       };
+      streams.add(end);
       const local = sinks.get(userId) ?? new Set();
       local.add(sink);
       sinks.set(userId, local);
       await db.insert(desktopConnections).values({ id, instanceId, userId, expiresAt: expiry() });
 
       async function* follow(signal: AbortSignal | undefined) {
-        const stop = () => wake?.();
-        signal?.addEventListener('abort', stop, { once: true });
+        if (signal?.aborted) return;
+        signal?.addEventListener('abort', end, { once: true });
         try {
-          while (!signal?.aborted) {
+          while (!ended) {
             if (queue.length === 0) await new Promise<void>((resolve) => (wake = resolve));
             wake = undefined;
             yield* queue.splice(0);
           }
         } finally {
-          signal?.removeEventListener('abort', stop);
+          signal?.removeEventListener('abort', end);
         }
       }
 
       async function close() {
+        streams.delete(end);
         local.delete(sink);
         if (local.size === 0) sinks.delete(userId);
         await db.delete(desktopConnections).where(eq(desktopConnections.id, id));
@@ -131,6 +139,7 @@ export function createDesktop(db: Database, channel: Channel, logger: Logger) {
 
     async stop() {
       clearInterval(heartbeatTimer);
+      for (const end of streams) end();
       await db.delete(desktopConnections).where(eq(desktopConnections.instanceId, instanceId));
       await unlisten?.();
     },

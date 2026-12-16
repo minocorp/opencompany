@@ -8,6 +8,7 @@ import type { Calls } from './calls.ts';
 import type { Delivery } from './delivery.ts';
 import type { Observer } from './observe.ts';
 import * as queue from './queue.ts';
+import * as registry from './registry.ts';
 import { send, type Connection, type Shared, type Socket } from './shared.ts';
 
 const maxConnections = 10;
@@ -16,10 +17,10 @@ export function createConnections(
   shared: Shared,
   live: Live,
   { kick, failed }: Delivery,
-  { startCursor, observe }: Observer,
+  { startCursor, observe, releaseCursor }: Observer,
   { sendCall, settle }: Calls,
 ) {
-  const { db, logger, track, safely, connections, observers, observedAcks, endRun } = shared;
+  const { db, logger, safely, connections, observers, observedAcks, endRun } = shared;
 
   function closeRevoked(botId: string, keyId: string | null) {
     for (const connection of connections.get(botId) ?? [])
@@ -43,8 +44,17 @@ export function createConnections(
         connection.started = true;
         connection.maxInFlight = frame.maxInFlight;
         connection.types = frame.types ? new Set(frame.types) : null;
-        kick(connection.botId);
         connection.observer = safely(observe(connection), 'bot observer failed');
+        kick(connection.botId);
+        if (connections.get(connection.botId)?.has(connection))
+          await registry
+            .register(db, [connection])
+            .catch((error: unknown) =>
+              logger.warn(
+                { err: error, botId: connection.botId },
+                'bot connection failed to register',
+              ),
+            );
         for (const call of await db
           .select({ id: botCalls.id })
           .from(botCalls)
@@ -98,11 +108,11 @@ export function createConnections(
       }
       case 'respond': {
         connection.inFlight.delete(frame.id);
-        await settle(frame.id, 'completed', frame.result as JsonObject);
+        await settle(frame.id, 'completed', frame.result as JsonObject, connection.botId);
         return;
       }
       case 'defer': {
-        await settle(frame.id, 'deferred', null);
+        await settle(frame.id, 'deferred', null, connection.botId);
         return;
       }
     }
@@ -111,6 +121,7 @@ export function createConnections(
   function connectionsOf(botId: string) {
     return [...(connections.get(botId) ?? [])].map((connection) => ({
       id: connection.id,
+      started: connection.started,
       inFlight: connection.inFlight.size,
       maxInFlight: connection.maxInFlight,
       observing: connection.observing,
@@ -164,12 +175,20 @@ export function createConnections(
         if (set.size === 0) connections.delete(bot.id);
         connection.observing = false;
         observers.get(connection.id)?.();
-        await track(
+        await safely(
           (async () => {
-            for (const { botId } of await queue.release(db, connection.id)) kick(botId);
-            await connection.observer;
-            await connection.closePresence();
+            try {
+              await registry.unregister(db, [connection.id]);
+              for (const { botId } of await queue.release(db, connection.id)) kick(botId);
+              await connection.observer;
+              // A lease handed over while this was closing would sit on a dead connection.
+              await releaseCursor(connection);
+            } finally {
+              await connection.closePresence();
+            }
           })(),
+          'bot connection failed to close',
+          { botId: bot.id },
         );
       },
     };

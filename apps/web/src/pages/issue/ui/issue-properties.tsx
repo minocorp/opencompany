@@ -8,7 +8,7 @@ import {
   type Team,
 } from '@/entities/issue';
 import { CyclePicker } from '@/entities/cycle';
-import { MemberPicker, useMembers } from '@/entities/member';
+import { MemberPicker, unknownPerson, useMembers } from '@/entities/member';
 import { ProjectPicker } from '@/entities/project';
 import type { Workspace } from '@/entities/workspace';
 import { formatDate } from '@/shared/lib';
@@ -77,7 +77,7 @@ export function IssueProperties({
         </Property>
       )}
       <p className="mt-3 text-xs text-muted-foreground">
-        Created by {creator?.name ?? 'someone'} on {formatDate(issue.createdAt)}
+        Created by {creator?.name ?? unknownPerson} on {formatDate(issue.createdAt)}
       </p>
     </div>
   );

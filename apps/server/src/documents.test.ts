@@ -1,9 +1,10 @@
-import { eq } from 'drizzle-orm';
-import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
+import { and, eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
+import { WebSocket } from 'ws';
 import * as Y from 'yjs';
 import { contentOf, fromMarkdown, replaceContent, toMarkdown } from '@opencompany/editor';
-import { documentUpdates } from '@opencompany/db/schema';
-import { createHarness, type Harness, type Member } from './testing/harness.ts';
+import { botDeliveries, documentUpdates, sessions } from '@opencompany/db/schema';
+import { createHarness, origin, type Harness, type Member } from './testing/harness.ts';
 
 describe('documents', () => {
   let t: Harness;
@@ -14,6 +15,25 @@ describe('documents', () => {
 
   const join = () => t.join(owner, workspaceId);
 
+  async function openPage(cookie: string, server: Pick<Harness, 'listen'> = t) {
+    const page = await alice.rpc.documents.create({ workspaceId, title: 'Live' });
+    const url = new URL('/collaboration', await server.listen());
+    url.protocol = 'ws:';
+    const socket = new WebSocket(url, { headers: { cookie } });
+    const closed = new Promise((resolve) => socket.once('close', resolve));
+    await new Promise((resolve) => socket.once('open', resolve));
+    const authenticated = new Promise((resolve) => socket.once('message', resolve));
+    socket.send(Buffer.from([page.id.length, ...Buffer.from(page.id), 2, 0, 0]));
+    await authenticated;
+    return { socket, closed };
+  }
+
+  const expireSessionsOf = (userId: string, inMs: number) =>
+    t.db
+      .update(sessions)
+      .set({ expiresAt: new Date(Date.now() + inMs) })
+      .where(eq(sessions.userId, userId));
+
   beforeAll(async () => {
     t = await createHarness();
     const founder = await t.signUp('docs-owner@example.com');
@@ -21,6 +41,8 @@ describe('documents', () => {
     owner = { ...founder, ...(await founder.rpc.users.me()) };
     [alice, bob] = [await join(), await join()];
   });
+
+  afterAll(() => t.lifecycle.shutdown());
 
   describe('pages', () => {
     it('creates pages from Markdown and reads them back with mentions resolved', async () => {
@@ -37,6 +59,28 @@ describe('documents', () => {
       );
       const [hit] = await bob.rpc.documents.search({ workspaceId, query: 'anything' });
       expect(hit).toMatchObject({ id: page.id, snippet: expect.stringContaining(`@${bob.name}`) });
+    });
+
+    it('tells bots mentioned in a new page', async () => {
+      const bot = await owner.rpc.bots.create({ workspaceId, name: 'Reader' });
+      const page = await alice.rpc.documents.create({
+        workspaceId,
+        title: 'Brief',
+        markdown: `<@${bot.id}> read this`,
+      });
+      await t.announce.idle();
+      const mentioned = await t.db
+        .select({ data: botDeliveries.data })
+        .from(botDeliveries)
+        .where(and(eq(botDeliveries.botId, bot.id), eq(botDeliveries.type, 'document.mentioned')));
+      expect(mentioned).toEqual([{ data: { documentId: page.id } }]);
+    });
+
+    it('announces nothing when an update changes nothing', async () => {
+      const page = await alice.rpc.documents.create({ workspaceId, title: 'Same' });
+      const after = (await alice.rpc.events.list({ workspaceId, limit: 500 })).at(-1)!.seq;
+      await alice.rpc.documents.update({ documentId: page.id, title: 'Same', icon: null });
+      expect(await alice.rpc.events.list({ workspaceId, after })).toEqual([]);
     });
 
     it('orders siblings and moves pages without cycles', async () => {
@@ -128,6 +172,43 @@ describe('documents', () => {
           .from(documentUpdates)
           .where(eq(documentUpdates.documentId, page.id)),
       ).toEqual([]);
+    });
+
+    it('disconnects someone removed from the workspace from open pages', async () => {
+      const carol = await join();
+      const { closed } = await openPage(carol.cookie);
+
+      await owner.rpc.members.remove({ workspaceId, userId: carol.id });
+      await closed;
+    });
+
+    it('closes open pages on every instance once their session signs out', async () => {
+      const dave = await join();
+      const other = await t.startInstance();
+      const { closed } = await openPage(dave.cookie, other);
+
+      await t.fetch('/auth/sign-out', { method: 'POST', headers: { cookie: dave.cookie, origin } });
+      await closed;
+      await other.lifecycle.shutdown();
+    });
+
+    it('closes open pages when their session expires', async () => {
+      const erin = await join();
+      await expireSessionsOf(erin.id, 1500);
+      const { closed } = await openPage(erin.cookie);
+      await closed;
+    });
+
+    it('keeps open pages whose session was renewed before it expired', async () => {
+      const frank = await join();
+      await expireSessionsOf(frank.id, 1500);
+      const { socket, closed } = await openPage(frank.cookie);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await expireSessionsOf(frank.id, 24 * 60 * 60 * 1000);
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      expect(socket.readyState).toBe(WebSocket.OPEN);
+      socket.close();
+      await closed;
     });
 
     it('syncs live edits between server instances through Postgres', async () => {

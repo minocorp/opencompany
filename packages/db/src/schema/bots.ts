@@ -107,7 +107,10 @@ export const botDeliveries = snakeCase.table(
     runId: uuid().references((): AnyPgColumn => runs.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
-  (table) => [index().on(table.botId, table.status, table.availableAt)],
+  (table) => [
+    index().on(table.botId, table.status, table.availableAt),
+    index().on(table.status, table.createdAt),
+  ],
 );
 
 export const botCursors = snakeCase.table('bot_cursors', {
@@ -119,6 +122,19 @@ export const botCursors = snakeCase.table('bot_cursors', {
   leaseExpiresAt: timestamptz(),
   updatedAt: timestamptz().notNull().defaultNow(),
 });
+
+export const botConnections = snakeCase.table(
+  'bot_connections',
+  {
+    id: uuid().primaryKey(),
+    botId: uuid()
+      .notNull()
+      .references(() => bots.userId, { onDelete: 'cascade' }),
+    types: text().array(),
+    expiresAt: timestamptz().notNull(),
+  },
+  (table) => [index().on(table.botId)],
+);
 
 export const botCallStatus = pgEnum('bot_call_status', [
   'pending',

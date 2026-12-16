@@ -59,16 +59,23 @@ export function gateway(
             },
             grant.keyId,
           )
-          .then((opened) => (session = opened));
+          .then(
+            (opened) => {
+              session = opened;
+            },
+            (error: unknown) => {
+              services.logger.error({ err: error, botId: bot.id }, 'bot connection failed to open');
+              socket.close(1011, 'Could not open the connection');
+            },
+          );
       },
       onMessage(event) {
         const text = typeof event.data === 'string' ? event.data : '';
         pending = Promise.all([opening, pending]).then(() => session?.message(text));
       },
-      async onClose() {
+      onClose() {
         clearInterval(heartbeat);
-        await Promise.all([opening, pending]);
-        await session?.close();
+        void Promise.all([opening, pending]).then(() => session?.close());
       },
     });
   });

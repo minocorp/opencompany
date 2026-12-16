@@ -23,7 +23,6 @@ export function useBotActions(
         ...(channelId && { channelId }),
         ...('callId' in context && { callId: context.callId }),
       },
-      staleTime: 60_000,
     }),
   );
   return tools.map((tool) => ({

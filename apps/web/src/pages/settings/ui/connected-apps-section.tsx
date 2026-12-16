@@ -15,7 +15,7 @@ import { SettingsSection } from './section.tsx';
 export function ConnectedAppsSection() {
   const queryClient = useQueryClient();
   const list = orpc.connections.list.queryOptions();
-  const { data: apps = [] } = useQuery(list);
+  const { data: apps = [] } = useQuery({ ...list, refetchOnMount: 'always' });
   const disconnect = useMutation(
     orpc.connections.revoke.mutationOptions({
       onSuccess: () => queryClient.invalidateQueries({ queryKey: list.queryKey }),

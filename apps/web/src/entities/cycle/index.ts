@@ -1,5 +1,6 @@
 export { cyclesQuery, type Cycle } from './api/cycles.ts';
 export {
+  countdownOf,
   cycleName,
   cycleRange,
   lastDayOf,

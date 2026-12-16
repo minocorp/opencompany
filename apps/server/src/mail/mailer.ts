@@ -10,7 +10,7 @@ export function createMailer({ url, from }: { url: string; from: string }, logge
   return {
     async send(mail) {
       await transport.sendMail({ from, ...mail });
-      logger.info({ to: mail.to, subject: mail.subject }, 'mail sent');
+      logger.info({ subject: mail.subject }, 'mail sent');
     },
   };
 }

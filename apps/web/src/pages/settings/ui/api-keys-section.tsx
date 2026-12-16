@@ -13,7 +13,7 @@ export function ApiKeysSection() {
   const [creating, setCreating] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const list = orpc.apiKeys.list.queryOptions();
-  const { data: keys = [] } = useQuery(list);
+  const { data: keys = [] } = useQuery({ ...list, refetchOnMount: 'always' });
   const refresh = () => queryClient.invalidateQueries({ queryKey: list.queryKey });
   const create = useMutation(orpc.apiKeys.create.mutationOptions({ onSuccess: refresh }));
   const revoke = useMutation(

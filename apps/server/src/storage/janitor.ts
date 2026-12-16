@@ -1,12 +1,15 @@
-import { and, eq, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm';
-import { files, messages } from '@opencompany/db/schema';
+import { and, eq, inArray, isNotNull, isNull, lt, lte, notExists, or } from 'drizzle-orm';
+import { events, files, messages, passwordResets, sessions, users } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
+import { guestLifetime } from '../auth/sessions.ts';
 import type { Logger } from '../lib/logger.ts';
 import type { Storage } from './index.ts';
 
 const sweepInterval = 60 * 60 * 1000;
 const unattachedLifetime = 24 * 60 * 60 * 1000;
 const batchSize = 100;
+/** Longer than the week a bot can fall behind and still catch up. */
+const eventLifetime = 30 * 24 * 60 * 60 * 1000;
 
 export function createJanitor(db: Database, storage: Storage, logger: Logger) {
   let timer: NodeJS.Timeout | undefined;
@@ -47,12 +50,35 @@ export function createJanitor(db: Database, storage: Storage, logger: Logger) {
     return removed;
   }
 
+  /** Drops expired sign-ins, guests who can no longer sign in and wrote nothing, and old events. Never audit logs. */
+  async function purge(now = new Date()) {
+    await db.delete(sessions).where(lte(sessions.expiresAt, now));
+    await db.delete(passwordResets).where(lte(passwordResets.expiresAt, now));
+    await db
+      .delete(users)
+      .where(
+        and(
+          eq(users.kind, 'guest'),
+          lt(users.createdAt, new Date(now.getTime() - guestLifetime)),
+          notExists(
+            db.select({ id: sessions.id }).from(sessions).where(eq(sessions.userId, users.id)),
+          ),
+          notExists(
+            db.select({ id: messages.id }).from(messages).where(eq(messages.authorId, users.id)),
+          ),
+        ),
+      );
+    await db.delete(events).where(lt(events.createdAt, new Date(now.getTime() - eventLifetime)));
+  }
+
   function sweepSafely() {
     sweep().catch((error: unknown) => logger.warn({ err: error }, 'file cleanup failed'));
+    purge().catch((error: unknown) => logger.warn({ err: error }, 'cleanup failed'));
   }
 
   return {
     sweep,
+    purge,
 
     start() {
       timer = setInterval(sweepSafely, sweepInterval);

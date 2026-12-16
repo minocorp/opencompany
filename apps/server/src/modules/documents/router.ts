@@ -21,6 +21,7 @@ import { retireChannels } from '../channels/model.ts';
 import { requireMember, requireOwnerOrManager } from '../workspaces/access.ts';
 import {
   DocumentSummary,
+  notifyDocumentMentions,
   positionFor,
   requireDocument,
   requireParent,
@@ -170,7 +171,7 @@ export const documents = {
         },
       );
       if (mentionedIds.length > 0)
-        void context.inbox.documentMentions(document.id, mentionedIds, context.actor.id);
+        notifyDocumentMentions(context, document.id, mentionedIds, context.actor.id);
       return document;
     }),
 
@@ -202,17 +203,18 @@ export const documents = {
 
       return context.events.write(context.actor.id, async (tx, emit) => {
         const values: Partial<typeof table.$inferInsert> = {};
-        if (input.title !== undefined) values.title = input.title;
-        if (input.icon !== undefined) values.icon = input.icon;
+        if (input.title !== undefined && input.title !== current.title) values.title = input.title;
+        if (input.icon !== undefined && input.icon !== current.icon) values.icon = input.icon;
         if (moving) {
-          values.parentId = parentId;
-          values.position = await positionFor(
+          const position = await positionFor(
             tx,
             current.workspaceId,
             parentId,
             input.afterId,
             current.id,
           );
+          if (parentId !== current.parentId || position !== current.position)
+            Object.assign(values, { parentId, position });
         }
         const fields = Object.keys(values);
         if (fields.length === 0) return withoutRole(current);

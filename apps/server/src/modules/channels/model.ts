@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import {
@@ -8,7 +8,7 @@ import {
   messages,
 } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
-import { inChannel } from '../messages/model.ts';
+import { inChannel, retireMessages } from '../messages/model.ts';
 import { membershipOf } from './access.ts';
 import { readStateColumns } from './read-state.ts';
 
@@ -86,10 +86,6 @@ export async function requireCategory(db: Database, categoryId: string, workspac
 }
 
 export async function retireChannels(tx: Database, channelIds: string[]) {
-  const now = new Date();
-  await tx
-    .update(messages)
-    .set({ body: '', deletedAt: now })
-    .where(and(inArray(messages.channelId, channelIds), isNull(messages.deletedAt)));
-  await tx.update(table).set({ archivedAt: now }).where(inArray(table.id, channelIds));
+  await retireMessages(tx, channelIds);
+  await tx.update(table).set({ archivedAt: new Date() }).where(inArray(table.id, channelIds));
 }

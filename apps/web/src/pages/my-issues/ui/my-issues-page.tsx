@@ -10,7 +10,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@opencompany/ui/components/empty';
-import { categoryGroups, issuesQuery, StatusIcon, teamsQuery } from '@/entities/issue';
+import { issuesByCategory, issuesQuery, StatusIcon, teamsQuery } from '@/entities/issue';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { openCreateIssue } from '@/features/create-issue';
@@ -30,9 +30,6 @@ export function MyIssuesPage({ workspace, viewer }: { workspace: Workspace; view
   const filters = tab === 'assigned' ? { assigneeId: viewer.id } : { creatorId: viewer.id };
   const { data: issues = [], isPending } = useQuery(issuesQuery(workspace.id, filters));
   const { data: teams = [] } = useQuery(teamsQuery(workspace.id));
-  const categoryOf = new Map(
-    teams.flatMap((team) => team.statuses.map((status) => [status.id, status.category] as const)),
-  );
 
   return (
     <div className="flex h-full flex-col">
@@ -78,12 +75,9 @@ export function MyIssuesPage({ workspace, viewer }: { workspace: Workspace; view
         ) : (
           <IssueList
             workspace={workspace}
-            groups={categoryGroups.map(({ category, title, color }) => ({
-              key: category,
-              title,
-              icon: <StatusIcon status={{ category, color }} />,
-              issues: issues.filter((issue) => categoryOf.get(issue.statusId) === category),
-              collapsed: category === 'completed' || category === 'canceled',
+            groups={issuesByCategory(teams, issues).map(({ status, ...group }) => ({
+              ...group,
+              icon: <StatusIcon status={status} />,
             }))}
           />
         )}

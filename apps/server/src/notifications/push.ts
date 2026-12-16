@@ -1,8 +1,10 @@
+import { Agent } from 'node:https';
 import { and, eq, inArray } from 'drizzle-orm';
 import { generateVAPIDKeys, sendNotification, WebPushError, type VapidKeys } from 'web-push';
 import { z } from 'zod';
 import { pushSubscriptions, settings } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
+import { publicLookup } from '../lib/addresses.ts';
 import type { Logger } from '../lib/logger.ts';
 import { assignmentOf, recipientsOf, type Delivery } from './recipients.ts';
 import type { Desktop } from './desktop.ts';
@@ -16,6 +18,13 @@ const vapidSetting = 'vapid_keys';
 const day = 60 * 60 * 24;
 const goneStatuses = new Set([404, 410]);
 
+/** Sends only to endpoints on public addresses, and connects to the address it checked. */
+export const sendToPublicHost: Send = async (subscription, payload, options) => {
+  const lookup = await publicLookup(new URL(subscription.endpoint).hostname);
+  if (!lookup) throw new Error('Push endpoints must be on public addresses');
+  return sendNotification(subscription, payload, { ...options, agent: new Agent({ lookup }) });
+};
+
 export function pushSubject(publicUrl: URL) {
   return publicUrl.protocol === 'https:' ? publicUrl.origin : `mailto:push@${publicUrl.hostname}`;
 }
@@ -23,7 +32,7 @@ export function pushSubject(publicUrl: URL) {
 export function createPush(
   db: Database,
   logger: Logger,
-  { subject, desktop, send = sendNotification }: { subject: string; desktop: Desktop; send?: Send },
+  { subject, desktop, send = sendToPublicHost }: { subject: string; desktop: Desktop; send?: Send },
 ) {
   let keys: Promise<VapidKeys> | undefined;
 

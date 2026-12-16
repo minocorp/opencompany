@@ -172,7 +172,8 @@ export async function callTool(
   const { db } = context;
   const role = await requireMember(db, request.place.workspaceId, context.actor.id);
   const [bot] = await botsWithManifests(db, [request.botId]);
-  if (!bot) throw new ORPCError('NOT_FOUND', { message: 'No such tool' });
+  if (!bot || bot.workspaceId !== request.place.workspaceId)
+    throw new ORPCError('NOT_FOUND', { message: 'No such tool' });
   const tool = bot.manifest.tools.find(({ name }) => name === request.tool);
   if (!tool || !allowedFor(tool, role, request.surface))
     throw new ORPCError('NOT_FOUND', { message: 'No such tool' });
@@ -309,6 +310,11 @@ export const tools = {
       if (!call || call.botId !== context.actor.id) throw new ORPCError('NOT_FOUND');
       if (!['pending', 'deferred'].includes(call.status))
         throw new ORPCError('CONFLICT', { message: 'This call is over' });
-      await context.bots.settle(input.callId, 'completed', input.result as JsonObject);
+      await context.bots.settle(
+        input.callId,
+        'completed',
+        input.result as JsonObject,
+        context.actor.id,
+      );
     }),
 };

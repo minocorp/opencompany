@@ -7,6 +7,7 @@ import { authenticated } from '../../orpc/base.ts';
 import { today, weekStart } from '../../lib/dates.ts';
 import { name } from '../../lib/text.ts';
 import { rescheduleCycles, stopCycles, syncCycles } from '../cycles/model.ts';
+import { timeZoneOf } from '../users/profile.ts';
 import { requireMember } from '../workspaces/access.ts';
 import { createTeam, findTeams, requireTeam, Team, TeamKey } from './model.ts';
 
@@ -89,7 +90,9 @@ export const teams = {
         if (input.cycles && current!.cycleWeeks === null)
           Object.assign(values, {
             cycleWeeks: input.cycles.weeks,
-            cyclesStartOn: input.cycles.startsOn ?? weekStart(today()),
+            cyclesStartOn:
+              input.cycles.startsOn ??
+              weekStart(today(new Date(), await timeZoneOf(tx, context.actor.id))),
           });
         if (
           input.cycles &&

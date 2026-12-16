@@ -1,9 +1,11 @@
 import type { ReactElement, ReactNode } from 'react';
+import { useOpenChannel } from '@/entities/channel';
 import {
   BotBadge,
   MemberAvatar,
   MemberProfile,
   StatusEmoji,
+  unknownPerson,
   UserAvatar,
   type Member,
 } from '@/entities/member';
@@ -15,6 +17,7 @@ type AuthorProps = { message: Message; author: Member | undefined; context: RowC
 function profile(
   author: Member | undefined,
   context: RowContext,
+  onOpen: (channelId: string) => void,
   trigger: ReactElement,
   children?: ReactNode,
 ) {
@@ -23,6 +26,7 @@ function profile(
       workspace={context.workspace}
       member={author}
       viewerId={context.viewerId}
+      onOpen={onOpen}
       trigger={trigger}
     >
       {children}
@@ -33,6 +37,7 @@ function profile(
 }
 
 export function MessageAvatar({ message, author, context }: AuthorProps) {
+  const openChannel = useOpenChannel(context.workspace.slug);
   return message.webhook ? (
     <UserAvatar
       name={message.webhook.name}
@@ -44,6 +49,7 @@ export function MessageAvatar({ message, author, context }: AuthorProps) {
     profile(
       author,
       context,
+      (channelId) => void openChannel(channelId),
       <button
         type="button"
         aria-label={author ? `${author.name}’s profile` : 'Unknown member'}
@@ -59,6 +65,7 @@ export function MessageAvatar({ message, author, context }: AuthorProps) {
 }
 
 export function MessageAuthor({ message, author, context }: AuthorProps) {
+  const openChannel = useOpenChannel(context.workspace.slug);
   return (
     <span className="inline-flex max-w-full items-center gap-1">
       {message.webhook ? (
@@ -67,12 +74,13 @@ export function MessageAuthor({ message, author, context }: AuthorProps) {
         profile(
           author,
           context,
+          (channelId) => void openChannel(channelId),
           <button
             type="button"
             aria-label={author?.name}
             className="cursor-pointer truncate hover:underline"
           />,
-          author?.name ?? 'Unknown',
+          author?.name ?? unknownPerson,
         )
       )}
       {(message.webhook || author?.kind === 'bot') && <BotBadge />}

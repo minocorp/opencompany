@@ -4,11 +4,13 @@ import { z } from 'zod';
 import { slugify, WorkspaceName, WorkspaceSlug, workspacesQuery } from '@/entities/workspace';
 import { orpc, toastError } from '@/shared/api';
 import { useAppForm } from '@/shared/form';
+import { useDocumentTitle } from '@/shared/lib';
 import { AuthLayout } from '@/shared/ui';
 
 const Schema = z.object({ name: WorkspaceName, slug: WorkspaceSlug });
 
 export function NewWorkspacePage() {
+  useDocumentTitle('Create a workspace');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const create = useMutation(orpc.workspaces.create.mutationOptions());

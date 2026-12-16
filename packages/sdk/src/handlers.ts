@@ -18,6 +18,11 @@ export type EventContext = {
 
 export type EventHandler = (event: Event, context: EventContext) => Promise<void> | void;
 
+export type ErrorReporter = (error: unknown, context: { id?: string; type?: string }) => void;
+
+export const logError: ErrorReporter = (error, context) =>
+  console.error('opencompany bot', context, error);
+
 export type CallInvitation = {
   callId: string;
   workspaceId: string;

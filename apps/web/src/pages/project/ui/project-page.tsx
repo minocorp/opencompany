@@ -39,7 +39,7 @@ export function ProjectPage({
   const update = useUpdateProject();
   useDocumentTitle(project.data?.name, workspace.name);
 
-  if (project.isError)
+  if (project.isError || (project.data && project.data.workspaceId !== workspace.id))
     return <NotFound title="Project not found">It may have been deleted.</NotFound>;
   if (!project.data) return <Loading />;
 

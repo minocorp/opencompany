@@ -1,5 +1,12 @@
 import type { ReactNode } from 'react';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@opencompany/ui/components/empty';
+import { Button } from '@opencompany/ui/components/button';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from '@opencompany/ui/components/empty';
 import { Spinner } from '@opencompany/ui/components/spinner';
 import { cn } from '@opencompany/ui/lib/utils';
 
@@ -26,6 +33,28 @@ export function NotFound({ title, children }: { title: string; children: ReactNo
         <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>{children}</EmptyDescription>
       </EmptyHeader>
+    </Empty>
+  );
+}
+
+export function LoadError({
+  onRetry,
+  className = 'h-full',
+}: {
+  onRetry: () => void;
+  className?: string;
+}) {
+  return (
+    <Empty className={className}>
+      <EmptyHeader>
+        <EmptyTitle>Couldn’t load this</EmptyTitle>
+        <EmptyDescription>Check your connection, then try again.</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button size="sm" variant="outline" onClick={onRetry}>
+          Try again
+        </Button>
+      </EmptyContent>
     </Empty>
   );
 }

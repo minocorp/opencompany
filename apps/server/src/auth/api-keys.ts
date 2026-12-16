@@ -6,6 +6,8 @@ import { generateToken, hashToken } from './token.ts';
 
 const prefix = 'oc_';
 
+const seenEvery = 60 * 60_000;
+
 export const ApiKey = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -54,12 +56,17 @@ export async function revokeApiKey(db: Database, userId: string, keyId: string) 
 
 export async function validateApiKey(db: Database, token: string) {
   const [row] = await db
-    .select({ id: apiKeys.id, user: users })
+    .select({ id: apiKeys.id, lastUsedAt: apiKeys.lastUsedAt, user: users })
     .from(apiKeys)
     .innerJoin(users, eq(users.id, apiKeys.userId))
     .where(eq(apiKeys.tokenHash, hashToken(token)));
   if (!row) return null;
 
-  await db.update(apiKeys).set({ lastUsedAt: new Date() }).where(eq(apiKeys.id, row.id));
+  const now = Date.now();
+  if (!row.lastUsedAt || now - row.lastUsedAt.getTime() > seenEvery)
+    await db
+      .update(apiKeys)
+      .set({ lastUsedAt: new Date(now) })
+      .where(eq(apiKeys.id, row.id));
   return row;
 }

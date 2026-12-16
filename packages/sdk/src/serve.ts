@@ -8,13 +8,20 @@ import {
   type ServerFrame,
 } from '@opencompany/protocol/gateway';
 import { createClient, socketUrl, type ClientOptions } from './client.ts';
-import { answerDeferred, runCall, runEvent, type Handlers } from './handlers.ts';
+import {
+  answerDeferred,
+  logError,
+  runCall,
+  runEvent,
+  type ErrorReporter,
+  type Handlers,
+} from './handlers.ts';
 
 export type ServeOptions = Handlers & {
   concurrency?: number;
   types?: string[];
   signal?: AbortSignal;
-  onError?: (error: unknown, context: { id?: string; type?: string }) => void;
+  onError?: ErrorReporter;
   onStatus?: (status: 'connecting' | 'ready' | 'reconnecting' | 'closed', detail?: string) => void;
 };
 
@@ -43,8 +50,7 @@ function gatewayUrl(options: ClientOptions) {
 
 export async function serve(connection: ClientOptions, options: ServeOptions): Promise<void> {
   const client = createClient(connection);
-  const report =
-    options.onError ?? ((error, context) => console.error('opencompany bot', context, error));
+  const report = options.onError ?? logError;
   const status = options.onStatus ?? (() => {});
   let attempt = 0;
   let lastClose: string | undefined;

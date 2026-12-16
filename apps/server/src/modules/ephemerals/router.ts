@@ -8,7 +8,7 @@ import { authenticated, requireBotActor } from '../../orpc/base.ts';
 import { requireChannel, requireJoined } from '../channels/access.ts';
 import { requireThreadRoot } from '../messages/access.ts';
 import { checkUi, requireOwnCall } from '../messages/bot-content.ts';
-import { Ephemeral, ephemeralColumns } from './model.ts';
+import { Ephemeral, ephemeralColumns, isCurrent } from './model.ts';
 
 export const ephemerals = {
   send: authenticated
@@ -67,7 +67,13 @@ export const ephemerals = {
       return context.db
         .select(ephemeralColumns)
         .from(table)
-        .where(and(eq(table.channelId, input.channelId), eq(table.recipientId, context.actor.id)))
+        .where(
+          and(
+            eq(table.channelId, input.channelId),
+            eq(table.recipientId, context.actor.id),
+            isCurrent(),
+          ),
+        )
         .orderBy(asc(table.id));
     }),
 

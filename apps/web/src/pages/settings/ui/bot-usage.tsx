@@ -8,7 +8,10 @@ const hours = (seconds: number) =>
   seconds < 3600 ? `${Math.round(seconds / 60)} min` : `${(seconds / 3600).toFixed(1)} h`;
 
 export function BotUsage({ botId }: { botId: string }) {
-  const { data: days } = useQuery(orpc.bots.usage.queryOptions({ input: { botId, days: 14 } }));
+  const { data: days } = useQuery({
+    ...orpc.bots.usage.queryOptions({ input: { botId, days: 14 } }),
+    refetchOnMount: 'always',
+  });
   if (!days) return null;
   const today = days.at(-1);
   const total = days.reduce(

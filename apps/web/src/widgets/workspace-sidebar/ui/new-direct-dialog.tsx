@@ -40,6 +40,11 @@ export function NewDirectDialog({
   const openDirect = useMutation(orpc.channels.openDirect.mutationOptions());
   const others = members.list.filter((member) => member.userId !== viewerId);
 
+  function setOpen(next: boolean) {
+    if (!next) setSelected([]);
+    onOpenChange(next);
+  }
+
   function toggle(userId: string) {
     setSelected((current) =>
       current.includes(userId) ? current.filter((id) => id !== userId) : [...current, userId],
@@ -52,8 +57,7 @@ export function NewDirectDialog({
         workspaceId: workspace.id,
         userIds: selected,
       });
-      setSelected([]);
-      onOpenChange(false);
+      setOpen(false);
       await openChannel(channel.id);
     } catch (error) {
       toastError(error);
@@ -61,7 +65,7 @@ export function NewDirectDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>New conversation</DialogTitle>

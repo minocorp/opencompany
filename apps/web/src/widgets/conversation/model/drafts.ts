@@ -1,9 +1,11 @@
 const prefix = 'opencompany:draft:';
 
-export const draftKey = (channelId: string, threadId: string | null) =>
-  `${prefix}${channelId}${threadId ? `:${threadId}` : ''}`;
+export const draftKey = (viewerId: string, channelId: string, threadId: string | null) =>
+  `${prefix}${viewerId}:${channelId}${threadId ? `:${threadId}` : ''}`;
 
-export const readDraft = (key: string) => localStorage.getItem(key) ?? '';
+export function readDraft(key: string) {
+  return localStorage.getItem(key) ?? '';
+}
 
 export function writeDraft(key: string, markdown: string) {
   if (markdown) localStorage.setItem(key, markdown);

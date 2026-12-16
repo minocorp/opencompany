@@ -1,6 +1,6 @@
 import type { EventHandler } from '@/shared/api';
 import { ephemeralsQuery } from '../api/ephemerals.ts';
-import { refreshMessage, storeMessage } from './cache.ts';
+import { refreshThread, storeMessage } from './cache.ts';
 
 export const handleMessageEvent: EventHandler = (event, { queryClient }) => {
   if (event.type === 'ephemeral.created' || event.type === 'ephemeral.deleted') {
@@ -19,7 +19,6 @@ export const handleMessageEvent: EventHandler = (event, { queryClient }) => {
     return;
   const { message } = event.data;
   storeMessage(queryClient, message);
-  if (message.threadId && (event.type === 'message.created' || event.type === 'message.deleted')) {
-    void refreshMessage(queryClient, message.threadId);
-  }
+  if (event.type === 'message.created' || event.type === 'message.deleted')
+    void refreshThread(queryClient, message);
 };

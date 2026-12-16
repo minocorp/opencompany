@@ -1,7 +1,7 @@
 const day = 24 * 60 * 60 * 1000;
 
-export function today(now = new Date()) {
-  return now.toISOString().slice(0, 10);
+export function today(now = new Date(), timeZone = 'UTC') {
+  return now.toLocaleDateString('en-CA', { timeZone });
 }
 
 export function secondsUntilTomorrow(now = new Date()) {

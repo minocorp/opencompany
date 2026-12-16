@@ -1,16 +1,17 @@
 import { memberKind } from '../../auth/actor.ts';
-import { and, asc, eq, inArray, ne, notInArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, notInArray } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { channelMembers, channels as table, members, users } from '@opencompany/db/schema';
-import type { Database } from '@opencompany/db';
+import { isUniqueViolation, type Database } from '@opencompany/db';
 import type { Emit } from '../../events/log.ts';
 import { authenticated } from '../../orpc/base.ts';
 import { requireCanOpenDirect } from '../bots/direct.ts';
 import { requireMember, requireOwnerOrManager } from '../workspaces/access.ts';
 import {
   attachedKinds,
+  isOpen,
   membershipOf,
   requireActive,
   requireChannel,
@@ -143,9 +144,10 @@ export const channels = {
         }
 
         const [opened] = await tx
-          .select({ id: table.id })
+          .select({ id: table.id, workspaceId: table.workspaceId })
           .from(table)
           .where(and(eq(table.workspaceId, input.workspaceId), eq(table.directKey, directKey)));
+        await addAndAnnounce(tx, emit, opened!, participants);
         await setHidden(tx, opened!.id, context.actor.id, false);
         return findChannel(tx, opened!.id, context.actor.id);
       });
@@ -255,10 +257,11 @@ export const channels = {
       requireNotDirect(channel, 'Open a new direct conversation instead');
       requireJoined(channel);
       await requireMember(context.db, channel.workspaceId, input.userId);
-      await context.events.write(context.actor.id, (tx, emit) =>
+      const added = await context.events.write(context.actor.id, (tx, emit) =>
         addAndAnnounce(tx, emit, channel, [input.userId]),
       );
-      void context.announce.membership(channel.id, input.userId, 'added', context.actor.id);
+      if (added.length > 0)
+        void context.announce.membership(channel.id, input.userId, context.actor.id);
     }),
 
   leave: authenticated
@@ -276,14 +279,13 @@ export const channels = {
           .where(membershipOf(channel.id, context.actor.id))
           .returning({ userId: channelMembers.userId });
         if (removed.length === 0) return;
-        emit(
-          channel.workspaceId,
-          {
-            type: 'channel.member_left',
-            data: { channelId: channel.id, userId: context.actor.id },
-          },
-          { channelId: channel.id },
-        );
+        const left = {
+          type: 'channel.member_left',
+          data: { channelId: channel.id, userId: context.actor.id },
+        } as const;
+        emit(channel.workspaceId, left, { channelId: channel.id });
+        if (!isOpen(channel.kind))
+          emit(channel.workspaceId, left, { recipientId: context.actor.id });
       });
     }),
 
@@ -313,22 +315,17 @@ export const channels = {
         );
 
       return context.events.write(context.actor.id, async (tx, emit) => {
-        if (input.name !== undefined) {
-          const [taken] = await tx
-            .select({ id: table.id })
-            .from(table)
-            .where(
-              and(
-                eq(table.workspaceId, channel.workspaceId),
-                eq(table.name, input.name),
-                ne(table.id, channel.id),
-              ),
-            );
-          if (taken) throw new ORPCError('CONFLICT', { message: 'Channel name is taken' });
-        }
         const changes = { name: input.name, topic: input.topic };
         if (changes.name !== undefined || changes.topic !== undefined) {
-          await tx.update(table).set(changes).where(eq(table.id, channel.id));
+          await tx
+            .update(table)
+            .set(changes)
+            .where(eq(table.id, channel.id))
+            .catch((error: unknown) => {
+              if (isUniqueViolation(error))
+                throw new ORPCError('CONFLICT', { message: 'Channel name is taken' });
+              throw error;
+            });
           emit(
             channel.workspaceId,
             { type: 'channel.updated', data: { channelId: channel.id } },
@@ -462,11 +459,13 @@ async function addMembers(tx: Database, channel: ChannelRef, userIds: string[]) 
 }
 
 async function addAndAnnounce(tx: Database, emit: Emit, channel: ChannelRef, userIds: string[]) {
-  for (const userId of await addMembers(tx, channel, userIds)) {
+  const added = await addMembers(tx, channel, userIds);
+  for (const userId of added) {
     emit(
       channel.workspaceId,
       { type: 'channel.member_joined', data: { channelId: channel.id, userId } },
       { channelId: channel.id },
     );
   }
+  return added;
 }

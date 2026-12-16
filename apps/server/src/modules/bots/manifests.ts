@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { botManifests, bots as table, type JsonObject } from '@opencompany/db/schema';
 import { audit } from '../../audit.ts';
 import { authenticated, type Context } from '../../orpc/base.ts';
-import { requireMember } from '../workspaces/access.ts';
+import { isManagerRole, requireMember } from '../workspaces/access.ts';
 import { approvedManifestOf, requireManagedBot, workspaceOf } from './access.ts';
 import { emptyManifest, Escalation, escalations, hashManifest, Manifest } from './manifest.ts';
 import { asVersion, BotDetails, BotId, findDetails, ManifestVersion } from './model.ts';
@@ -47,6 +47,11 @@ async function approve(
     await tx.update(table).set({ manifestId }).where(eq(table.userId, botId));
     emit(workspaceId, { type: 'bot.updated', data: { botId } });
   });
+  await context.bots
+    .subscriptionsChanged(botId)
+    .catch((error: unknown) =>
+      context.logger.warn({ err: error, botId }, 'failed to apply new bot subscriptions'),
+    );
 }
 
 export const manifests = {
@@ -65,8 +70,7 @@ export const manifests = {
     .handler(async ({ input, context }) => {
       const workspaceId = await workspaceOf(context.db, input.botId);
       const isBot = context.actor.id === input.botId;
-      const role = isBot ? null : await requireMember(context.db, workspaceId, context.actor.id);
-      if (!isBot && role === 'member')
+      if (!isBot && !isManagerRole(await requireMember(context.db, workspaceId, context.actor.id)))
         throw new ORPCError('FORBIDDEN', { message: 'Only the bot or an admin can do this' });
       const current =
         (await approvedManifestOf(context.db, input.botId))?.manifest ?? emptyManifest;
@@ -105,7 +109,7 @@ export const manifests = {
         action: 'bots.manifest.submitted',
         target: { manifestId: created!.id, version: created!.version },
       });
-      if (widened.length === 0 || !isBot)
+      if (widened.length === 0 || !isBot) {
         await approve(
           context,
           workspaceId,
@@ -113,6 +117,14 @@ export const manifests = {
           created!.id,
           isBot ? null : context.actor.id,
         );
+        await audit(context.db, {
+          workspaceId,
+          actorId: context.actor.id,
+          botId: input.botId,
+          action: 'bots.manifest.approved',
+          target: { manifestId: created!.id, automatic: isBot },
+        });
+      }
       const [stored] = await context.db
         .select()
         .from(botManifests)

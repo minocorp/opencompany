@@ -16,7 +16,11 @@ export function ProfileSection({ viewer }: { viewer: Viewer }) {
     validators: { onSubmit: Schema },
     onSubmit: async ({ value, formApi }) => {
       if (value.name.trim() === viewer.name) return;
-      await profile.update.mutateAsync({ name: value.name });
+      try {
+        await profile.update.mutateAsync({ name: value.name });
+      } catch {
+        return;
+      }
       formApi.reset(value);
       toast.success('Profile updated');
     },

@@ -1,9 +1,9 @@
-import { and, asc, eq, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { members, workspaces as table, type StoredImage } from '@opencompany/db/schema';
-import type { Database } from '@opencompany/db';
+import { isUniqueViolation, type Database } from '@opencompany/db';
 import { name } from '../../lib/text.ts';
 import { authenticated, human } from '../../orpc/base.ts';
 import type { Services } from '../../services.ts';
@@ -162,17 +162,15 @@ export const workspaces = {
       const { workspaceId, ...values } = input;
       if (Object.keys(values).length > 0)
         await context.events.write(context.actor.id, async (tx, emit) => {
-          const [taken] = values.slug
-            ? await tx
-                .select({ id: table.id })
-                .from(table)
-                .where(and(eq(table.slug, values.slug), ne(table.id, workspaceId)))
-            : [];
-          if (taken) throw new ORPCError('CONFLICT', { message: 'This address is taken' });
           await tx
             .update(table)
             .set({ ...values, updatedAt: new Date() })
-            .where(eq(table.id, workspaceId));
+            .where(eq(table.id, workspaceId))
+            .catch((error: unknown) => {
+              if (isUniqueViolation(error))
+                throw new ORPCError('CONFLICT', { message: 'This address is taken' });
+              throw error;
+            });
           emit(workspaceId, { type: 'workspace.updated', data: { workspaceId } });
         });
       return findWorkspace(context.db, workspaceId, context.actor.id);

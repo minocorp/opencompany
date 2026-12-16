@@ -86,7 +86,7 @@ export const schedules = {
         path: '/schedules/{name}',
         summary: 'Create or replace one of your schedules',
         description:
-          'You get a schedule.fired event with the payload at each time. cron has five fields (minute hour day month weekday) read in timeZone; at fires once.',
+          'You get a schedule.fired event with the payload at each time. cron has five fields (minute hour day month weekday) read in timeZone; at fires once, and then the schedule is gone.',
       }),
     )
     .input(SetInput)

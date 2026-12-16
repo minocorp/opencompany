@@ -34,7 +34,7 @@ function ConnectedBar({
 }) {
   const session = useCallSession();
   const { data: call } = useQuery(callQuery(callId));
-  const title = useCallTitle(call, workspace.id, viewer.id);
+  const title = useCallTitle(call, call?.workspaceId ?? workspace.id, viewer.id);
   const present = (call?.participants ?? []).filter(({ present }) => present);
 
   return (

@@ -1,4 +1,4 @@
-import { and, eq, gt } from 'drizzle-orm';
+import { and, eq, gt, type SQL } from 'drizzle-orm';
 import { sessions, users } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import { generateToken, hashToken } from './token.ts';
@@ -25,7 +25,7 @@ export async function createSession(
   return { token, expiresAt };
 }
 
-export async function validateSession(db: Database, token: string) {
+export async function validateSession(db: Database, token: string, { renew = false } = {}) {
   const [row] = await db
     .select({ session: sessions, user: users })
     .from(sessions)
@@ -34,19 +34,25 @@ export async function validateSession(db: Database, token: string) {
   if (!row) return null;
 
   const now = Date.now();
-  const renew = row.user.kind !== 'guest' && row.session.expiresAt.getTime() - now < renewWithin;
+  const renewed =
+    renew && row.user.kind !== 'guest' && row.session.expiresAt.getTime() - now < renewWithin
+      ? new Date(now + lifetime)
+      : null;
   const stale = now - row.session.lastSeenAt.getTime() > seenEvery;
-  if (renew || stale)
+  if (renewed || stale)
     await db
       .update(sessions)
-      .set({
-        lastSeenAt: new Date(now),
-        ...(renew && { expiresAt: new Date(now + lifetime) }),
-      })
+      .set({ lastSeenAt: new Date(now), ...(renewed && { expiresAt: renewed }) })
       .where(eq(sessions.id, row.session.id));
-  return { user: row.user, sessionId: row.session.id };
+  return { user: row.user, sessionId: row.session.id, renewed };
 }
 
-export async function deleteSession(db: Database, token: string) {
-  await db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token)));
+/** Returns the ids it deleted, so their open streams can be ended once this commits. */
+export async function deleteSessions(db: Database, where: SQL | undefined) {
+  const deleted = await db.delete(sessions).where(where).returning({ id: sessions.id });
+  return deleted.map(({ id }) => id);
+}
+
+export function deleteSession(db: Database, token: string) {
+  return deleteSessions(db, eq(sessions.tokenHash, hashToken(token)));
 }

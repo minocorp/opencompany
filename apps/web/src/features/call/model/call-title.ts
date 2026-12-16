@@ -14,5 +14,5 @@ export function useCallTitle(
   if (call.title) return call.title;
   const channel = channels.find(({ id }) => id === call.channelId);
   if (!channel) return 'Call';
-  return channelPlace(channel, viewerId, nameLookup(members.byId, 'Someone'));
+  return channelPlace(channel, viewerId, nameLookup(members.byId));
 }

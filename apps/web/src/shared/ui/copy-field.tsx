@@ -1,5 +1,6 @@
 import { CheckIcon, CopyIcon } from 'lucide-react';
 import { useState } from 'react';
+import { copyText } from '../lib/clipboard.ts';
 import {
   InputGroup,
   InputGroupAddon,
@@ -10,7 +11,7 @@ import {
 export function CopyField({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
   async function copy() {
-    await navigator.clipboard.writeText(value);
+    if (!(await copyText(value))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   }

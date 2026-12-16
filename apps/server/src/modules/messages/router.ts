@@ -4,10 +4,11 @@ import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { Ui } from '@opencompany/protocol/catalog';
 import { applyPatches, Patch, PatchError } from '@opencompany/protocol/patch';
-import { channelMembers, files, mentions, messages as table } from '@opencompany/db/schema';
+import { channelMembers, files, messages as table } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import { authenticated, requireBotActor } from '../../orpc/base.ts';
-import { isManager, requireActive, requireChannel, requireJoined } from '../channels/access.ts';
+import { requireActive, requireChannel, requireJoined } from '../channels/access.ts';
+import { requireOwnerOrManager } from '../workspaces/access.ts';
 import { advanceRead } from '../channels/read-state.ts';
 import { touchRuns } from '../runs/model.ts';
 import { requireCanPostDirect } from '../bots/direct.ts';
@@ -16,7 +17,7 @@ import { checkUi, requireOwnCall, requireOwnLiveRun } from './bot-content.ts';
 import { syncMentions } from './mentions.ts';
 import { announceUpdate, notifyMessage } from './notify.ts';
 import { findMessage, requireMessage, requireThreadRoot } from './access.ts';
-import { App, inChannel, Message, messageColumns } from './model.ts';
+import { App, inChannel, Message, messageColumns, retireMessages } from './model.ts';
 
 const Body = z.string().trim().max(40_000);
 const FileIds = z
@@ -408,19 +409,16 @@ export const messages = {
         context.actor.id,
       );
       requireActive(channel);
-      if (message.authorId !== context.actor.id && !isManager(channel)) {
-        throw new ORPCError('FORBIDDEN', {
-          message: 'Only the author or workspace admins can delete',
-        });
-      }
+      requireOwnerOrManager(
+        message.authorId,
+        context.actor.id,
+        channel.role,
+        'Only the author or workspace admins can delete',
+      );
       if (message.deletedAt) return;
 
       await context.events.write(context.actor.id, async (tx, emit) => {
-        await tx
-          .update(table)
-          .set({ body: '', deletedAt: new Date() })
-          .where(eq(table.id, message.id));
-        await tx.delete(mentions).where(eq(mentions.messageId, message.id));
+        await retireMessages(tx, [channel.id], eq(table.id, message.id));
         emit(
           channel.workspaceId,
           { type: 'message.deleted', data: { messageId: message.id } },

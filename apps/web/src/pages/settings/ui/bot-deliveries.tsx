@@ -6,7 +6,7 @@ import { orpc, toastError } from '@/shared/api';
 export function BotDeliveries({ botId }: { botId: string }) {
   const queryClient = useQueryClient();
   const summary = orpc.bots.deliveries.summary.queryOptions({ input: { botId } });
-  const { data } = useQuery(summary);
+  const { data } = useQuery({ ...summary, refetchOnMount: 'always' });
   const refresh = {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: summary.queryKey }),
     onError: toastError,

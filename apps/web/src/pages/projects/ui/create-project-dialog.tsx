@@ -86,7 +86,7 @@ function CreateProjectForm({ workspace, onDone }: { workspace: Workspace; onDone
         aria-label="Project name"
         data-project-name
         placeholder="Project name"
-        className="bg-transparent text-lg font-semibold outline-none placeholder:text-muted-foreground/60"
+        className="field-focus -mx-2 rounded-lg bg-transparent px-2 text-lg font-semibold placeholder:text-muted-foreground/60"
         value={values.name}
         maxLength={120}
         onChange={(event) => set({ name: event.target.value })}

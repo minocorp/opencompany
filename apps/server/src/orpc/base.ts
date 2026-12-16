@@ -151,3 +151,10 @@ export const human = authenticated.use(({ context, next }) => {
     throw new ORPCError('FORBIDDEN', { message: 'Only humans can do this' });
   return next();
 });
+
+/** For managing sign-in and keys: a person signed in with a session, not an API key or app. */
+export const signedIn = human.use(({ context, next }) => {
+  const { sessionId } = context.actor;
+  if (!sessionId) throw new ORPCError('FORBIDDEN', { message: 'Sign in to do this' });
+  return next({ context: { actor: { ...context.actor, sessionId } } });
+});

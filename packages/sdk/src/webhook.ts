@@ -1,12 +1,20 @@
 import type { CallFrame, EventFrame } from '@opencompany/protocol/gateway';
 import { createClient, type ClientOptions } from './client.ts';
-import { answerDeferred, runCall, runEvent, type Handlers } from './handlers.ts';
+import {
+  answerDeferred,
+  logError,
+  runCall,
+  runEvent,
+  type ErrorReporter,
+  type Handlers,
+} from './handlers.ts';
 
 export type WebhookOptions = Handlers & {
   secret: string;
   connection: ClientOptions;
   tolerance?: number;
   waitUntil?: (work: Promise<unknown>) => void;
+  onError?: ErrorReporter;
 };
 
 const encoder = new TextEncoder();
@@ -47,18 +55,22 @@ export async function handleWebhook(request: Request, options: WebhookOptions): 
   const body = await verifyWebhook(request, options.secret, options.tolerance);
   if (body === null) return new Response('Bad signature', { status: 401 });
   const frame = JSON.parse(body) as EventFrame | CallFrame;
+  const report = options.onError ?? logError;
   const signal = AbortSignal.timeout(frame.op === 'call' ? 15 * 60_000 : 10_000);
   if (frame.op === 'event') {
     try {
       await runEvent(options, frame, signal);
       return new Response(null, { status: 204 });
-    } catch {
+    } catch (error) {
+      report(error, { id: frame.id, type: frame.type });
       return new Response('The bot failed to handle the event', { status: 500 });
     }
   }
   const outcome = await runCall(options, frame, signal);
   if (!outcome.deferred) return Response.json({ result: outcome.result });
-  const work = answerDeferred(createClient(options.connection), frame.id, outcome.done);
+  const work = answerDeferred(createClient(options.connection), frame.id, outcome.done).catch(
+    (error: unknown) => report(error, { id: frame.id, type: frame.type }),
+  );
   options.waitUntil?.(work);
   return Response.json({ defer: true });
 }

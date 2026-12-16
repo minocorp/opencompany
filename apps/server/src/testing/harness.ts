@@ -81,6 +81,7 @@ export async function createHarness() {
   const db = drizzle({ client: pglite });
   await migrate(db);
 
+  const connected = new Set<() => void>();
   const channel: Channel = {
     async notify(name, payload) {
       await pglite.query('select pg_notify($1, $2)', [name, payload]);
@@ -88,8 +89,16 @@ export async function createHarness() {
     async listen(name, onMessage, onConnect) {
       const unlisten = await pglite.listen(name, onMessage);
       onConnect();
-      return () => unlisten();
+      connected.add(onConnect);
+      return () => {
+        connected.delete(onConnect);
+        return unlisten();
+      };
     },
+  };
+  /** What a dropped and restored LISTEN connection looks like to the listeners. */
+  const reconnectListeners = () => {
+    for (const onConnect of connected) onConnect();
   };
 
   async function startInstance({
@@ -97,8 +106,10 @@ export async function createHarness() {
     signUpMode = 'open',
     google: offersGoogle = true,
     publicOrigin = origin,
+    botEventUrls = 'any',
   }: {
     webRoot?: string;
+    botEventUrls?: 'public' | 'any';
     signUpMode?: 'open' | 'invite';
     google?: boolean;
     /** Where a real browser reaches this instance, for tests that drive one. */
@@ -110,6 +121,7 @@ export async function createHarness() {
       broker,
       live,
       desktop,
+      revocations,
       bots,
       announce,
       inbox,
@@ -131,6 +143,7 @@ export async function createHarness() {
       signUpMode,
       google: offersGoogle ? google : null,
       fetchClientDocument,
+      botEventUrls,
     });
     const lifecycle = createLifecycle();
     lifecycle.onShutdown(() => bots.stop());
@@ -138,6 +151,7 @@ export async function createHarness() {
     lifecycle.onShutdown(() => broker.stop());
     lifecycle.onShutdown(() => live.stop());
     lifecycle.onShutdown(() => desktop.stop());
+    lifecycle.onShutdown(() => revocations.stop());
 
     const { app, injectWebSocket } = createApp(services, lifecycle, publicOrigin, webRoot);
 
@@ -232,6 +246,7 @@ export async function createHarness() {
     googleAccounts,
     clientDocuments,
     janitor,
+    reconnectListeners,
     startInstance,
     ...(await startInstance()),
   };

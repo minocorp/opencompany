@@ -58,7 +58,7 @@ export const sessions = snakeCase.table(
     lastSeenAt: timestamptz().notNull().defaultNow(),
     createdAt: createdAt(),
   },
-  (table) => [index().on(table.userId)],
+  (table) => [index().on(table.userId), index().on(table.expiresAt)],
 );
 
 export const identityProvider = pgEnum('identity_provider', ['google']);

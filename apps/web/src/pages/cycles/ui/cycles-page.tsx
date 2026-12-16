@@ -25,7 +25,7 @@ import { useTeam, type Team } from '@/entities/issue';
 import type { Workspace } from '@/entities/workspace';
 import { CycleSettingsDialog } from './cycle-settings-dialog.tsx';
 import { useDocumentTitle } from '@/shared/lib';
-import { GroupHeading, Loading, NotFound } from '@/shared/ui';
+import { GroupHeading, Loading, LoadError, NotFound } from '@/shared/ui';
 import { PageHeader, PageTab } from '@/widgets/page-header';
 
 const sections: { phase: CyclePhase; title: string }[] = [
@@ -76,6 +76,8 @@ export function CyclesPage({ workspace, teamKey }: { workspace: Workspace; teamK
       <div className="min-h-0 flex-1 overflow-y-auto">
         {cycles.isPending ? (
           <Loading />
+        ) : cycles.isLoadingError ? (
+          <LoadError onRetry={() => void cycles.refetch()} />
         ) : list.length === 0 ? (
           <Empty className="h-full">
             <EmptyHeader>

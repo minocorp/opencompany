@@ -144,7 +144,7 @@ export function ThreadPanel({
               viewerId={context.viewerId}
               uploads={uploads}
               focusOnMount
-              draft={draftKey(root.data.channelId, threadId)}
+              draft={draftKey(context.viewerId, root.data.channelId, threadId)}
               onCancel={onClose}
               onTyping={notifyTyping}
               onEditLast={() => editLastOwn(loaded, context.viewerId, context.setEditingId)}
@@ -171,7 +171,7 @@ export function ThreadPanel({
               <TypingIndicator
                 channelId={root.data.channelId}
                 threadId={threadId}
-                nameOf={nameLookup(context.members, 'Someone')}
+                nameOf={nameLookup(context.members)}
               />
             </div>
           </div>

@@ -6,7 +6,7 @@ import type { Role } from '../../auth/roles.ts';
 
 export const isManagerRole = (role: Role) => role === 'owner' || role === 'admin';
 
-async function roleIn(db: Database, workspaceId: string, userId: string) {
+export async function roleIn(db: Database, workspaceId: string, userId: string) {
   const [membership] = await db
     .select({ role: members.role })
     .from(members)

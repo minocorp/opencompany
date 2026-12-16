@@ -4,7 +4,6 @@ import { CSS } from '@dnd-kit/utilities';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CompassIcon,
-  EllipsisIcon,
   FolderPlusIcon,
   HashIcon,
   PencilIcon,
@@ -13,18 +12,12 @@ import {
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@opencompany/ui/components/dropdown-menu';
 import { SidebarMenuButton, SidebarMenuItem } from '@opencompany/ui/components/sidebar';
 import { cn } from '@opencompany/ui/lib/utils';
 import { categoriesQuery, type Category, type Channel } from '@/entities/channel';
 import { isManager, type Workspace } from '@/entities/workspace';
 import { orpc, toastError } from '@/shared/api';
+import { ActionsMenu, menuActions } from '@/shared/ui';
 import { needsAttention, uncategorized } from '../model/arrangement.ts';
 import {
   categoryDragId,
@@ -132,7 +125,7 @@ export function ChannelSections({
   const queryClient = useQueryClient();
   const { data: categories = [] } = useQuery(categoriesQuery(workspace.id));
   const canArrange = isManager(workspace);
-  const { arrangement, context } = useChannelArrangement(workspace.id, categories, rooms);
+  const { arrangement, context } = useChannelArrangement(categories, rooms);
   const [editing, setEditing] = useState<{ category: Category | null } | null>(null);
   const [deleting, setDeleting] = useState<Category | null>(null);
   const remove = useMutation(
@@ -148,56 +141,48 @@ export function ChannelSections({
     (arrangement.channels[key] ?? []).flatMap((id) => byId.get(id) ?? []);
   const sectionKey = (key: string) => (key === uncategorized ? 'channels' : `category:${key}`);
 
-  const createMenu = (categoryId: string | null) => (
-    <>
-      <DropdownMenuItem onClick={() => onCreateChannel(categoryId)}>
-        <HashIcon /> Create channel
-      </DropdownMenuItem>
-      <DropdownMenuItem onClick={onBrowse}>
-        <CompassIcon /> Browse channels
-      </DropdownMenuItem>
-    </>
-  );
+  const createActions = (categoryId: string | null) => [
+    { label: 'Create channel', icon: HashIcon, onSelect: () => onCreateChannel(categoryId) },
+    { label: 'Browse channels', icon: CompassIcon, onSelect: onBrowse },
+  ];
 
   const categoryAction = (category: Category) => (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<SectionAction label={`${category.name} options`} />}>
-        <EllipsisIcon />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-48">
-        {createMenu(category.id)}
-        {canArrange && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => setEditing({ category })}>
-              <PencilIcon /> Rename category
-            </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onClick={() => setDeleting(category)}>
-              <TrashIcon /> Delete category
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <ActionsMenu
+      label={`${category.name} options`}
+      trigger={<SectionAction label={`${category.name} options`} />}
+      className="min-w-48"
+      actions={menuActions(
+        ...createActions(category.id),
+        canArrange && {
+          label: 'Rename category',
+          icon: PencilIcon,
+          onSelect: () => setEditing({ category }),
+        },
+        canArrange && {
+          label: 'Delete category',
+          icon: TrashIcon,
+          destructive: true,
+          onSelect: () => setDeleting(category),
+        },
+      )}
+    />
   );
 
   const uncategorizedAction = (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<SectionAction label="Add channels" />}>
-        <PlusIcon />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-48">
-        {createMenu(null)}
-        {canArrange && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => setEditing({ category: null })}>
-              <FolderPlusIcon /> Create category
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <ActionsMenu
+      label="Add channels"
+      icon={PlusIcon}
+      trigger={<SectionAction label="Add channels" />}
+      className="min-w-48"
+      actions={menuActions(
+        ...createActions(null),
+        canArrange && {
+          label: 'Create category',
+          icon: FolderPlusIcon,
+          onSelect: () => setEditing({ category: null }),
+        },
+      )}
+    />
   );
 
   const visibleCategories = arrangement.categoryIds.flatMap((id) => {

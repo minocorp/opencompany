@@ -12,7 +12,7 @@ import { livekit } from './http/livekit.ts';
 import { rtc } from './http/rtc.ts';
 import { mcp } from './http/mcp.ts';
 import { oauth } from './http/oauth.ts';
-import { openApi, rpc } from './http/orpc.ts';
+import { openApi, rpc, rpcSocket } from './http/orpc.ts';
 import { sameOrigin } from './http/same-origin.ts';
 import { web } from './http/web.ts';
 import type { Lifecycle } from './lifecycle.ts';
@@ -36,7 +36,12 @@ export function createApp(
         )
       : root;
   const app = gateway(
-    collaboration(withCalls, sockets.upgradeWebSocket, services, origin),
+    collaboration(
+      rpcSocket(withCalls, sockets.upgradeWebSocket, services, origin),
+      sockets.upgradeWebSocket,
+      services,
+      origin,
+    ),
     sockets.upgradeWebSocket,
     services,
   )

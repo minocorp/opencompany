@@ -55,11 +55,10 @@ export function formatDueDate(value: string) {
   return (year === new Date().getFullYear() ? dueThisYear : dueOtherYear).format(due);
 }
 
-export function isOverdue(value: string) {
-  const today = new Date();
-  const local = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  return value < local;
-}
+export const localDate = (value = new Date()) =>
+  `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+
+export const isOverdue = (value: string, today = localDate()) => value < today;
 
 export function localTime(timeZone: string) {
   const now = new Date();

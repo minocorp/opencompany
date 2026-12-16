@@ -1,4 +1,5 @@
 import { Hono, type Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { z } from 'zod';
 import { Challenge } from '../auth/desktop.ts';
@@ -27,6 +28,8 @@ export const protectedResourceMetadataUrl = (issuer: string) =>
 const scopes = ['read', 'write'];
 
 const noStore = { 'Cache-Control': 'no-store', Pragma: 'no-cache' };
+
+const limited = bodyLimit({ maxSize: 64 * 1024 });
 
 const Params = z.looseObject({
   client_id: z.string().min(1).max(2000),
@@ -138,9 +141,9 @@ export function oauth(services: Services) {
     .get('/oauth-authorization-server', (c) => c.json(serverMetadata));
 
   const endpoints = new Hono()
-    .use('/token', cors())
-    .use('/register', cors())
-    .use('/revoke', cors())
+    .use('/token', cors(), limited)
+    .use('/register', cors(), limited)
+    .use('/revoke', cors(), limited)
     .post('/token', async (c) => {
       const form = await formOf(c);
       const fail = (error: string) => c.json({ error }, 400, noStore);
@@ -192,6 +195,7 @@ export function oauth(services: Services) {
 
   /** Called by the consent page in the web app, with the person's session. */
   const consent = new Hono()
+    .use(limited)
     .post('/check', async (c) => {
       if (!(await signedInHuman(db, c))) return c.json({ error: 'unauthorized' }, 401);
       const checked = await check(await c.req.json().catch(() => null));

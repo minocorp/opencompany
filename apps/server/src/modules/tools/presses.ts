@@ -11,6 +11,7 @@ import {
 import type { Database } from '@opencompany/db';
 import { requireChannel } from '../channels/access.ts';
 import { requireMember } from '../workspaces/access.ts';
+import { toolRole } from './available.ts';
 
 type Source = { messageId: string } | { formId: string };
 
@@ -121,8 +122,7 @@ export async function checkPress(db: Database, press: Press) {
     throw refuse('This button is for someone else');
   if (allowed?.roles) {
     const role = await requireMember(db, channel.workspaceId, press.userId);
-    if (!allowed.roles.includes(role === 'owner' ? 'admin' : role))
-      throw refuse('This button is for admins');
+    if (!allowed.roles.includes(toolRole(role))) throw refuse('This button is for admins');
   }
   if (allowed?.excludeRequester && found.runId) {
     const [run] = await db

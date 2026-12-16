@@ -64,7 +64,7 @@ export function BotSettingsDialog({ bot, onClose }: { bot: Bot | null; onClose: 
 function BotSettings({ botId, onClose }: { botId: string; onClose: () => void }) {
   const queryClient = useQueryClient();
   const details = orpc.bots.get.queryOptions({ input: { botId } });
-  const { data: bot } = useQuery(details);
+  const { data: bot } = useQuery({ ...details, refetchOnMount: 'always' });
   const store = (updated: Details) => {
     queryClient.setQueryData(details.queryKey, updated);
     void queryClient.invalidateQueries({ queryKey: orpc.bots.list.key() });

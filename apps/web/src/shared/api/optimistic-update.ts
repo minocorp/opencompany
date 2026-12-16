@@ -1,5 +1,6 @@
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { toastError } from './errors.ts';
+import { invalidateSoon } from './invalidate.ts';
 
 type Item = { id: string };
 
@@ -26,6 +27,6 @@ export function useOptimisticUpdate<IdKey extends string>({
       queryClient.setQueriesData<Item>({ queryKey: one }, (item) => (item ? apply(item) : item));
     },
     onError: toastError,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: all }),
+    onSettled: () => invalidateSoon(queryClient, all),
   };
 }

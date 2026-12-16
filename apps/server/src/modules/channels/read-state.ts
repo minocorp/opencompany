@@ -60,6 +60,7 @@ export function readStateColumns(viewerId: string) {
       select count(*) from ${mentions}
       inner join ${messages} on ${messages.id} = ${mentions.messageId}
       where ${messages.channelId} = ${channels.id}
+        and ${inChannel}
         and ${mentions.userId} = ${viewerId}
         and ${mentions.readAt} is null
     )`.mapWith(Number),

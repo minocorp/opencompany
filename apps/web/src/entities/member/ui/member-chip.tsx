@@ -1,41 +1,45 @@
 import { useMutation } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
 import { MessageSquareIcon } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
-import { Badge } from '@opencompany/ui/components/badge';
 import { Button } from '@opencompany/ui/components/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@opencompany/ui/components/popover';
+import { cn } from '@opencompany/ui/lib/utils';
 import { orpc, toastError } from '@/shared/api';
 import { localTime } from '@/shared/lib';
-import { cn } from '@opencompany/ui/lib/utils';
 import { chipClassName } from '@/shared/ui';
+import { useMembers, type Member } from '../api/members.ts';
+import { currentStatus, unknownPerson } from '../lib/profile.ts';
+import { useOnline } from '../model/presence.ts';
+import { BotBadge } from './bot-badge.tsx';
+import { MemberAvatar } from './user-avatar.tsx';
 
 const mentionClassName = cn(chipClassName, 'bg-info/10 text-info hover:bg-info/15');
-import { useMembers, type Member } from '../api/members.ts';
-import { currentStatus } from '../lib/profile.ts';
-import { useOnline } from '../model/presence.ts';
-import { MemberAvatar } from './user-avatar.tsx';
+
+type OpenChannel = (channelId: string) => void;
 
 export function MemberChip({
   workspace,
   userId,
   viewerId,
   label,
+  onOpen,
 }: {
   workspace: { id: string; slug: string };
   userId: string;
   viewerId: string;
   label?: string | undefined;
+  onOpen: OpenChannel;
 }) {
   const members = useMembers(workspace.id);
   const member = members.byId.get(userId);
-  const name = member?.name ?? label ?? 'someone';
+  const name = member?.name ?? label ?? unknownPerson;
   if (!member) return <span className={mentionClassName}>@{name}</span>;
   return (
     <MemberProfile
       workspace={workspace}
       member={member}
       viewerId={viewerId}
+      onOpen={onOpen}
       trigger={<button type="button" aria-label={`@${name}`} className={mentionClassName} />}
     >
       @{name}
@@ -47,12 +51,14 @@ export function MemberProfile({
   workspace,
   member,
   viewerId,
+  onOpen,
   trigger,
   children,
 }: {
   workspace: { id: string; slug: string };
   member: Member;
   viewerId: string;
+  onOpen: OpenChannel;
   trigger: ReactElement;
   children?: ReactNode;
 }) {
@@ -60,7 +66,7 @@ export function MemberProfile({
     <Popover>
       <PopoverTrigger render={trigger}>{children}</PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-0">
-        <ProfileCard workspace={workspace} member={member} viewerId={viewerId} />
+        <ProfileCard workspace={workspace} member={member} viewerId={viewerId} onOpen={onOpen} />
       </PopoverContent>
     </Popover>
   );
@@ -70,22 +76,19 @@ function ProfileCard({
   workspace,
   member,
   viewerId,
+  onOpen,
 }: {
   workspace: { id: string; slug: string };
   member: Member;
   viewerId: string;
+  onOpen: OpenChannel;
 }) {
-  const navigate = useNavigate();
   const online = useOnline(workspace.id).has(member.userId);
   const status = currentStatus(member.status);
   const clock = member.timeZone ? localTime(member.timeZone) : null;
   const openDirect = useMutation(
     orpc.channels.openDirect.mutationOptions({
-      onSuccess: (channel) =>
-        void navigate({
-          to: '/$workspace/c/$channelId',
-          params: { workspace: workspace.slug, channelId: channel.id },
-        }),
+      onSuccess: (channel) => onOpen(channel.id),
       onError: toastError,
     }),
   );
@@ -96,7 +99,7 @@ function ProfileCard({
         <div className="grid min-w-0 gap-0.5">
           <p className="flex items-center gap-1.5 font-semibold">
             <span className="truncate">{member.name}</span>
-            {member.kind === 'bot' && <Badge variant="secondary">Bot</Badge>}
+            {member.kind === 'bot' && <BotBadge />}
           </p>
           <p className="text-xs text-muted-foreground">
             {online ? 'Active now' : 'Away'}

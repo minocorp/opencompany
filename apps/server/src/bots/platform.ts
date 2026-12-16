@@ -24,7 +24,7 @@ export function createBotPlatform(options: {
   events: EventLog;
   broker: Broker;
   live: Live;
-  post?: Post;
+  post: Post;
 }) {
   const { db, channel, live } = options;
   const shared = createShared(options);
@@ -60,6 +60,8 @@ export function createBotPlatform(options: {
         return cancelLocally(message.botId, message.runId);
       case 'revoke':
         return closeRevoked(message.botId, message.keyId);
+      case 'observe':
+        return observer.wake(message.botId);
     }
   }
 
@@ -135,6 +137,8 @@ export function createBotPlatform(options: {
     },
 
     isOnline,
+
+    subscriptionsChanged: observer.subscriptionsChanged,
 
     connectionsOf,
 

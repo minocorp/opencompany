@@ -1,9 +1,23 @@
-import { and, count, eq, inArray, isNull, lt, notInArray, or, sql } from 'drizzle-orm';
+import {
+  and,
+  count,
+  eq,
+  exists,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { bots, messages, runs } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import type { EventLog } from '../../events/log.ts';
 
 export const endedStatuses = ['completed', 'failed', 'cancelled', 'stalled'] as const;
+
+const goingStatuses = ['working', 'waiting'] as const;
 
 const stalledAfter = 30 * 60_000;
 const cancelGrace = 60_000;
@@ -101,7 +115,7 @@ export async function abandonCancelled(db: Database) {
     .set({ status: 'cancelled', endedAt: new Date() })
     .where(
       and(
-        notInArray(runs.status, [...endedStatuses]),
+        inArray(runs.status, [...goingStatuses]),
         lt(runs.cancelRequestedAt, new Date(Date.now() - cancelGrace)),
       ),
     )
@@ -117,7 +131,12 @@ export async function interruptStreams(db: Database) {
         eq(messages.streaming, true),
         or(
           lt(messages.streamedAt, new Date(Date.now() - streamIdleAfter)),
-          sql`${messages.runId} in (select ${runs.id} from ${runs} where ${runs.endedAt} is not null)`,
+          exists(
+            db
+              .select({ id: runs.id })
+              .from(runs)
+              .where(and(eq(runs.id, messages.runId), isNotNull(runs.endedAt))),
+          ),
         ),
       ),
     )

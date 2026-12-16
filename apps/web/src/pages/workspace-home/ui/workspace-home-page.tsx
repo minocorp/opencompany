@@ -1,4 +1,3 @@
-import { useNavigate } from '@tanstack/react-router';
 import { HashIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@opencompany/ui/components/button';
@@ -10,13 +9,14 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@opencompany/ui/components/empty';
+import { useOpenChannel } from '@/entities/channel';
 import type { Workspace } from '@/entities/workspace';
 import { CreateChannelDialog } from '@/features/create-channel';
 import { useDocumentTitle } from '@/shared/lib';
 
 export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
   useDocumentTitle(workspace.name);
-  const navigate = useNavigate();
+  const openChannel = useOpenChannel(workspace.slug);
   const [open, setOpen] = useState(false);
   return (
     <Empty className="h-full">
@@ -34,12 +34,7 @@ export function WorkspaceHomePage({ workspace }: { workspace: Workspace }) {
         workspaceId={workspace.id}
         open={open}
         onOpenChange={setOpen}
-        onCreated={(channel) =>
-          void navigate({
-            to: '/$workspace/c/$channelId',
-            params: { workspace: workspace.slug, channelId: channel.id },
-          })
-        }
+        onCreated={(channel) => void openChannel(channel.id)}
       />
     </Empty>
   );

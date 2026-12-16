@@ -49,6 +49,14 @@ export function withProfile<Row extends ProfileRow>(
   };
 }
 
+export async function timeZoneOf(db: Database, userId: string) {
+  const [user] = await db
+    .select({ timeZone: users.timeZone })
+    .from(users)
+    .where(eq(users.id, userId));
+  return user?.timeZone ?? 'UTC';
+}
+
 export async function announceProfile(tx: Database, emit: Emit, userId: string) {
   const memberships = await tx
     .select({ workspaceId: members.workspaceId })

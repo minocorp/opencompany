@@ -16,7 +16,7 @@ export { GoogleMark } from './google-mark.tsx';
 export { GoogleButton, GoogleOption } from './google-option.tsx';
 export { AuthCard, AuthLayout, AuthScreen } from './auth-layout.tsx';
 export { EditableTitle } from './editable-title.tsx';
-export { Loading, LoadingScreen, NotFound } from './page-states.tsx';
+export { Loading, LoadingScreen, LoadError, NotFound } from './page-states.tsx';
 export {
   contentColumn,
   Property,

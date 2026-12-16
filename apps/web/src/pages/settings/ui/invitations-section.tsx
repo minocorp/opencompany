@@ -19,7 +19,7 @@ export function InvitationsSection({ workspace }: { workspace: Workspace }) {
   const queryClient = useQueryClient();
   const [link, setLink] = useState<string | null>(null);
   const list = orpc.invitations.list.queryOptions({ input: { workspaceId: workspace.id } });
-  const { data: invitations = [] } = useQuery(list);
+  const { data: invitations = [] } = useQuery({ ...list, refetchOnMount: 'always' });
   const refresh = () => queryClient.invalidateQueries({ queryKey: list.queryKey });
   const create = useMutation(
     orpc.invitations.create.mutationOptions({

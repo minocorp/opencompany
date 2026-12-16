@@ -22,6 +22,13 @@ async function post(path: string, body?: unknown) {
   await postJson(`/auth/${path}`, body ?? {});
 }
 
+const localPrefix = 'opencompany:';
+
+function forgetLocalData() {
+  for (const key of Object.keys(localStorage))
+    if (key.startsWith(localPrefix)) localStorage.removeItem(key);
+}
+
 export type AuthOptions = { signUp: 'open' | 'invite'; passwordReset: boolean; google: boolean };
 
 export function googleSignInHref({
@@ -55,6 +62,9 @@ export const auth = {
   resetPassword: (input: { token: string; password: string }) =>
     post('password-reset/confirm', input),
   signIn: (input: { email: string; password: string }) => post('sign-in', input),
-  signOut: () => post('sign-out'),
+  signOut: async () => {
+    await post('sign-out');
+    forgetLocalData();
+  },
   guest: (input: { name: string }) => post('guest', input),
 };

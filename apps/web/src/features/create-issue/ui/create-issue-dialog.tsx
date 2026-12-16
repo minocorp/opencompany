@@ -200,7 +200,7 @@ function CreateIssueForm({
         aria-label="Issue title"
         data-issue-title
         placeholder="Issue title"
-        className="bg-transparent text-lg font-semibold outline-none placeholder:text-muted-foreground/60"
+        className="field-focus -mx-2 rounded-lg bg-transparent px-2 text-lg font-semibold placeholder:text-muted-foreground/60"
         value={values.title}
         maxLength={255}
         onChange={(event) => set({ title: event.target.value })}

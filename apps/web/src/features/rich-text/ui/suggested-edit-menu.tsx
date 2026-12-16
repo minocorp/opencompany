@@ -4,7 +4,7 @@ import { BubbleMenu } from '@tiptap/react/menus';
 import { CheckIcon, XIcon } from 'lucide-react';
 import { settleSuggestion, suggestionAt } from '@opencompany/editor';
 import { Button } from '@opencompany/ui/components/button';
-import { useMembers } from '@/entities/member';
+import { unknownPerson, useMembers } from '@/entities/member';
 import { useRichTextScope } from '../model/scope.ts';
 
 export function SuggestedEditMenu({ editor }: { editor: Editor }) {
@@ -29,7 +29,7 @@ export function SuggestedEditMenu({ editor }: { editor: Editor }) {
       options={{ placement: 'bottom' }}
       className="flex items-center gap-1 rounded-lg bg-popover p-1 pl-2 text-xs shadow-popover"
     >
-      <span className="text-muted-foreground">Suggested by {author ?? 'someone'}</span>
+      <span className="text-muted-foreground">Suggested by {author ?? unknownPerson}</span>
       <Button
         type="button"
         size="sm"

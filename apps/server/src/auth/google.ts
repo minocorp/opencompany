@@ -1,4 +1,5 @@
 import * as oidc from 'openid-client';
+import { personNameLength } from '../lib/text.ts';
 
 export type ExternalIdentity = {
   subject: string;
@@ -65,7 +66,7 @@ export function createGoogle({
         subject: claims.sub,
         email: claims.email.trim().toLowerCase(),
         emailVerified: claims.email_verified === true,
-        name: typeof claims.name === 'string' ? claims.name.trim().slice(0, 100) : '',
+        name: typeof claims.name === 'string' ? claims.name.trim().slice(0, personNameLength) : '',
       };
     },
   };

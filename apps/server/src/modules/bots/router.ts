@@ -1,8 +1,11 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
+import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { botBlocks, botManifests, bots as table, members, users } from '@opencompany/db/schema';
+import { audit } from '../../audit.ts';
 import { generateToken } from '../../auth/token.ts';
+import { publicLookup } from '../../lib/addresses.ts';
 import { authenticated } from '../../orpc/base.ts';
 import { replaceAvatar, storeImage } from '../users/avatar.ts';
 import { announceProfile } from '../users/profile.ts';
@@ -24,6 +27,14 @@ const WebhookUrl = z
   .nullable();
 
 const newSecret = () => generateToken('ocs_');
+
+async function requirePublicEventUrl(url: string) {
+  if (!(await publicLookup(new URL(url).hostname).catch(() => null)))
+    throw new ORPCError('BAD_REQUEST', {
+      message:
+        'The event URL must resolve to a public address. To allow private addresses, set BOT_EVENT_URLS=any on the server.',
+    });
+}
 
 export const bots = {
   ...blocks,
@@ -100,7 +111,8 @@ export const bots = {
         method: 'GET',
         path: '/bots/{botId}',
         summary: 'Get a bot with its settings',
-        description: 'Only workspace admins can see the event secret.',
+        description:
+          'Only workspace owners and admins can see a bot’s settings, event secret included.',
       }),
     )
     .input(BotId)
@@ -117,7 +129,7 @@ export const bots = {
         path: '/bots/{botId}',
         summary: 'Change a bot',
         description:
-          'Set webhookUrl to receive events and tool calls as signed POST requests while the bot has no gateway connection.',
+          'Set webhookUrl to receive events and tool calls as signed POST requests while the bot has no gateway connection. Unless the server sets BOT_EVENT_URLS=any, the URL must resolve to a public address.',
       }),
     )
     .input(
@@ -131,6 +143,8 @@ export const bots = {
     .output(BotDetails)
     .handler(async ({ input, context }) => {
       await requireManagedBot(context.db, input.botId, context.actor.id);
+      if (input.webhookUrl && context.botEventUrls === 'public')
+        await requirePublicEventUrl(input.webhookUrl);
       await context.events.write(context.actor.id, async (tx, emit) => {
         const [current] = await tx
           .select({ webhookSecret: table.webhookSecret })
@@ -183,11 +197,17 @@ export const bots = {
     .input(BotId)
     .output(BotDetails)
     .handler(async ({ input, context }) => {
-      await requireManagedBot(context.db, input.botId, context.actor.id);
+      const workspaceId = await requireManagedBot(context.db, input.botId, context.actor.id);
       await context.db
         .update(table)
         .set({ webhookSecret: newSecret() })
         .where(eq(table.userId, input.botId));
+      await audit(context.db, {
+        workspaceId,
+        actorId: context.actor.id,
+        botId: input.botId,
+        action: 'bots.secret.regenerated',
+      });
       return findDetails(context, input.botId);
     }),
 

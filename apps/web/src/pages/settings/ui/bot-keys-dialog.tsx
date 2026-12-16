@@ -10,6 +10,7 @@ import {
 } from '@opencompany/ui/components/dialog';
 import { orpc, toastError, type Outputs } from '@/shared/api';
 import { CopyField } from '@/shared/ui';
+import { ConfirmButton } from './confirm-button.tsx';
 import { KeyRows } from './key-rows.tsx';
 
 type Bot = Outputs['bots']['create'];
@@ -60,13 +61,13 @@ function BotKeys({ bot }: { bot: Bot }) {
         <KeyRows
           keys={keys}
           action={(key) => (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => revoke.mutate({ botId: bot.id, keyId: key.id })}
-            >
-              Revoke
-            </Button>
+            <ConfirmButton
+              label="Revoke"
+              title={`Revoke ${key.name}?`}
+              description="Anything using this key stops working immediately."
+              confirm="Revoke"
+              onConfirm={() => revoke.mutate({ botId: bot.id, keyId: key.id })}
+            />
           )}
         />
       </div>
