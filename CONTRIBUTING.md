@@ -105,7 +105,7 @@ The e2e tests open real windows, so run them in a VM or a spare desktop session.
 ## Before you open a PR
 
 ```sh
-vp check
+vp check --deny-warnings
 vp test
 pnpm knip
 pnpm --filter @opencompany/web lint:fsd
