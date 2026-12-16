@@ -24,10 +24,18 @@ export default defineConfig({
   server: {
     proxy: {
       ...Object.fromEntries(
-        ['/rpc', '/api', '/auth', '/files', '/avatars', '/hooks', '/mcp', '/health'].map((path) => [
-          path,
-          server,
-        ]),
+        [
+          '/rpc',
+          '/api',
+          '/auth',
+          '/oauth',
+          '/.well-known',
+          '/files',
+          '/avatars',
+          '/hooks',
+          '/mcp',
+          '/health',
+        ].map((path) => [path, server]),
       ),
       '/collaboration': { target: server, ws: true },
       '/rtc': { target: server, ws: true },

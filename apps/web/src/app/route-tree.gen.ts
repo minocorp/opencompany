@@ -16,6 +16,7 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedWorkspaceRouteRouteImport } from './routes/_authenticated/$workspace/route'
+import { Route as AuthenticatedAuthorizeRouteImport } from './routes/_authenticated/authorize'
 import { Route as AuthenticatedNewRouteImport } from './routes/_authenticated/new'
 import { Route as CallCodeRouteImport } from './routes/call.$code'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
@@ -76,6 +77,11 @@ const AuthenticatedWorkspaceRouteRoute =
     path: '/$workspace',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAuthorizeRoute = AuthenticatedAuthorizeRouteImport.update({
+  id: '/authorize',
+  path: '/authorize',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedNewRoute = AuthenticatedNewRouteImport.update({
   id: '/new',
   path: '/new',
@@ -225,6 +231,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/$workspace': typeof AuthenticatedWorkspaceRouteRouteWithChildren
+  '/authorize': typeof AuthenticatedAuthorizeRoute
   '/new': typeof AuthenticatedNewRoute
   '/call/$code': typeof CallCodeRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -255,6 +262,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/authorize': typeof AuthenticatedAuthorizeRoute
   '/new': typeof AuthenticatedNewRoute
   '/call/$code': typeof CallCodeRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -289,6 +297,7 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/_authenticated/$workspace': typeof AuthenticatedWorkspaceRouteRouteWithChildren
+  '/_authenticated/authorize': typeof AuthenticatedAuthorizeRoute
   '/_authenticated/new': typeof AuthenticatedNewRoute
   '/call/$code': typeof CallCodeRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -324,6 +333,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/$workspace'
+    | '/authorize'
     | '/new'
     | '/call/$code'
     | '/invite/$token'
@@ -354,6 +364,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-in'
     | '/sign-up'
+    | '/authorize'
     | '/new'
     | '/call/$code'
     | '/invite/$token'
@@ -387,6 +398,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/_authenticated/$workspace'
+    | '/_authenticated/authorize'
     | '/_authenticated/new'
     | '/call/$code'
     | '/invite/$token'
@@ -473,6 +485,13 @@ declare module '@tanstack/react-router' {
       path: '/$workspace'
       fullPath: '/$workspace'
       preLoaderRoute: typeof AuthenticatedWorkspaceRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/authorize': {
+      id: '/_authenticated/authorize'
+      path: '/authorize'
+      fullPath: '/authorize'
+      preLoaderRoute: typeof AuthenticatedAuthorizeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/new': {
@@ -717,6 +736,7 @@ const AuthenticatedWorkspaceRouteRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedWorkspaceRouteRoute: typeof AuthenticatedWorkspaceRouteRouteWithChildren
+  AuthenticatedAuthorizeRoute: typeof AuthenticatedAuthorizeRoute
   AuthenticatedNewRoute: typeof AuthenticatedNewRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
 }
@@ -724,6 +744,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedWorkspaceRouteRoute:
     AuthenticatedWorkspaceRouteRouteWithChildren,
+  AuthenticatedAuthorizeRoute: AuthenticatedAuthorizeRoute,
   AuthenticatedNewRoute: AuthenticatedNewRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
 }
