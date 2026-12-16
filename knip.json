@@ -5,6 +5,7 @@
       "ignoreDependencies": ["pino-pretty"]
     },
     "packages/ui": {
+      "includeEntryExports": true,
       "ignoreDependencies": ["@typescript/typescript6", "emojibase-data"]
     },
     "apps/web": {
