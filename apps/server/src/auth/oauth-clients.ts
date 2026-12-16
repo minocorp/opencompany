@@ -60,9 +60,18 @@ export function hostOf(client: Pick<OAuthClient, 'id' | 'redirectUris'>) {
   return url?.host || url?.protocol.replace(/:$/, '') || '';
 }
 
+/** An https URL with a path, in normal form, without a fragment or credentials (CIMD §3). */
 export function isDocumentId(id: string) {
   const url = parse(id);
-  return url !== null && url.protocol === 'https:' && url.pathname !== '/';
+  return (
+    url !== null &&
+    url.protocol === 'https:' &&
+    url.pathname !== '/' &&
+    url.href === id &&
+    !id.includes('#') &&
+    !url.username &&
+    !url.password
+  );
 }
 
 const Document = z.object({
@@ -70,7 +79,6 @@ const Document = z.object({
   client_name: z.string().trim().min(1).max(200).optional(),
   redirect_uris: z.array(z.string()).min(1).max(20),
   token_endpoint_auth_method: z.string().optional(),
-  token_endpoint_auth_methods_supported: z.array(z.string()).optional(),
 });
 
 export const Registration = z.looseObject({
@@ -114,11 +122,13 @@ export async function findClient(db: Database, fetchDocument: FetchClientDocumen
   return toClient(row!);
 }
 
+/** Apps with a document hold no secret, so they sign in to the token endpoint with `none`. */
 function isPublicClientDocument(id: string, document: z.infer<typeof Document>) {
-  if (document.client_id !== id || !document.redirect_uris.every(isRedirectUri)) return false;
-  if (document.token_endpoint_auth_methods_supported)
-    return document.token_endpoint_auth_methods_supported.includes('none');
-  return (document.token_endpoint_auth_method ?? 'none') === 'none';
+  return (
+    document.client_id === id &&
+    document.redirect_uris.every(isRedirectUri) &&
+    (document.token_endpoint_auth_method ?? 'none') === 'none'
+  );
 }
 
 export async function registerClient(db: Database, registration: z.infer<typeof Registration>) {

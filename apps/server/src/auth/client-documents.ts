@@ -1,11 +1,11 @@
 import { lookup } from 'node:dns/promises';
 import { request } from 'node:https';
-import { BlockList, type LookupFunction } from 'node:net';
+import { BlockList, isIPv6, type LookupFunction } from 'node:net';
 
 /**
  * Fetches an app's OAuth client metadata document (CIMD). The URL comes from whoever starts a
  * sign-in, so the server only talks to public addresses: it resolves the host, refuses private,
- * loopback and link-local ranges, and connects to the address it checked.
+ * loopback and link-local ranges, and connects only to the addresses it checked.
  */
 type ClientDocument = { document: unknown; maxAge: number | null };
 
@@ -31,26 +31,26 @@ for (const [address, prefix] of [
 for (const [address, prefix] of [
   ['::', 128],
   ['::1', 128],
-  ['::ffff:0:0', 96],
   ['fc00::', 7],
   ['fe80::', 10],
   ['ff00::', 8],
 ] as const)
   blocked.addSubnet(address, prefix, 'ipv6');
 
+/** BlockList also matches IPv4-mapped addresses such as ::ffff:10.0.0.1 against the IPv4 ranges. */
+export const isPublicAddress = (address: string) =>
+  !blocked.check(address, isIPv6(address) ? 'ipv6' : 'ipv4');
+
 export const fetchClientDocument: FetchClientDocument = async (url) => {
   const target = new URL(url);
   if (target.protocol !== 'https:') throw new Error('Client documents are served over https');
   const addresses = await lookup(target.hostname.replace(/^\[|\]$/g, ''), { all: true });
-  const [pinned] = addresses;
-  if (
-    !pinned ||
-    addresses.some(({ address, family }) => blocked.check(address, family === 6 ? 'ipv6' : 'ipv4'))
-  )
+  const [first] = addresses;
+  if (!first || !addresses.every(({ address }) => isPublicAddress(address)))
     throw new Error('Client documents are served from public addresses');
   const pin: LookupFunction = (_hostname, options, callback) => {
-    if (options.all) callback(null, [pinned]);
-    else callback(null, pinned.address, pinned.family);
+    if (options.all) callback(null, addresses);
+    else callback(null, first.address, first.family);
   };
 
   return new Promise((resolve, reject) => {
