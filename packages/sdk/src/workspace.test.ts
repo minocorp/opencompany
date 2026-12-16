@@ -227,8 +227,9 @@ describe('what bots can do in a workspace', () => {
 
   it('limits how fast and how much a bot calls the API, and counts it', async () => {
     const busy = await makeBot('Busy');
+    // Well past the burst of 100, so the refill of 20 a second cannot keep up even on a slow machine.
     const results = await Promise.allSettled(
-      Array.from({ length: 120 }, () => busy.client.users.me()),
+      Array.from({ length: 300 }, () => busy.client.users.me()),
     );
     const throttled = results.flatMap((result) =>
       result.status === 'rejected' ? [result.reason as { code: string }] : [],
