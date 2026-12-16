@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { Channel } from '@/entities/channel';
-import { useMembers } from '@/entities/member';
+import { nameLookup, useMembers } from '@/entities/member';
 import { openFormFrom } from '@/features/bot-ui';
 import { openCreateIssue } from '@/features/create-issue';
 import { client, orpc } from '@/shared/api';
@@ -78,7 +78,7 @@ export function useSlashCommands({
           const userId = String(person);
           await client.channels.addMember({ channelId: channel.id, userId });
           await refreshChannels();
-          toast.success(`Added ${members.byId.get(userId)?.name ?? 'them'} to ${label}`);
+          toast.success(`Added ${nameLookup(members.byId)(userId)} to ${label}`);
         },
       ),
     room &&

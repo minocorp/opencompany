@@ -121,6 +121,28 @@ function firstStart(start: string, date: string, length: number) {
   return behind >= length ? addDays(start, Math.floor(behind / length) * length) : start;
 }
 
+/** Whether syncCycles has anything to do, so reading cycles can skip its locks. */
+export async function cyclesBehind(db: Database, teamId: string, now = new Date()) {
+  const [team] = await db
+    .select({ cycleWeeks: teams.cycleWeeks })
+    .from(teams)
+    .where(eq(teams.id, teamId));
+  if (!team?.cycleWeeks) return false;
+  const date = today(now);
+  const open = await db
+    .select({ startsOn: cycles.startsOn, endsOn: cycles.endsOn, history: cycles.history })
+    .from(cycles)
+    .where(and(eq(cycles.teamId, teamId), isNull(cycles.closedAt)));
+  const ahead = open.filter((cycle) => cycle.endsOn > date);
+  return (
+    ahead.length < upcomingCycles ||
+    ahead.length < open.length ||
+    ahead.some(
+      (cycle) => cycle.startsOn <= date && !cycle.history.some((point) => point.date === date),
+    )
+  );
+}
+
 export async function syncCycles(tx: Database, emit: Emit, teamId: string, now = new Date()) {
   const [team] = await tx
     .select({

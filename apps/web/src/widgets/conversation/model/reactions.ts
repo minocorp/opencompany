@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { storeMessage, type Message } from '@/entities/message';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 
 export function reactedBy(message: Message, emoji: string, userId: string) {
   return message.reactions.some(
@@ -42,7 +41,7 @@ export function useToggleReaction(viewerId: string) {
       {
         onError: (error) => {
           storeMessage(queryClient, message);
-          toast.error(errorMessage(error));
+          toastError(error);
         },
       },
     );

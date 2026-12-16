@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { PlusIcon } from 'lucide-react';
 import { Button } from '@opencompany/ui/components/button';
-import { categoryGroups, issuesQuery, StatusIcon, teamsQuery } from '@/entities/issue';
+import { issuesByCategory, issuesQuery, StatusIcon, teamsQuery } from '@/entities/issue';
 import type { Project } from '@/entities/project';
 import type { Workspace } from '@/entities/workspace';
 import { openCreateIssue } from '@/features/create-issue';
@@ -11,9 +11,6 @@ import { Section } from '@/shared/ui';
 export function ProjectIssues({ project, workspace }: { project: Project; workspace: Workspace }) {
   const { data: issues = [] } = useQuery(issuesQuery(workspace.id, { projectId: project.id }));
   const { data: teams = [] } = useQuery(teamsQuery(workspace.id));
-  const categoryOf = new Map(
-    teams.flatMap((team) => team.statuses.map((status) => [status.id, status.category] as const)),
-  );
   return (
     <Section
       title="Issues"
@@ -37,12 +34,9 @@ export function ProjectIssues({ project, workspace }: { project: Project; worksp
         <div className="-mx-4">
           <IssueList
             workspace={workspace}
-            groups={categoryGroups.map(({ category, title, color }) => ({
-              key: category,
-              title,
-              icon: <StatusIcon status={{ category, color }} />,
-              issues: issues.filter((issue) => categoryOf.get(issue.statusId) === category),
-              collapsed: category === 'completed' || category === 'canceled',
+            groups={issuesByCategory(teams, issues).map(({ status, ...group }) => ({
+              ...group,
+              icon: <StatusIcon status={status} />,
             }))}
           />
         </div>

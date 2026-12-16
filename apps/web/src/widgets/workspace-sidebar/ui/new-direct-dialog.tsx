@@ -1,8 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
 import { CheckIcon } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import {
   Command,
@@ -19,9 +17,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@opencompany/ui/components/dialog';
+import { useOpenChannel } from '@/entities/channel';
 import { MemberAvatar, StatusEmoji, useMembers, useOnline } from '@/entities/member';
 import type { Workspace } from '@/entities/workspace';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 
 export function NewDirectDialog({
   workspace,
@@ -34,12 +33,17 @@ export function NewDirectDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const navigate = useNavigate();
+  const openChannel = useOpenChannel(workspace.slug);
   const members = useMembers(workspace.id);
   const online = useOnline(workspace.id);
   const [selected, setSelected] = useState<string[]>([]);
   const openDirect = useMutation(orpc.channels.openDirect.mutationOptions());
   const others = members.list.filter((member) => member.userId !== viewerId);
+
+  function setOpen(next: boolean) {
+    if (!next) setSelected([]);
+    onOpenChange(next);
+  }
 
   function toggle(userId: string) {
     setSelected((current) =>
@@ -53,19 +57,15 @@ export function NewDirectDialog({
         workspaceId: workspace.id,
         userIds: selected,
       });
-      setSelected([]);
-      onOpenChange(false);
-      await navigate({
-        to: '/$workspace/c/$channelId',
-        params: { workspace: workspace.slug, channelId: channel.id },
-      });
+      setOpen(false);
+      await openChannel(channel.id);
     } catch (error) {
-      toast.error(errorMessage(error));
+      toastError(error);
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>New conversation</DialogTitle>

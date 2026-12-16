@@ -1,15 +1,14 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { auth, AuthError, authOptionsQuery } from '@/shared/api';
-import { useAppForm } from '@/shared/form';
-import { safeRedirect } from '@/shared/lib';
-import { AuthLayout } from './auth-layout.tsx';
-import { GoogleOption } from './google-option.tsx';
+import { Email, useAppForm } from '@/shared/form';
+import { safeRedirect, useDocumentTitle } from '@/shared/lib';
+import { AuthLayout, GoogleOption } from '@/shared/ui';
 
 const Schema = z.object({
-  email: z.email('Enter a valid email'),
+  email: Email,
   password: z.string().min(1, 'Enter your password'),
 });
 
@@ -28,8 +27,7 @@ export function SignInPage({
   redirect: string | undefined;
   error: string | undefined;
 }) {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  useDocumentTitle('Sign in');
   const { data: options } = useQuery(authOptionsQuery());
   const form = useAppForm({
     defaultValues: { email: '', password: '' },
@@ -37,8 +35,7 @@ export function SignInPage({
     onSubmit: async ({ value }) => {
       try {
         await auth.signIn(value);
-        queryClient.clear();
-        await navigate({ href: safeRedirect(redirect) });
+        location.assign(safeRedirect(redirect));
       } catch (error) {
         toast.error(
           error instanceof AuthError && error.code === 'invalid_credentials'
@@ -75,33 +72,27 @@ export function SignInPage({
         </p>
       )}
       <GoogleOption redirect={redirect} />
-      <form
-        className="grid gap-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void form.handleSubmit();
-        }}
-      >
-        <form.AppField name="email">
-          {(field) => <field.TextField label="Email" type="email" autoComplete="email" />}
-        </form.AppField>
-        <form.AppField name="password">
-          {(field) => (
-            <field.TextField label="Password" type="password" autoComplete="current-password" />
+      <form.AppForm>
+        <form.Form className="grid gap-4">
+          <form.AppField name="email">
+            {(field) => <field.TextField label="Email" type="email" autoComplete="email" />}
+          </form.AppField>
+          <form.AppField name="password">
+            {(field) => (
+              <field.TextField label="Password" type="password" autoComplete="current-password" />
+            )}
+          </form.AppField>
+          {options?.passwordReset && (
+            <Link
+              to="/forgot-password"
+              className="-mt-2 justify-self-end text-sm text-muted-foreground hover:text-foreground"
+            >
+              Forgot your password?
+            </Link>
           )}
-        </form.AppField>
-        {options?.passwordReset && (
-          <Link
-            to="/forgot-password"
-            className="-mt-2 justify-self-end text-sm text-muted-foreground hover:text-foreground"
-          >
-            Forgot your password?
-          </Link>
-        )}
-        <form.AppForm>
           <form.SubmitButton className="w-full">Sign in</form.SubmitButton>
-        </form.AppForm>
-      </form>
+        </form.Form>
+      </form.AppForm>
     </AuthLayout>
   );
 }

@@ -14,7 +14,8 @@ import type { Database } from '@opencompany/db';
 import type { Emit } from '../../events/log.ts';
 import { authenticated, human } from '../../orpc/base.ts';
 import { Profile, profileColumns, withProfile } from '../users/profile.ts';
-import { requireMember, Role } from '../workspaces/access.ts';
+import { Role } from '../../auth/roles.ts';
+import { requireMember } from '../workspaces/access.ts';
 
 const rank = { member: 1, admin: 2, owner: 3 } satisfies Record<Role, number>;
 
@@ -108,8 +109,8 @@ export const members = {
       }),
     )
     .input(Target)
-    .handler(({ input, context }) =>
-      context.events.write(context.actor.id, async (tx, emit) => {
+    .handler(async ({ input, context }) => {
+      await context.events.write(context.actor.id, async (tx, emit) => {
         const { actor, target, owners } = await lock(
           tx,
           input.workspaceId,
@@ -120,8 +121,9 @@ export const members = {
           throw new ORPCError('BAD_REQUEST', { message: 'Delete bots instead' });
         requireAuthority(actor, target);
         await removeMember(tx, emit, input.workspaceId, target, owners);
-      }),
-    ),
+      });
+      await context.revocations.endMembership(input.workspaceId, input.userId);
+    }),
 
   leave: human
     .meta(
@@ -132,8 +134,8 @@ export const members = {
       }),
     )
     .input(z.object({ workspaceId: z.uuid() }))
-    .handler(({ input, context }) =>
-      context.events.write(context.actor.id, async (tx, emit) => {
+    .handler(async ({ input, context }) => {
+      await context.events.write(context.actor.id, async (tx, emit) => {
         const { target, owners } = await lock(
           tx,
           input.workspaceId,
@@ -141,8 +143,9 @@ export const members = {
           context.actor.id,
         );
         await removeMember(tx, emit, input.workspaceId, target, owners);
-      }),
-    ),
+      });
+      await context.revocations.endMembership(input.workspaceId, context.actor.id);
+    }),
 };
 
 async function lock(tx: Database, workspaceId: string, actorId: string, userId: string) {

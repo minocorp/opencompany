@@ -1,5 +1,5 @@
 import type { Viewer } from '@/entities/session';
-import type { Workspace } from '@/entities/workspace';
+import { isManager, type Workspace } from '@/entities/workspace';
 import { ApiKeysSection } from './api-keys-section.tsx';
 import { BotsSection } from './bots-section.tsx';
 import { ConnectedAppsSection } from './connected-apps-section.tsx';
@@ -16,7 +16,7 @@ export function GeneralSettings({ workspace }: { workspace: Workspace }) {
   return (
     <SettingsPage title="General" workspace={workspace}>
       <GeneralSection workspace={workspace} />
-      {workspace.role !== 'member' && <TranscriptsSection workspace={workspace} />}
+      {isManager(workspace) && <TranscriptsSection workspace={workspace} />}
     </SettingsPage>
   );
 }
@@ -25,7 +25,7 @@ export function MemberSettings({ workspace, viewer }: { workspace: Workspace; vi
   return (
     <SettingsPage title="Members" workspace={workspace}>
       <MembersSection workspace={workspace} viewer={viewer} />
-      {workspace.role !== 'member' && <InvitationsSection workspace={workspace} />}
+      {isManager(workspace) && <InvitationsSection workspace={workspace} />}
     </SettingsPage>
   );
 }

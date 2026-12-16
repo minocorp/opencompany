@@ -1,19 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { EllipsisIcon } from 'lucide-react';
-import { toast } from 'sonner';
-import { Badge } from '@opencompany/ui/components/badge';
-import { Button } from '@opencompany/ui/components/button';
+import { useState } from 'react';
+import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from '@opencompany/ui/components/dropdown-menu';
 import {
   Item,
@@ -23,6 +18,7 @@ import {
   ItemTitle,
 } from '@opencompany/ui/components/item';
 import {
+  BotBadge,
   MemberAvatar,
   membersQuery,
   StatusEmoji,
@@ -31,10 +27,11 @@ import {
   type Member,
 } from '@/entities/member';
 import type { Viewer } from '@/entities/session';
-import { workspacesQuery, type Workspace } from '@/entities/workspace';
-import { errorMessage, orpc } from '@/shared/api';
+import { isManager, workspacesQuery, type Workspace } from '@/entities/workspace';
+import { orpc, toastError } from '@/shared/api';
+import { ActionsMenu } from '@/shared/ui';
 import { ConfirmButton } from './confirm-button.tsx';
-import { Section } from './section.tsx';
+import { SettingsSection } from './section.tsx';
 
 const roles = ['owner', 'admin', 'member'] as const;
 
@@ -45,21 +42,23 @@ export function MembersSection({ workspace, viewer }: { workspace: Workspace; vi
   const online = useOnline(workspace.id);
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: membersQuery(workspace.id).queryKey });
-  const onError = (error: unknown) => toast.error(errorMessage(error));
   const updateRole = useMutation(
-    orpc.members.updateRole.mutationOptions({ onSuccess: refresh, onError }),
+    orpc.members.updateRole.mutationOptions({ onSuccess: refresh, onError: toastError }),
   );
-  const remove = useMutation(orpc.members.remove.mutationOptions({ onSuccess: refresh, onError }));
+  const remove = useMutation(
+    orpc.members.remove.mutationOptions({ onSuccess: refresh, onError: toastError }),
+  );
   const leave = useMutation(
     orpc.members.leave.mutationOptions({
-      onError,
+      onError: toastError,
       onSuccess: async () => {
         await queryClient.invalidateQueries({ queryKey: workspacesQuery().queryKey });
         await navigate({ to: '/' });
       },
     }),
   );
-  const manager = workspace.role !== 'member';
+  const manager = isManager(workspace);
+  const [removing, setRemoving] = useState<Member | null>(null);
 
   const actions = (member: Member) => {
     if (member.userId === viewer.id) {
@@ -74,43 +73,37 @@ export function MembersSection({ workspace, viewer }: { workspace: Workspace; vi
       ) : null;
     }
     if (!manager) return null;
-    const target = { workspaceId: workspace.id, userId: member.userId };
     return (
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button size="icon-sm" variant="ghost" aria-label={`Manage ${member.name}`} />}
-        >
-          <EllipsisIcon />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-40">
-          {member.kind === 'human' && (
-            <>
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Role</DropdownMenuLabel>
-                <DropdownMenuRadioGroup
-                  value={member.role}
-                  onValueChange={(role: Member['role']) => updateRole.mutate({ ...target, role })}
-                >
-                  {roles.map((role) => (
-                    <DropdownMenuRadioItem key={role} value={role} className="capitalize">
-                      {role}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-            </>
-          )}
-          <DropdownMenuItem variant="destructive" onClick={() => remove.mutate(target)}>
-            Remove from workspace
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ActionsMenu label={`Manage ${member.name}`} className="min-w-40">
+        {member.kind === 'human' && (
+          <>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Role</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={member.role}
+                onValueChange={(role: Member['role']) =>
+                  updateRole.mutate({ workspaceId: workspace.id, userId: member.userId, role })
+                }
+              >
+                {roles.map((role) => (
+                  <DropdownMenuRadioItem key={role} value={role} className="capitalize">
+                    {role}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        <DropdownMenuItem variant="destructive" onClick={() => setRemoving(member)}>
+          Remove from workspace
+        </DropdownMenuItem>
+      </ActionsMenu>
     );
   };
 
   return (
-    <Section title="Current members" description="People and bots in this workspace.">
+    <SettingsSection title="Current members" description="People and bots in this workspace.">
       {members.list.map((member) => (
         <Item key={member.userId} size="sm">
           <MemberAvatar member={member} online={online.has(member.userId)} className="size-8" />
@@ -118,7 +111,7 @@ export function MembersSection({ workspace, viewer }: { workspace: Workspace; vi
             <ItemTitle>
               {member.name}
               <StatusEmoji status={member.status} />
-              {member.kind === 'bot' && <Badge variant="secondary">Bot</Badge>}
+              {member.kind === 'bot' && <BotBadge />}
             </ItemTitle>
             {member.email && <ItemDescription>{member.email}</ItemDescription>}
           </ItemContent>
@@ -128,6 +121,16 @@ export function MembersSection({ workspace, viewer }: { workspace: Workspace; vi
           </ItemActions>
         </Item>
       ))}
-    </Section>
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(open) => !open && setRemoving(null)}
+        title={`Remove ${removing?.name ?? 'member'} from ${workspace.name}?`}
+        description="They lose access to the workspace until someone invites them again."
+        confirm="Remove"
+        onConfirm={() =>
+          removing && remove.mutate({ workspaceId: workspace.id, userId: removing.userId })
+        }
+      />
+    </SettingsSection>
   );
 }

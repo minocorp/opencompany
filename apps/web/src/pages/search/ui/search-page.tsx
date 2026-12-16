@@ -15,21 +15,22 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from '@opencompany/ui/components/input-group';
-import { Spinner } from '@opencompany/ui/components/spinner';
-import { ChannelPlace } from '@/entities/channel';
+import { ChannelPlace, useOpenChannel } from '@/entities/channel';
 import { DocumentIcon, documentTitle, useDocumentPlace } from '@/entities/document';
-import { useMembers } from '@/entities/member';
+import { nameLookup, useMembers } from '@/entities/member';
 import { messageSearch, type Message } from '@/entities/message';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { formatDate, useDocumentTitle } from '@/shared/lib';
 import { MessagePreview } from '@/widgets/message-preview';
-import { GroupHeading } from '@/shared/ui';
+import { GroupHeading, Loading, LoadError } from '@/shared/ui';
 import { PageHeader } from '@/widgets/page-header';
 import { pageSearchQuery, searchQuery } from '../api/search.ts';
 import { useHighlight } from '../lib/highlight.ts';
 
 const typingDelay = 250;
+
+const focusOnMount = (input: HTMLInputElement | null) => input?.focus();
 
 export function SearchPage({
   workspace,
@@ -43,6 +44,13 @@ export function SearchPage({
   useDocumentTitle(query ? `Search: ${query}` : 'Search', workspace.name);
   const navigate = useNavigate();
   const [draft, setDraft] = useState(query);
+  const [shown, setShown] = useState(query);
+  const [requested, setRequested] = useState<string | null>(null);
+  if (shown !== query) {
+    setShown(query);
+    if (query === requested) setRequested(null);
+    else setDraft(query);
+  }
   const members = useMembers(workspace.id);
   const documentPlace = useDocumentPlace(workspace.id);
   const results = useInfiniteQuery(searchQuery(workspace.id, query));
@@ -50,31 +58,26 @@ export function SearchPage({
   const pages = useQuery(pageSearchQuery(workspace.id, query));
   const messages = results.data?.pages.flat() ?? [];
   const matchedPages = pages.data ?? [];
-  useHighlight(list, query, [results.data, pages.data]);
+  useHighlight(list, query, results.data, pages.data);
 
   useEffect(() => {
     const next = draft.trim();
     if (next === query) return;
-    const timer = setTimeout(
-      () =>
-        void navigate({
-          to: '/$workspace/search',
-          params: { workspace: workspace.slug },
-          search: next ? { q: next } : {},
-          replace: true,
-        }),
-      typingDelay,
-    );
+    const timer = setTimeout(() => {
+      setRequested(next);
+      void navigate({
+        to: '/$workspace/search',
+        params: { workspace: workspace.slug },
+        search: next ? { q: next } : {},
+        replace: true,
+      });
+    }, typingDelay);
     return () => clearTimeout(timer);
   }, [draft, query, navigate, workspace.slug]);
 
-  const nameOf = (userId: string) => members.byId.get(userId)?.name ?? 'Unknown';
-  const open = (message: Message) =>
-    void navigate({
-      to: '/$workspace/c/$channelId',
-      params: { workspace: workspace.slug, channelId: message.channelId },
-      search: messageSearch(message),
-    });
+  const nameOf = nameLookup(members.byId);
+  const openChannel = useOpenChannel(workspace.slug);
+  const open = (message: Message) => void openChannel(message.channelId, messageSearch(message));
 
   return (
     <div className="flex h-full flex-col">
@@ -89,7 +92,7 @@ export function SearchPage({
             placeholder="Search messages and pages"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            ref={(input) => input?.focus()}
+            ref={focusOnMount}
           />
         </InputGroup>
       </div>
@@ -108,9 +111,14 @@ export function SearchPage({
             </EmptyHeader>
           </Empty>
         ) : results.isPending || pages.isPending ? (
-          <div className="flex justify-center p-6">
-            <Spinner />
-          </div>
+          <Loading className="p-6" />
+        ) : results.isLoadingError || pages.isLoadingError ? (
+          <LoadError
+            onRetry={() => {
+              void results.refetch();
+              void pages.refetch();
+            }}
+          />
         ) : messages.length === 0 && matchedPages.length === 0 ? (
           <Empty>
             <EmptyHeader>

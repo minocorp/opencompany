@@ -1,11 +1,12 @@
-import { and, desc, eq, exists, ilike, inArray, isNull, lt, or } from 'drizzle-orm';
+import { and, desc, eq, ilike, isNull, lt } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { z } from 'zod';
-import { channelMembers, channels, messages } from '@opencompany/db/schema';
+import { channels, messages } from '@opencompany/db/schema';
+import { escapeLike } from '../../lib/text.ts';
 import { authenticated } from '../../orpc/base.ts';
 import { Message, messageColumns } from '../messages/model.ts';
 import { requireMember } from '../workspaces/access.ts';
-import { openKinds } from '../channels/access.ts';
+import { visibleTo } from '../channels/access.ts';
 
 const Query = z.string().trim().min(1).max(200);
 const Limit = z.coerce.number().int().min(1).max(100).default(20);
@@ -41,20 +42,7 @@ export const search = {
           and(
             eq(channels.workspaceId, input.workspaceId),
             input.channelId ? eq(channels.id, input.channelId) : undefined,
-            or(
-              inArray(channels.kind, openKinds),
-              exists(
-                context.db
-                  .select({ userId: channelMembers.userId })
-                  .from(channelMembers)
-                  .where(
-                    and(
-                      eq(channelMembers.channelId, channels.id),
-                      eq(channelMembers.userId, context.actor.id),
-                    ),
-                  ),
-              ),
-            ),
+            visibleTo(context.actor.id),
             isNull(messages.deletedAt),
             input.before ? lt(messages.id, input.before) : undefined,
             ...words.map((word) => ilike(messages.body, word)),
@@ -64,7 +52,3 @@ export const search = {
         .limit(input.limit);
     }),
 };
-
-function escapeLike(word: string) {
-  return word.replaceAll(/[\\%_]/g, (character) => `\\${character}`);
-}

@@ -30,7 +30,7 @@ export function Property({ label, children }: { label: string; children: ReactNo
 }
 
 export const objectTitle =
-  'field-sizing-content w-full resize-none bg-transparent text-2xl font-semibold outline-none placeholder:text-muted-foreground/50';
+  'field-focus field-sizing-content -mx-2 box-content w-full resize-none rounded-lg bg-transparent px-2 text-2xl font-semibold placeholder:text-muted-foreground/50';
 
 export function SectionHeading({ children }: { children: ReactNode }) {
   return <h2 className="text-md font-semibold">{children}</h2>;

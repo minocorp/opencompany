@@ -9,15 +9,14 @@ import {
   primaryKey,
   snakeCase,
   text,
-  timestamp,
   uniqueIndex,
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { botCalls, runs, type JsonObject } from './bots.ts';
-import { createdAt, id, updatedAt } from './columns.ts';
-import { users, type StoredImage } from './identity.ts';
-import { workspaces } from './workspaces.ts';
+import { createdAt, id, timestamptz, updatedAt } from './columns.ts';
+import { userRef, users, type StoredImage } from './identity.ts';
+import { workspaceRef } from './workspaces.ts';
 
 export const channelKind = pgEnum('channel_kind', [
   'public',
@@ -32,9 +31,7 @@ export const channelCategories = snakeCase.table(
   'channel_categories',
   {
     id: id(),
-    workspaceId: uuid()
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    workspaceId: workspaceRef(),
     name: text().notNull(),
     position: text().notNull(),
     createdAt: createdAt(),
@@ -46,9 +43,7 @@ export const channels = snakeCase.table(
   'channels',
   {
     id: id(),
-    workspaceId: uuid()
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    workspaceId: workspaceRef(),
     kind: channelKind().notNull(),
     name: text(),
     topic: text().notNull().default(''),
@@ -56,7 +51,7 @@ export const channels = snakeCase.table(
     categoryId: uuid().references(() => channelCategories.id, { onDelete: 'set null' }),
     position: text(),
     createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
-    archivedAt: timestamp({ withTimezone: true }),
+    archivedAt: timestamptz(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -76,9 +71,7 @@ export const channelMembers = snakeCase.table(
     channelId: uuid()
       .notNull()
       .references(() => channels.id, { onDelete: 'cascade' }),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    userId: userRef(),
     lastReadMessageId: uuid().references((): AnyPgColumn => messages.id, { onDelete: 'set null' }),
     muted: boolean().notNull().default(false),
     hidden: boolean().notNull().default(false),
@@ -106,16 +99,20 @@ export const messages = snakeCase.table(
     app: jsonb().$type<JsonObject>(),
     uiRevision: integer().notNull().default(0),
     streaming: boolean().notNull().default(false),
-    streamedAt: timestamp({ withTimezone: true }),
+    streamedAt: timestamptz(),
     interrupted: boolean().notNull().default(false),
-    editedAt: timestamp({ withTimezone: true }),
-    deletedAt: timestamp({ withTimezone: true }),
+    editedAt: timestamptz(),
+    deletedAt: timestamptz(),
     createdAt: createdAt(),
   },
   (table) => [
     index().on(table.channelId, table.id),
     index().on(table.threadId, table.id),
+    index().on(table.authorId),
     index().using('gin', table.body.op('gin_trgm_ops')),
+    index('messages_streaming_index')
+      .on(table.streamedAt)
+      .where(sql`${table.streaming}`),
   ],
 );
 
@@ -125,9 +122,7 @@ export const messageReactions = snakeCase.table(
     messageId: uuid()
       .notNull()
       .references(() => messages.id, { onDelete: 'cascade' }),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    userId: userRef(),
     emoji: text().notNull(),
     createdAt: createdAt(),
   },
@@ -140,10 +135,8 @@ export const mentions = snakeCase.table(
     messageId: uuid()
       .notNull()
       .references(() => messages.id, { onDelete: 'cascade' }),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    readAt: timestamp({ withTimezone: true }),
+    userId: userRef(),
+    readAt: timestamptz(),
     createdAt: createdAt(),
   },
   (table) => [
@@ -166,7 +159,7 @@ export const webhooks = snakeCase.table(
     tokenHash: text().notNull(),
     createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
-    deletedAt: timestamp({ withTimezone: true }),
+    deletedAt: timestamptz(),
   },
   (table) => [index().on(table.channelId)],
 );
@@ -179,16 +172,12 @@ export const ephemeralMessages = snakeCase.table(
       .notNull()
       .references(() => channels.id, { onDelete: 'cascade' }),
     threadId: uuid().references(() => messages.id, { onDelete: 'cascade' }),
-    recipientId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    authorId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    recipientId: userRef(),
+    authorId: userRef(),
     callId: uuid().references((): AnyPgColumn => botCalls.id, { onDelete: 'set null' }),
     body: text().notNull(),
     ui: jsonb().$type<JsonObject>(),
     createdAt: createdAt(),
   },
-  (table) => [index().on(table.recipientId, table.channelId)],
+  (table) => [index().on(table.recipientId, table.channelId), index().on(table.createdAt)],
 );

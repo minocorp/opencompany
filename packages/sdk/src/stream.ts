@@ -37,15 +37,17 @@ export async function streamMessage(
   const flush = () => {
     clearTimeout(timer);
     timer = undefined;
-    flushing = flushing.then(send);
-    return flushing;
+    const sending = flushing.then(send);
+    flushing = sending.catch(() => {});
+    return sending;
   };
 
   return {
     message,
     write(text) {
       buffer += text;
-      timer ??= setTimeout(() => void flush(), interval);
+      // Text that fails to send stays buffered; the next flush or finish sends it and reports failure.
+      timer ??= setTimeout(() => void flush().catch(() => {}), interval);
     },
     flush,
     async finish(final = {}) {

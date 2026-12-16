@@ -4,18 +4,20 @@ import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { Ui } from '@opencompany/protocol/catalog';
 import { applyPatches, Patch, PatchError } from '@opencompany/protocol/patch';
-import { channelMembers, files, mentions, messages as table } from '@opencompany/db/schema';
+import { channelMembers, files, messages as table } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
-import { authenticated } from '../../orpc/base.ts';
-import { isManager, requireActive, requireChannel, requireJoined } from '../channels/access.ts';
+import { authenticated, requireBotActor } from '../../orpc/base.ts';
+import { requireActive, requireChannel, requireJoined } from '../channels/access.ts';
+import { requireOwnerOrManager } from '../workspaces/access.ts';
 import { advanceRead } from '../channels/read-state.ts';
-import { touchRuns } from '../../bots/runs.ts';
+import { touchRuns } from '../runs/model.ts';
 import { requireCanPostDirect } from '../bots/direct.ts';
 import { checkApp } from '../bots/apps.ts';
-import { checkUi, requireOwnCall, requireOwnRun } from './bot-content.ts';
+import { checkUi, requireOwnCall, requireOwnLiveRun } from './bot-content.ts';
 import { syncMentions } from './mentions.ts';
+import { announceUpdate, notifyMessage } from './notify.ts';
 import { findMessage, requireMessage, requireThreadRoot } from './access.ts';
-import { App, inChannel, Message, messageColumns } from './model.ts';
+import { App, inChannel, Message, messageColumns, retireMessages } from './model.ts';
 
 const Body = z.string().trim().max(40_000);
 const FileIds = z
@@ -75,10 +77,9 @@ export const messages = {
       if (input.threadId) await requireThreadRoot(context.db, input.threadId, channel.id);
       const ui = input.ui ? await checkUi(context.db, context.actor, input.ui) : null;
       const app = input.app ? await checkApp(context.db, context.actor, input.app) : null;
-      if (input.runId) await requireOwnRun(context.db, context.actor, input.runId);
+      if (input.runId) await requireOwnLiveRun(context.db, context.actor, input.runId);
       if (input.callId) await requireOwnCall(context.db, context.actor, input.callId, channel.id);
-      if (input.streaming && context.actor.kind !== 'bot')
-        throw new ORPCError('FORBIDDEN', { message: 'Only bots stream messages' });
+      if (input.streaming) requireBotActor(context.actor, 'Only bots stream messages');
 
       const sent = { ...input, authorId: context.actor.id, threadId: input.threadId ?? null };
       if (input.id) {
@@ -139,7 +140,7 @@ export const messages = {
         return { message: await findMessage(tx, created.id), fresh: true };
       });
       if (input.runId) await touchRuns(context.db, [input.runId]);
-      if (fresh && !input.streaming) notifyAbout(context, message.id);
+      if (fresh && !input.streaming) notifyMessage(context, message.id);
       return message;
     }),
 
@@ -241,7 +242,10 @@ export const messages = {
         .returning({ revision: table.uiRevision });
       if (!updated) throw new ORPCError('CONFLICT', { message: 'The revision does not match' });
       if (owned.streaming) await context.live.stream(owned.workspaceId, owned.id);
-      else await announceUpdate(context, owned, [{ field: 'ui', from: owned.ui, to: ui }]);
+      else
+        await announceUpdate(context.events, context.actor.id, owned, [
+          { field: 'ui', from: owned.ui, to: ui },
+        ]);
       return updated;
     }),
 
@@ -284,7 +288,7 @@ export const messages = {
         return findMessage(tx, stream.id);
       });
       await context.live.stream(channel.workspaceId, stream.id);
-      notifyAbout(context, message.id);
+      notifyMessage(context, message.id);
       return message;
     }),
 
@@ -405,19 +409,16 @@ export const messages = {
         context.actor.id,
       );
       requireActive(channel);
-      if (message.authorId !== context.actor.id && !isManager(channel)) {
-        throw new ORPCError('FORBIDDEN', {
-          message: 'Only the author or workspace admins can delete',
-        });
-      }
+      requireOwnerOrManager(
+        message.authorId,
+        context.actor.id,
+        channel.role,
+        'Only the author or workspace admins can delete',
+      );
       if (message.deletedAt) return;
 
       await context.events.write(context.actor.id, async (tx, emit) => {
-        await tx
-          .update(table)
-          .set({ body: '', deletedAt: new Date() })
-          .where(eq(table.id, message.id));
-        await tx.delete(mentions).where(eq(mentions.messageId, message.id));
+        await retireMessages(tx, [channel.id], eq(table.id, message.id));
         emit(
           channel.workspaceId,
           { type: 'message.deleted', data: { messageId: message.id } },
@@ -428,12 +429,6 @@ export const messages = {
 };
 
 type Context = Parameters<Parameters<typeof authenticated.handler>[0]>[0]['context'];
-
-function notifyAbout(context: Context, messageId: string) {
-  void context.push.notifyMessage(messageId);
-  void context.announce.message(messageId);
-  void context.inbox.message(messageId);
-}
 
 async function requireOwnMessage(context: Context, messageId: string) {
   const [owned] = await context.db
@@ -461,20 +456,6 @@ async function requireOwnStream(context: Context, messageId: string) {
   if (!owned.streaming)
     throw new ORPCError('CONFLICT', { message: 'This message is already finished' });
   return owned;
-}
-
-async function announceUpdate(
-  context: Context,
-  message: { id: string; channelId: string; workspaceId: string },
-  changes: { field: string; from: z.core.util.JSONType; to: z.core.util.JSONType }[],
-) {
-  await context.events.write(context.actor.id, async (_tx, emit) =>
-    emit(
-      message.workspaceId,
-      { type: 'message.updated', data: { messageId: message.id, changes } },
-      { channelId: message.channelId },
-    ),
-  );
 }
 
 async function findSent(

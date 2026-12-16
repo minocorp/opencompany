@@ -1,18 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { EyeIcon } from 'lucide-react';
-import { toast } from 'sonner';
 import { Spinner } from '@opencompany/ui/components/spinner';
-import { BotBadge, MemberAvatar, UserAvatar, type Member } from '@/entities/member';
-import { ephemeralsQuery, MessageBody, MessageView, type Ephemeral } from '@/entities/message';
+import { BotBadge, MemberAvatar, unknownBot, UserAvatar, type Member } from '@/entities/member';
+import { ephemeralsQuery, MessageView, type Ephemeral } from '@/entities/message';
 import { BotUi, isRenderable } from '@/features/bot-ui';
-import { useMessageRenderers } from '@/features/rich-text';
-import { errorMessage, orpc } from '@/shared/api';
+import { useBotMarkdown } from '@/features/rich-text';
+import { orpc, toastError } from '@/shared/api';
 import { dismissPendingCall, type PendingCall } from '../model/pending-calls.ts';
 
-function BotAuthor({ member, fallback }: { member: Member | undefined; fallback: string }) {
+function BotAuthor({ member }: { member: Member | undefined }) {
   return (
     <span className="inline-flex max-w-full items-center gap-1">
-      <span className="truncate">{member?.name ?? fallback}</span>
+      <span className="truncate">{member?.name ?? unknownBot}</span>
       <BotBadge />
     </span>
   );
@@ -63,7 +62,7 @@ export function EphemeralRow({
   viewerId: string;
 }) {
   const queryClient = useQueryClient();
-  const renderers = useMessageRenderers(workspace, viewerId);
+  const markdown = useBotMarkdown(workspace, viewerId);
   const dismiss = useMutation(
     orpc.ephemerals.dismiss.mutationOptions({
       onMutate: () =>
@@ -71,7 +70,7 @@ export function EphemeralRow({
           current?.filter(({ id }) => id !== ephemeral.id),
         ),
       onError: (error) => {
-        toast.error(errorMessage(error));
+        toastError(error);
         void queryClient.invalidateQueries({
           queryKey: ephemeralsQuery(ephemeral.channelId).queryKey,
         });
@@ -90,7 +89,7 @@ export function EphemeralRow({
         />
       }
       avatar={botAvatar(author)}
-      author={<BotAuthor member={author} fallback="Bot" />}
+      author={<BotAuthor member={author} />}
       body={
         ephemeral.ui && isRenderable(ephemeral.ui) ? (
           <BotUi
@@ -98,10 +97,10 @@ export function EphemeralRow({
             botId={ephemeral.authorId}
             workspaceId={workspace.id}
             source={{ messageId: ephemeral.id }}
-            markdown={(text) => <MessageBody body={text} {...renderers} />}
+            markdown={markdown}
           />
         ) : (
-          <MessageBody body={ephemeral.body} {...renderers} />
+          markdown(ephemeral.body)
         )
       }
     />
@@ -116,7 +115,7 @@ export function PendingCallRow({
   members: Map<string, Member>;
 }) {
   const bot = members.get(call.botId);
-  const name = bot?.name ?? 'The bot';
+  const name = bot?.name ?? unknownBot;
   const text =
     call.state === 'working'
       ? `${name} is working on it…`
@@ -134,7 +133,7 @@ export function PendingCallRow({
         />
       }
       avatar={botAvatar(bot)}
-      author={<BotAuthor member={bot} fallback="Bot" />}
+      author={<BotAuthor member={bot} />}
       body={
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           {call.state === 'working' && <Spinner className="size-3.5" />}

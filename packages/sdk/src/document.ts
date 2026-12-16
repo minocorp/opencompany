@@ -1,7 +1,7 @@
 import { HocuspocusProvider } from '@hocuspocus/provider';
 import * as Y from 'yjs';
-import { blocksOf, markdownBlocks, suggest } from '@opencompany/editor';
-import { createClient, type ClientOptions } from './client.ts';
+import { blocksOf, contentField, cursorColor, markdownBlocks, suggest } from '@opencompany/editor';
+import { createClient, socketUrl, type ClientOptions } from './client.ts';
 
 export type DocumentBlock = { id: string; type: string; markdown: string };
 
@@ -23,23 +23,6 @@ export type DocumentSession = {
   close(): Promise<void>;
 };
 
-const colors = [
-  '#e5484d',
-  '#f76b15',
-  '#ffc53d',
-  '#30a46c',
-  '#12a594',
-  '#0090ff',
-  '#6e56cf',
-  '#d6409f',
-];
-
-function colorOf(userId: string) {
-  let hash = 0;
-  for (const character of userId) hash = (hash * 31 + character.charCodeAt(0)) | 0;
-  return colors[Math.abs(hash) % colors.length]!;
-}
-
 function firstText(element: Y.XmlElement): Y.XmlText | null {
   for (const child of element.toArray()) {
     if (child instanceof Y.XmlText) return child;
@@ -57,12 +40,6 @@ function occurrences(text: string, find: string) {
   return count;
 }
 
-function collaborationUrl(base: string | URL) {
-  const url = new URL('/collaboration', base);
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-  return url.toString();
-}
-
 export async function openDocument(
   connection: ClientOptions,
   documentId: string,
@@ -70,7 +47,7 @@ export async function openDocument(
 ): Promise<DocumentSession> {
   const me = await createClient(connection).users.me();
   const document = new Y.Doc();
-  const fragment = document.getXmlFragment('default');
+  const fragment = document.getXmlFragment(contentField);
   const ids = new WeakMap<Y.XmlElement, string>();
   const elements = new Map<string, Y.XmlElement>();
   let nextId = 0;
@@ -85,7 +62,7 @@ export async function openDocument(
   };
 
   const provider = new HocuspocusProvider({
-    url: collaborationUrl(connection.url),
+    url: socketUrl('/collaboration', connection.url).toString(),
     name: documentId,
     document,
     token: connection.token,
@@ -110,7 +87,7 @@ export async function openDocument(
       fail(new Error(`Could not open the document: ${reason}`)),
     );
   });
-  provider.setAwarenessField('user', { id: me.id, name: me.name, color: colorOf(me.id) });
+  provider.setAwarenessField('user', { id: me.id, name: me.name, color: cursorColor(me.id) });
 
   const writable = provider.authorizedScope !== 'readonly';
 

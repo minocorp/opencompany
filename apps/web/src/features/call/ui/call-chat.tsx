@@ -1,11 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SendHorizonalIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import { callMessagesQuery, type CallParticipant } from '@/entities/call';
-import { UserAvatar } from '@/entities/member';
-import { errorMessage, orpc } from '@/shared/api';
+import { unknownPerson, UserAvatar } from '@/entities/member';
+import { orpc, toastError } from '@/shared/api';
 import { formatTime } from '@/shared/lib';
 
 export function CallChat({
@@ -29,7 +28,7 @@ export function CallChat({
           message,
         ]);
       },
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
 
@@ -66,7 +65,7 @@ export function CallChat({
                   />
                   <div className="min-w-0 flex-1">
                     <p className="flex items-baseline gap-1.5 text-xs">
-                      <span className="truncate font-medium">{author?.name ?? 'Someone'}</span>
+                      <span className="truncate font-medium">{author?.name ?? unknownPerson}</span>
                       <time className="shrink-0 text-muted-foreground">
                         {formatTime(message.createdAt)}
                       </time>

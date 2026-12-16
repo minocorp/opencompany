@@ -27,10 +27,26 @@ export function replaceContent(document: Y.Doc, content: JSONContent) {
 }
 
 export function appendContent(document: Y.Doc, content: JSONContent) {
-  const current = contentOf(document);
-  const existing = trimBlank(current.content ?? []);
-  replaceContent(document, { type: 'doc', content: [...existing, ...(content.content ?? [])] });
+  const added = elementsOf(content);
+  const fragment = document.getXmlFragment(contentField);
+  let end = fragment.length;
+  while (end > 0 && isBlankElement(fragment.get(end - 1))) end -= 1;
+  fragment.insert(end, added);
 }
+
+function elementsOf(content: JSONContent) {
+  const node = schema.nodeFromJSON(content);
+  node.check();
+  const scratch = new Y.Doc();
+  const fragment = scratch.getXmlFragment(contentField);
+  prosemirrorJSONToYXmlFragment(schema, node.toJSON(), fragment);
+  return fragment.toArray().map((element) => element.clone() as Y.XmlElement);
+}
+
+const isBlankElement = (element: Y.XmlElement | Y.XmlText) =>
+  element instanceof Y.XmlElement &&
+  element.nodeName === 'paragraph' &&
+  element.toArray().every((child) => child instanceof Y.XmlText && child.length === 0);
 
 const isBlank = (node: JSONContent) => node.type === 'paragraph' && !node.content?.length;
 
@@ -42,7 +58,7 @@ function trimBlank(nodes: JSONContent[]) {
   return nodes.slice(start, end);
 }
 
-export type Block = { element: Y.XmlElement; type: string; markdown: string };
+type Block = { element: Y.XmlElement; type: string; markdown: string };
 
 export function blocksOf(document: Y.Doc): Block[] {
   const fragment = document.getXmlFragment(contentField);
@@ -66,14 +82,9 @@ export function markdownBlocks(
 ) {
   if (source.trim() === '') return [];
   const parsed = fromMarkdown(source, options);
-  const node = schema.nodeFromJSON(
+  return elementsOf(
     options.suggestedBy ? attributeSuggestions(parsed, options.suggestedBy) : parsed,
   );
-  node.check();
-  const scratch = new Y.Doc();
-  const fragment = scratch.getXmlFragment(contentField);
-  prosemirrorJSONToYXmlFragment(schema, node.toJSON(), fragment);
-  return fragment.toArray().map((element) => element.clone() as Y.XmlElement);
 }
 
 export const toMarkdown = (content: JSONContent) =>

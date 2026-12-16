@@ -1,14 +1,31 @@
+import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness, nextEvent, origin } from './testing/harness.ts';
+import { sessions } from '@opencompany/db/schema';
+import { createHarness, nextEvent, origin, type Harness } from './testing/harness.ts';
 
 describe('events', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
+  let t: Harness;
   let owner: Awaited<ReturnType<typeof t.signUp>>;
   let ownerId: string;
   let workspaceId: string;
 
   const head = async () =>
     (await owner.rpc.events.list({ workspaceId, limit: 500 })).at(-1)?.seq ?? 0;
+
+  async function signInAgain() {
+    const response = await t.fetch('/auth/sign-in', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin },
+      body: JSON.stringify({ email: 'owner@example.com', password: 'correct-horse-battery' }),
+    });
+    return response.headers.get('set-cookie')!.split(';')[0]!;
+  }
+
+  async function follow(client: ReturnType<Harness['client']>) {
+    const stream = await client.events.subscribe({ workspaceId, after: (await head()) - 1 });
+    await nextEvent(stream);
+    return stream;
+  }
 
   beforeAll(async () => {
     t = await createHarness();
@@ -114,6 +131,45 @@ describe('events', () => {
       .events.subscribe({ workspaceId, after: await head() });
 
     await owner.rpc.bots.delete({ botId: bot.id });
+    await expect(nextEvent(stream)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('ends streams on every instance once their session signs out', async () => {
+    const cookie = await signInAgain();
+    const other = await t.startInstance();
+    const stream = await follow(other.client({ cookie, origin }));
+
+    await t.fetch('/auth/sign-out', { method: 'POST', headers: { cookie, origin } });
+    await expect(nextEvent(stream)).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    await other.lifecycle.shutdown();
+  });
+
+  it('checks again after missing sign-outs while reconnecting to the database', async () => {
+    const client = t.client({ cookie: await signInAgain(), origin });
+    const stream = await follow(client);
+    const current = (await client.account.sessions()).find(({ current }) => current)!;
+
+    await t.db.delete(sessions).where(eq(sessions.id, current.id));
+    t.reconnectListeners();
+    await expect(nextEvent(stream)).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+  });
+
+  it('ends the streams of sessions signed out from another device', async () => {
+    const client = t.client({ cookie: await signInAgain(), origin });
+    const events = await follow(client);
+    const notifications = await client.notifications.stream();
+    await notifications.next();
+
+    await owner.rpc.account.signOutOtherSessions();
+    await expect(nextEvent(events)).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    await expect(notifications.next()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+  });
+
+  it('ends the streams of someone removed from the workspace', async () => {
+    const member = await t.join({ rpc: owner.rpc }, workspaceId);
+    const stream = await follow(member.rpc);
+
+    await owner.rpc.members.remove({ workspaceId, userId: member.id });
     await expect(nextEvent(stream)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 

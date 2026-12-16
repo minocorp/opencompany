@@ -1,24 +1,13 @@
 import { serve } from '@hono/node-server';
 import { connect, migrate } from '@opencompany/db';
 import { createApp } from './app.ts';
-import { createCollaboration } from './collaboration/collaboration.ts';
 import { loadConfig } from './config.ts';
-import { createBroker } from './events/broker.ts';
-import { createEventLog } from './events/log.ts';
 import { createLifecycle } from './lifecycle.ts';
 import { createLogger } from './lib/logger.ts';
-import { createLive } from './live/live.ts';
-import { createDesktop } from './notifications/desktop.ts';
-import { createPush, pushSubject } from './notifications/push.ts';
+import { pushSubject } from './notifications/push.ts';
+import { createServices } from './services.ts';
 import { createJanitor } from './storage/janitor.ts';
-import { createStorage } from './storage/storage.ts';
-import { createAnnouncer } from './bots/announce.ts';
-import { createBotPlatform } from './bots/platform.ts';
-import { createResultHandler } from './modules/tools/results.ts';
-import { createStreamCloser } from './modules/messages/streams.ts';
-import { createInbox } from './notifications/inbox.ts';
-import { createCycleClock } from './modules/cycles/clock.ts';
-import { createCallKeeper } from './modules/calls/keeper.ts';
+import { createStorage } from './storage/index.ts';
 import { createMedia } from './modules/calls/media.ts';
 import { createMailer } from './mail/mailer.ts';
 import { createGoogle } from './auth/google.ts';
@@ -29,60 +18,25 @@ const logger = createLogger(config.logLevel, !config.production);
 const database = connect(config.databaseUrl);
 await migrate(database.db);
 
-const broker = createBroker(database.db, database.channel, logger);
-await broker.start();
-const live = createLive(database.db, database.channel, logger);
-await live.start();
-const desktop = createDesktop(database.db, database.channel, logger);
-await desktop.start();
 const storage = createStorage(config.storage);
-const janitor = createJanitor(database.db, storage, logger);
-const events = createEventLog(database.db, broker);
-const inbox = createInbox(database.db, events, logger);
-const bots = createBotPlatform({
+const {
+  services,
+  broker,
+  live,
+  desktop,
+  revocations,
+  bots,
+  collaboration,
+  cycleClock,
+  callKeeper,
+} = await createServices({
   db: database.db,
   channel: database.channel,
   logger,
-  events,
-  broker,
-  live,
-});
-bots.onSettled(createResultHandler(database.db, events, logger));
-await bots.start();
-const announce = createAnnouncer(database.db, bots, logger);
-const collaboration = createCollaboration(
-  database.db,
-  database.channel,
-  logger,
-  (documentId, userIds, editorId) => {
-    void inbox.documentMentions(documentId, userIds, editorId);
-    void announce.documentMentions(documentId, userIds, editorId);
-  },
-);
-await collaboration.start();
-janitor.start();
-const cycleClock = createCycleClock(database.db, events, logger);
-cycleClock.start();
-const media = config.media ? createMedia(config.media) : null;
-const callKeeper = media ? createCallKeeper(database.db, events, media, logger) : null;
-callKeeper?.start();
-
-const lifecycle = createLifecycle();
-const services = {
-  db: database.db,
-  collaboration,
-  events,
-  logger,
-  live,
-  media,
-  callKeeper,
+  media: config.media ? createMedia(config.media) : null,
   secureCookies: config.publicUrl.protocol === 'https:',
   storage,
-  push: createPush(database.db, logger, { subject: pushSubject(config.publicUrl), desktop }),
-  desktop,
-  bots,
-  announce,
-  inbox,
+  push: { subject: pushSubject(config.publicUrl) },
   publicUrl: config.publicUrl.origin,
   maxUploadBytes: config.maxUploadBytes,
   mailer: config.mail ? createMailer(config.mail, logger) : null,
@@ -94,8 +48,14 @@ const services = {
       })
     : null,
   fetchClientDocument,
-};
-bots.onInterrupted(createStreamCloser(services));
+  botEventUrls: config.botEventUrls,
+});
+const janitor = createJanitor(database.db, storage, logger);
+janitor.start();
+cycleClock.start();
+callKeeper?.start();
+
+const lifecycle = createLifecycle();
 const { app, injectWebSocket } = createApp(
   services,
   lifecycle,
@@ -111,6 +71,7 @@ injectWebSocket(server);
 lifecycle.onShutdown(() => broker.stop());
 lifecycle.onShutdown(() => live.stop());
 lifecycle.onShutdown(() => desktop.stop());
+lifecycle.onShutdown(() => revocations.stop());
 lifecycle.onShutdown(() => janitor.stop());
 lifecycle.onShutdown(() => bots.stop());
 lifecycle.onShutdown(() => cycleClock.stop());
@@ -120,10 +81,15 @@ lifecycle.onShutdown(() => new Promise<void>((resolve) => server.close(() => res
 lifecycle.onShutdown(database.close);
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.once(signal, async () => {
+  process.once(signal, () => {
     logger.info({ signal }, 'shutting down');
     setTimeout(() => process.exit(1), 10_000).unref();
-    await lifecycle.shutdown();
-    process.exit(0);
+    lifecycle.shutdown().then(
+      () => process.exit(0),
+      (error: unknown) => {
+        logger.error({ err: error }, 'shutdown failed');
+        process.exit(1);
+      },
+    );
   });
 }

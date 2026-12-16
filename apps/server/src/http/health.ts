@@ -12,7 +12,7 @@ export function health(services: Services, lifecycle: Lifecycle) {
         await services.db.execute(sql`select 1`);
         return c.json({ status: 'ready' });
       } catch (error) {
-        services.logger.warn({ error }, 'readiness check failed');
+        services.logger.warn({ err: error }, 'readiness check failed');
         return c.json({ status: 'unavailable' }, 503);
       }
     });

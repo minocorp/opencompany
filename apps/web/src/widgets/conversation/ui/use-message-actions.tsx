@@ -11,46 +11,29 @@ import {
   XIcon,
 } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
+import { nameLookup, unknownPerson } from '@/entities/member';
 import { messageLink, plainText, type Message } from '@/entities/message';
 import { useBotActions } from '@/features/bot-ui';
 import { openCreateIssue } from '@/features/create-issue';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { copyText } from '@/shared/lib';
 import { menuActions, type MenuAction } from '@/shared/ui';
+import { issueDraft } from '../lib/issue-draft.ts';
 import type { Delivery } from '../lib/rows.ts';
 import type { RowContext } from './message-row.tsx';
-
-function issueFrom(message: Message, nameOf: (userId: string) => string, workspaceSlug: string) {
-  const text = plainText(message.body, nameOf).trim();
-  const firstLine =
-    text
-      .split('\n')[0]
-      ?.replaceAll(/[*_~`#>]/g, '')
-      .trim() ?? '';
-  const author = message.authorId ? nameOf(message.authorId) : 'someone';
-  const quote = text
-    .split('\n')
-    .map((line) => `> ${line}`)
-    .join('\n');
-  return {
-    title: firstLine.length > 120 ? `${firstLine.slice(0, 120)}…` : firstLine,
-    description: `${quote}\n\nFrom [a message by ${author}](${messageLink(workspaceSlug, message)})`,
-  };
-}
 
 export function useMessageActions(message: Message, delivery: Delivery, context: RowContext) {
   const [confirming, setConfirming] = useState(false);
   const remove = useMutation(
     orpc.messages.delete.mutationOptions({
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
 
   const own = message.authorId === context.viewerId;
   const sent = delivery === 'sent';
-  const nameOf = (userId: string) => context.members.get(userId)?.name ?? 'unknown';
+  const nameOf = nameLookup(context.members);
   const canDelete = sent && (own || context.canModerate);
   const canEdit = sent && own && context.canPost;
   const canReply =
@@ -60,7 +43,7 @@ export function useMessageActions(message: Message, delivery: Delivery, context:
     context.canPost;
   const deleteNow = () => remove.mutate({ messageId: message.id });
   const botActions = useBotActions(
-    context.workspaceId,
+    context.workspace.id,
     'message_action',
     { messageId: message.id },
     message.channelId,
@@ -103,12 +86,19 @@ export function useMessageActions(message: Message, delivery: Delivery, context:
               label: 'Copy link',
               icon: LinkIcon,
               onSelect: () =>
-                void copyText(messageLink(context.workspaceSlug, message), 'Link copied'),
+                void copyText(messageLink(context.workspace.slug, message), 'Link copied'),
             },
             {
               label: 'Create issue',
               icon: CircleDotIcon,
-              onSelect: () => openCreateIssue(issueFrom(message, nameOf, context.workspaceSlug)),
+              onSelect: () =>
+                openCreateIssue(
+                  issueDraft({
+                    text: plainText(message.body, nameOf),
+                    author: message.authorId ? nameOf(message.authorId) : unknownPerson,
+                    link: messageLink(context.workspace.slug, message),
+                  }),
+                ),
             },
             ...botActions,
             canDelete && {

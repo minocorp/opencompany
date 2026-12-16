@@ -1,5 +1,13 @@
 **/node_modules
 **/dist
+**/coverage
+**/*.tsbuildinfo
 **/.env
+**/.env.*
+!**/.env.example
+**/.DS_Store
+**/storybook-static
 .git
 .vite-hooks/_
+apps/server/data
+apps/desktop/release

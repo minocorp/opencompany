@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness, nextEvent } from './testing/harness.ts';
+import { createHarness, nextEvent, type Harness } from './testing/harness.ts';
 
 describe('members', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
+  let t: Harness;
   let owner: Awaited<ReturnType<typeof t.signUp>>;
   let accounts = 0;
 
@@ -14,12 +14,8 @@ describe('members', () => {
     return (await owner.rpc.workspaces.create({ name: slug, slug })).id;
   }
 
-  async function join(workspaceId: string, role: 'admin' | 'member' = 'member') {
-    const person = await t.signUp(`person${++accounts}@example.com`);
-    const { token } = await owner.rpc.invitations.create({ workspaceId, role });
-    await person.rpc.invitations.accept({ token });
-    return { rpc: person.rpc, cookie: person.cookie, id: (await person.rpc.users.me()).id };
-  }
+  const join = (workspaceId: string, role: 'admin' | 'member' = 'member') =>
+    t.join(owner, workspaceId, { role });
 
   beforeAll(async () => {
     t = await createHarness();

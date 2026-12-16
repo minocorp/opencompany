@@ -1,21 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-  CopyIcon,
-  EllipsisIcon,
-  HeadphonesIcon,
-  LinkIcon,
-  PlusIcon,
-  Trash2Icon,
-  UsersIcon,
-} from 'lucide-react';
-import { useState } from 'react';
-import { toast } from 'sonner';
+import { CopyIcon, HeadphonesIcon, LinkIcon, PlusIcon, Trash2Icon, UsersIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Button } from '@opencompany/ui/components/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from '@opencompany/ui/components/dropdown-menu';
+import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
 import {
   Empty,
   EmptyContent,
@@ -24,7 +11,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@opencompany/ui/components/empty';
-import { Spinner } from '@opencompany/ui/components/spinner';
 import {
   activeCallsQuery,
   callDuration,
@@ -34,11 +20,11 @@ import {
   type CallLink,
 } from '@/entities/call';
 import type { Viewer } from '@/entities/session';
-import type { Workspace } from '@/entities/workspace';
+import { canManage, type Workspace } from '@/entities/workspace';
 import { useCallSession, useCallTitle } from '@/features/call';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { copyText, useDocumentTitle } from '@/shared/lib';
-import { DropdownMenuActions, GroupHeading, menuActions } from '@/shared/ui';
+import { ActionsMenu, GroupHeading, Loading, LoadError, menuActions } from '@/shared/ui';
 import { CreateAction, PageHeader } from '@/widgets/page-header';
 import { CreateLinkDialog } from './create-link-dialog.tsx';
 
@@ -46,7 +32,12 @@ export function CallsPage({ workspace, viewer }: { workspace: Workspace; viewer:
   useDocumentTitle('Calls', workspace.name);
   const [creating, setCreating] = useState(false);
   const { data: active = [] } = useQuery(activeCallsQuery(workspace.id));
-  const { data: links = [], isPending } = useQuery(callLinksQuery(workspace.id));
+  const {
+    data: links = [],
+    isPending,
+    isLoadingError,
+    refetch,
+  } = useQuery(callLinksQuery(workspace.id));
 
   return (
     <div className="flex h-full flex-col">
@@ -63,9 +54,12 @@ export function CallsPage({ workspace, viewer }: { workspace: Workspace; viewer:
           </section>
         )}
         {isPending ? (
-          <div className="flex h-40 items-center justify-center">
-            <Spinner />
-          </div>
+          <Loading className="h-40" />
+        ) : isLoadingError ? (
+          <LoadError
+            className={active.length > 0 ? 'py-16' : 'h-full'}
+            onRetry={() => void refetch()}
+          />
         ) : links.length === 0 ? (
           <Empty className={active.length > 0 ? 'py-16' : 'h-full'}>
             <EmptyHeader>
@@ -98,6 +92,15 @@ export function CallsPage({ workspace, viewer }: { workspace: Workspace; viewer:
   );
 }
 
+function useNow(interval: number) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), interval);
+    return () => clearInterval(timer);
+  }, [interval]);
+  return now;
+}
+
 function ActiveRow({
   call,
   workspace,
@@ -109,6 +112,7 @@ function ActiveRow({
 }) {
   const session = useCallSession();
   const title = useCallTitle(call, workspace.id, viewer.id);
+  const now = useNow(30_000);
   const present = call.participants.filter(({ present }) => present).length;
   const inside = session.callId === call.id;
   return (
@@ -116,8 +120,7 @@ function ActiveRow({
       <HeadphonesIcon className="size-4 text-success" />
       <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
       <span className="text-xs text-muted-foreground tabular-nums">
-        {present === 0 ? 'Ending soon' : `${present} in call`} ·{' '}
-        {callDuration(call.startedAt, null)}
+        {present === 0 ? 'Ending soon' : `${present} in call`} · {callDuration(call.startedAt, now)}
       </span>
       <Button
         size="xs"
@@ -144,27 +147,24 @@ function LinkRow({
   const enter = useMutation(
     orpc.callLinks.enter.mutationOptions({
       onSuccess: (call) => void session.join(call.id),
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
-  const update = useMutation(
-    orpc.callLinks.update.mutationOptions({ onError: (error) => toast.error(errorMessage(error)) }),
-  );
-  const remove = useMutation(
-    orpc.callLinks.delete.mutationOptions({ onError: (error) => toast.error(errorMessage(error)) }),
-  );
-  const canManage = link.createdBy === viewer.id || workspace.role !== 'member';
+  const update = useMutation(orpc.callLinks.update.mutationOptions({ onError: toastError }));
+  const remove = useMutation(orpc.callLinks.delete.mutationOptions({ onError: toastError }));
+  const [retiring, setRetiring] = useState(false);
+  const manageable = canManage(workspace, link.createdBy, viewer.id);
   const actions = menuActions(
-    canManage && {
+    manageable && {
       label: link.guestsAllowed ? 'Members only' : 'Let guests ask to join',
       icon: UsersIcon,
       onSelect: () => update.mutate({ linkId: link.id, guestsAllowed: !link.guestsAllowed }),
     },
-    canManage && {
+    manageable && {
       label: 'Retire link',
       icon: Trash2Icon,
       destructive: true,
-      onSelect: () => remove.mutate({ linkId: link.id }),
+      onSelect: () => setRetiring(true),
     },
   );
   const inside = link.activeCallId !== null && session.callId === link.activeCallId;
@@ -199,17 +199,16 @@ function LinkRow({
         {inside ? 'Open' : link.activeCallId ? 'Join' : 'Start'}
       </Button>
       {actions.length > 0 && (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={<Button size="icon-xs" variant="ghost" aria-label="Link options" />}
-          >
-            <EllipsisIcon />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-48">
-            <DropdownMenuActions actions={actions} />
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ActionsMenu label="Link options" size="icon-xs" className="min-w-48" actions={actions} />
       )}
+      <ConfirmDialog
+        open={retiring}
+        onOpenChange={setRetiring}
+        title={`Retire ${link.title}?`}
+        description="The link stops working, and anyone waiting to be let in is turned away."
+        confirm="Retire"
+        onConfirm={() => remove.mutate({ linkId: link.id })}
+      />
     </div>
   );
 }

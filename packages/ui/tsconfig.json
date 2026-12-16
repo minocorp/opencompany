@@ -1,11 +1,6 @@
 {
-  "extends": "../../tsconfig.base.json",
+  "extends": "../../tsconfig.react.json",
   "compilerOptions": {
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "lib": ["ES2024", "DOM", "DOM.Iterable"],
-    "jsx": "react-jsx",
-    "types": ["vite-plus/client"],
     "paths": { "@opencompany/ui/*": ["./src/*"] }
   },
   "include": ["src", ".storybook/*", "vite.config.ts"]

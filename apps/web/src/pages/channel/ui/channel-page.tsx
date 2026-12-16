@@ -1,14 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useNavigate } from '@tanstack/react-router';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@opencompany/ui/components/empty';
-import { Spinner } from '@opencompany/ui/components/spinner';
 import { channelLabel, channelPlace, channelQuery } from '@/entities/channel';
-import { useMembers } from '@/entities/member';
+import { nameLookup, useMembers } from '@/entities/member';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
+import { Loading, NotFound } from '@/shared/ui';
 import { Conversation } from '@/widgets/conversation';
 import { ChannelHeader } from './channel-header.tsx';
 import { useDocumentTitle } from '@/shared/lib';
@@ -41,38 +39,20 @@ export function ChannelPage({
   const botId =
     others.length === 1 && members.byId.get(others[0]!)?.kind === 'bot' ? others[0]! : null;
   const home = useBotHome(workspace.id, botId);
-  useDocumentTitle(
-    channel.data &&
-      channelPlace(
-        channel.data,
-        viewer.id,
-        (userId) => members.byId.get(userId)?.name ?? 'Unknown',
-      ),
-    workspace.name,
-  );
+  const nameOf = nameLookup(members.byId);
+  useDocumentTitle(channel.data && channelPlace(channel.data, viewer.id, nameOf), workspace.name);
   const join = useMutation(
     orpc.channels.join.mutationOptions({
       onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.channels.key() }),
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
 
   if (channel.isPending) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <Spinner />
-      </div>
-    );
+    return <Loading />;
   }
-  if (channel.isError) {
-    return (
-      <Empty className="h-full">
-        <EmptyHeader>
-          <EmptyTitle>Channel not found</EmptyTitle>
-          <EmptyDescription>It may be private or no longer exist.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
+  if (channel.isError || channel.data.workspaceId !== workspace.id) {
+    return <NotFound title="Channel not found">It may be private or no longer exist.</NotFound>;
   }
 
   const current = channel.data;
@@ -97,7 +77,6 @@ export function ChannelPage({
         replace
       />
     );
-  const nameOf = (userId: string) => members.byId.get(userId)?.name ?? 'Unknown';
   const label = channelLabel(current, viewer.id, nameOf);
   const direct = current.kind === 'direct';
   const tabs = botId && home && <HomeTabs workspace={workspace} channelId={channelId} tab={tab} />;

@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { FileTextIcon, HashIcon, InboxIcon, PlusIcon, SearchIcon } from 'lucide-react';
+import { expect, userEvent } from 'storybook/test';
+import { FileTextIcon, HashIcon, InboxIcon, SearchIcon } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
   SidebarGroup,
-  SidebarGroupAction,
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
@@ -15,6 +15,7 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
+  useSidebar,
 } from './sidebar.tsx';
 import { avatarGradient } from './avatar.tsx';
 
@@ -57,9 +58,6 @@ const meta = {
           </SidebarGroup>
           <SidebarGroup>
             <SidebarGroupLabel>Channels</SidebarGroupLabel>
-            <SidebarGroupAction aria-label="New channel">
-              <PlusIcon />
-            </SidebarGroupAction>
             <SidebarGroupContent>
               <SidebarMenu>
                 {['general', 'design', 'random'].map((name) => (
@@ -107,3 +105,30 @@ export const Default: Story = {};
 export const Floating: Story = { args: { variant: 'floating' } };
 
 export const Inset: Story = { args: { variant: 'inset' } };
+
+function SidebarState() {
+  const { open, openMobile } = useSidebar();
+  return <p data-testid="sidebar-state">{`${open} ${openMobile}`}</p>;
+}
+
+/** An editor that takes ⌘B for bold keeps it: the sidebar shortcut leaves handled keys alone. */
+export const BoldInAnEditor: Story = {
+  render: () => (
+    <SidebarProvider>
+      <textarea
+        aria-label="Message"
+        onKeyDown={(event) => {
+          if (event.key === 'b' && (event.metaKey || event.ctrlKey)) event.preventDefault();
+        }}
+      />
+      <SidebarState />
+    </SidebarProvider>
+  ),
+  play: async ({ canvas }) => {
+    const state = canvas.getByTestId('sidebar-state');
+    const before = state.textContent ?? '';
+    await userEvent.click(canvas.getByRole('textbox', { name: 'Message' }));
+    await userEvent.keyboard('{Control>}b{/Control}');
+    await expect(state).toHaveTextContent(before);
+  },
+};

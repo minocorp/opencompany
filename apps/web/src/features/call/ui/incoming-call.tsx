@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import { activeCallsQuery, callQuery, onCallSignal, type Call } from '@/entities/call';
 import { channelsQuery } from '@/entities/channel';
-import { MemberAvatar, useMembers } from '@/entities/member';
+import { MemberAvatar, nameLookup, unknownPerson, useMembers } from '@/entities/member';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { orpc } from '@/shared/api';
@@ -21,23 +21,23 @@ export function IncomingCall({ workspace, viewer }: { workspace: Workspace; view
   const members = useMembers(workspace.id);
   const [ringing, setRinging] = useState<Call | null>(null);
 
-  useEffect(
-    () =>
-      onCallSignal(async (signal) => {
-        if (signal.type === 'declined') {
-          if (signal.userId === viewer.id || signal.callId !== session.callId) return;
-          const name = members.byId.get(signal.userId)?.name ?? 'Someone';
-          toast(`${name} declined the call`);
-          return;
-        }
-        if (signal.actorId === viewer.id) return;
-        const call = await queryClient.fetchQuery(callQuery(signal.callId));
-        const channels = await queryClient.ensureQueryData(channelsQuery(workspace.id));
-        const channel = channels.find(({ id }) => id === call.channelId);
-        if (channel?.kind === 'direct' && session.callId !== call.id) setRinging(call);
-      }),
-    [queryClient, workspace.id, viewer.id, session.callId, members],
-  );
+  useEffect(() => {
+    const ringIfDirect = async (callId: string) => {
+      const call = await queryClient.fetchQuery(callQuery(callId));
+      const channels = await queryClient.ensureQueryData(channelsQuery(workspace.id));
+      const channel = channels.find(({ id }) => id === call.channelId);
+      if (channel?.kind === 'direct' && session.callId !== call.id) setRinging(call);
+    };
+    return onCallSignal((signal) => {
+      if (signal.type === 'declined') {
+        if (signal.userId === viewer.id || signal.callId !== session.callId) return;
+        toast(`${nameLookup(members.byId)(signal.userId)} declined the call`);
+        return;
+      }
+      if (signal.actorId === viewer.id) return;
+      ringIfDirect(signal.callId).catch(() => undefined);
+    });
+  }, [queryClient, workspace.id, viewer.id, session.callId, members]);
 
   if (!ringing) return null;
   return (
@@ -65,7 +65,7 @@ function Ringing({
   const session = useCallSession();
   const members = useMembers(workspace.id);
   const caller = call.startedBy ? members.byId.get(call.startedBy) : undefined;
-  const title = useCallTitle(call, workspace.id, viewer.id);
+  const title = useCallTitle(call, call.workspaceId, viewer.id);
   const { data: active } = useQuery(activeCallsQuery(workspace.id));
   const decline = useMutation(orpc.calls.decline.mutationOptions());
   const stillOn = active === undefined || active.some(({ id }) => id === call.id);
@@ -84,12 +84,12 @@ function Ringing({
   return (
     <div
       role="alertdialog"
-      aria-label={`${caller?.name ?? 'Someone'} is calling`}
+      aria-label={`${caller?.name ?? unknownPerson} is calling`}
       className="fixed right-4 bottom-4 z-50 flex w-80 items-center gap-3 rounded-xl bg-popover p-3 shadow-dialog animate-in fade-in-0 slide-in-from-bottom-2"
     >
       {caller && <MemberAvatar member={caller} className="size-10" />}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{caller?.name ?? 'Someone'} is calling</p>
+        <p className="truncate text-sm font-medium">{caller?.name ?? unknownPerson} is calling</p>
         <p className="truncate text-xs text-muted-foreground">{title}</p>
       </div>
       <Button

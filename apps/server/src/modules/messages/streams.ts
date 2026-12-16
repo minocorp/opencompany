@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { channels, messages } from '@opencompany/db/schema';
 import type { Services } from '../../services.ts';
+import { announceUpdate, notifyMessage } from './notify.ts';
 
 export function createStreamCloser(services: Services) {
   return async function closeInterrupted(messageIds: string[]) {
@@ -15,17 +16,9 @@ export function createStreamCloser(services: Services) {
         .innerJoin(channels, eq(channels.id, messages.channelId))
         .where(eq(messages.id, messageId));
       if (!message) continue;
-      await services.events.write(message.authorId, async (_tx, emit) =>
-        emit(
-          message.workspaceId,
-          { type: 'message.updated', data: { messageId } },
-          { channelId: message.channelId },
-        ),
-      );
+      await announceUpdate(services.events, message.authorId, { id: messageId, ...message });
       await services.live.stream(message.workspaceId, messageId);
-      void services.push.notifyMessage(messageId);
-      void services.announce.message(messageId);
-      void services.inbox.message(messageId);
+      notifyMessage(services, messageId);
     }
   };
 }

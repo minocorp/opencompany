@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from '@opencompany/ui/components/dialog';
 import { components, linkAction, type Ui } from '@opencompany/protocol/catalog';
-import { client, errorMessage } from '@/shared/api';
+import { client, toastError } from '@/shared/api';
 import { prepare, readToolAction } from '../lib/prepare.ts';
 import { closeBotForm, openFormFrom, optionsOf, useBotForm } from '../model/forms.ts';
 import { fallback, registry, SurroundingsContext } from './components.tsx';
@@ -74,7 +74,7 @@ export function BotUi({
               if (outcome.result?.isError) toast.error('The bot could not do that');
               if (!openFormFrom(current.botId, outcome)) current.onSubmitted?.();
             } catch (error) {
-              toast.error(errorMessage(error));
+              toastError(error);
             }
           };
         },

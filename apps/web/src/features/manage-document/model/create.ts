@@ -1,9 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { toast } from 'sonner';
 import type { DocumentSummary } from '@/entities/document';
 import type { Workspace } from '@/entities/workspace';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 
 export function useCreateDocument(workspace: Workspace) {
   const queryClient = useQueryClient();
@@ -20,7 +19,7 @@ export function useCreateDocument(workspace: Workspace) {
           params: { workspace: workspace.slug, documentId: created.id },
         });
       },
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
   const create = (parentId: string | null = null) => {

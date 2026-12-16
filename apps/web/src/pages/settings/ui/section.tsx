@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Section as SharedSection } from '@/shared/ui';
+import { Section } from '@/shared/ui';
 
-export function Section({
+export function SettingsSection({
   title,
   description,
   action,
@@ -13,9 +13,9 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <SharedSection title={title} description={description} action={action}>
+    <Section title={title} description={description} action={action}>
       <div className="-mx-4 grid">{children}</div>
-    </SharedSection>
+    </Section>
   );
 }
 

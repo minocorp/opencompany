@@ -51,11 +51,12 @@ function ExpandedCall({
   onMinimize: () => void;
 }) {
   const { data: call } = useQuery(callQuery(callId));
+  const workspaceId = call?.workspaceId ?? workspace.id;
   const { data: links = [] } = useQuery({
-    ...callLinksQuery(workspace.id),
+    ...callLinksQuery(workspaceId),
     enabled: Boolean(call?.linkId),
   });
-  const title = useCallTitle(call, workspace.id, viewer.id);
+  const title = useCallTitle(call, workspaceId, viewer.id);
   const link = links.find(({ id }) => id === call?.linkId);
 
   useEffect(() => {
@@ -72,7 +73,7 @@ function ExpandedCall({
         callId={callId}
         title={title}
         member
-        tools={tools?.({ id: callId, workspaceId: workspace.id })}
+        tools={tools?.({ id: callId, workspaceId })}
         onMinimize={onMinimize}
         onCopyLink={
           link ? () => void copyText(callLinkUrl(link.code), 'Invite link copied') : undefined

@@ -22,8 +22,14 @@ import {
   HexagonIcon,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { toast } from 'sonner';
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type SetStateAction,
+} from 'react';
 import { avatarGradient } from '@opencompany/ui/components/avatar';
 import {
   Command,
@@ -35,8 +41,19 @@ import {
   CommandList,
   CommandShortcut,
 } from '@opencompany/ui/components/command';
-import { channelLabel, channelsQuery, ChannelIcon } from '@/entities/channel';
-import { DocumentIcon, documentsQuery, documentTitle } from '@/entities/document';
+import {
+  channelLabel,
+  channelsQuery,
+  ChannelIcon,
+  useOpenChannel,
+  type Channel,
+} from '@/entities/channel';
+import {
+  DocumentIcon,
+  documentsQuery,
+  documentTitle,
+  type DocumentSummary,
+} from '@/entities/document';
 import {
   issueLink,
   issueQuery,
@@ -44,34 +61,56 @@ import {
   priorities,
   PriorityIcon,
   StatusIcon,
+  statusOf,
   teamsQuery,
   useUpdateIssue,
+  type Issue,
+  type Team,
 } from '@/entities/issue';
-import { MemberAvatar, useMembers } from '@/entities/member';
+import { MemberAvatar, useMembers, type Member } from '@/entities/member';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { CreateChannelDialog } from '@/features/create-channel';
 import { openCreateIssue } from '@/features/create-issue';
 import { openShortcuts } from '@/features/keyboard-shortcuts';
 import { useCreateDocument } from '@/features/manage-document';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { copyText, modifierKey } from '@/shared/lib';
 
 type Page = 'root' | 'status' | 'priority' | 'assignee';
 
-const pageTitles: Record<Exclude<Page, 'root'>, string> = {
+type IssuePageKind = Exclude<Page, 'root'>;
+
+type Run = (action: () => void) => () => void;
+
+type UpdateIssue = ReturnType<typeof useUpdateIssue>;
+
+const pageTitles: Record<IssuePageKind, string> = {
   status: 'Change status…',
   priority: 'Set priority…',
   assignee: 'Assign to…',
 };
+
+const item = (
+  key: string,
+  label: ReactNode,
+  icon: ReactNode,
+  onSelect: () => void,
+  shortcut?: string,
+) => (
+  <CommandItem key={key} value={key} onSelect={onSelect}>
+    {icon}
+    <span className="truncate">{label}</span>
+    {shortcut && <CommandShortcut>{shortcut}</CommandShortcut>}
+  </CommandItem>
+);
 
 export function CommandMenu({ workspace, viewer }: { workspace: Workspace; viewer: Viewer }) {
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState<Page>('root');
   const [search, setSearch] = useState('');
   const [creatingChannel, setCreatingChannel] = useState(false);
-  const navigate = useNavigate();
-  const { setTheme } = useTheme();
+  const openChannel = useOpenChannel(workspace.slug);
   const createDocument = useCreateDocument(workspace);
   const update = useUpdateIssue();
   const members = useMembers(workspace.id);
@@ -93,40 +132,32 @@ export function CommandMenu({ workspace, viewer }: { workspace: Workspace; viewe
   const currentTeam = teams.find(({ id }) => id === current?.teamId);
   const openDirect = useMutation(
     orpc.channels.openDirect.mutationOptions({
-      onSuccess: (channel) =>
-        void navigate({
-          to: '/$workspace/c/$channelId',
-          params: { workspace: workspace.slug, channelId: channel.id },
-        }),
-      onError: (error) => toast.error(errorMessage(error)),
+      onSuccess: (channel) => void openChannel(channel.id),
+      onError: toastError,
     }),
   );
 
-  const show = (next: boolean) => {
+  const show = useCallback((next: SetStateAction<boolean>) => {
     setOpen(next);
     setPage('root');
     setSearch('');
-  };
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey)) return;
       event.preventDefault();
-      setOpen((previous) => !previous);
-      setPage('root');
-      setSearch('');
+      show((previous) => !previous);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [show]);
 
-  const run = (action: () => void) => () => {
+  const run: Run = (action) => () => {
     show(false);
     action();
   };
-  const go = (to: string, params: Record<string, string> = {}) =>
-    run(() => void navigate({ to, params: { workspace: workspace.slug, ...params } }));
-  const openPage = (next: Page) => () => {
+  const openPage = (next: IssuePageKind) => () => {
     setPage(next);
     setSearch('');
   };
@@ -140,23 +171,120 @@ export function CommandMenu({ workspace, viewer }: { workspace: Workspace; viewe
     }
   };
 
-  const item = (
-    key: string,
-    label: ReactNode,
-    icon: ReactNode,
-    onSelect: () => void,
-    shortcut?: string,
-  ) => (
-    <CommandItem key={key} value={key} onSelect={onSelect}>
-      {icon}
-      <span className="truncate">{label}</span>
-      {shortcut && <CommandShortcut>{shortcut}</CommandShortcut>}
-    </CommandItem>
-  );
-
-  const rootPage = (
+  return (
     <>
-      {current && currentTeam && (
+      <CommandDialog
+        open={open}
+        onOpenChange={show}
+        title="Command menu"
+        description={`Run a command or jump anywhere. ${modifierKey}K toggles it.`}
+        className="sm:max-w-xl"
+      >
+        <Command onKeyDown={back}>
+          {page !== 'root' && (
+            <button
+              type="button"
+              onClick={() => setPage('root')}
+              className="mx-2 mt-2 flex w-fit items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
+            >
+              <ArrowLeftIcon className="size-3" />
+              {current?.identifier}
+            </button>
+          )}
+          <CommandInput
+            value={search}
+            onValueChange={setSearch}
+            placeholder={page === 'root' ? 'Type a command or search…' : pageTitles[page]}
+          />
+          <CommandList className="max-h-96">
+            <CommandEmpty>No results</CommandEmpty>
+            {page === 'root' ? (
+              <RootPage
+                workspace={workspace}
+                viewer={viewer}
+                query={query}
+                current={current && currentTeam ? current : undefined}
+                found={found}
+                teams={teams}
+                documents={documents}
+                channels={channels}
+                members={members.list}
+                run={run}
+                openPage={openPage}
+                update={update}
+                onNewPage={() => createDocument()}
+                onNewChannel={() => setCreatingChannel(true)}
+                onMessage={(userId) =>
+                  openDirect.mutate({ workspaceId: workspace.id, userIds: [userId] })
+                }
+              />
+            ) : (
+              current &&
+              currentTeam && (
+                <IssuePage
+                  page={page}
+                  issue={current}
+                  team={currentTeam}
+                  members={members.list}
+                  run={run}
+                  update={update}
+                />
+              )
+            )}
+          </CommandList>
+        </Command>
+      </CommandDialog>
+      <CreateChannelDialog
+        workspaceId={workspace.id}
+        open={creatingChannel}
+        onOpenChange={setCreatingChannel}
+        onCreated={(channel) => void openChannel(channel.id)}
+      />
+    </>
+  );
+}
+
+function RootPage({
+  workspace,
+  viewer,
+  query,
+  current,
+  found,
+  teams,
+  documents,
+  channels,
+  members,
+  run,
+  openPage,
+  update,
+  onNewPage,
+  onNewChannel,
+  onMessage,
+}: {
+  workspace: Workspace;
+  viewer: Viewer;
+  query: string;
+  current: Issue | undefined;
+  found: Issue[];
+  teams: Team[];
+  documents: DocumentSummary[];
+  channels: Channel[];
+  members: Member[];
+  run: Run;
+  openPage: (next: IssuePageKind) => () => void;
+  update: UpdateIssue;
+  onNewPage: () => void;
+  onNewChannel: () => void;
+  onMessage: (userId: string) => void;
+}) {
+  const navigate = useNavigate();
+  const { setTheme } = useTheme();
+  const go = (to: string, params: Record<string, string> = {}) =>
+    run(() => void navigate({ to, params: { workspace: workspace.slug, ...params } }));
+
+  return (
+    <>
+      {current && (
         <CommandGroup heading={`${current.identifier} ${current.title}`}>
           {item('Change status', 'Change status…', <CircleDashedIcon />, openPage('status'), 'S')}
           {item('Set priority', 'Set priority…', <SignalIcon />, openPage('priority'), 'P')}
@@ -200,21 +328,19 @@ export function CommandMenu({ workspace, viewer }: { workspace: Workspace; viewe
           'New page',
           'New page',
           <FilePlusIcon />,
-          run(() => createDocument()),
+          run(() => onNewPage()),
         )}
         {item(
           'New channel',
           'New channel',
           <PlusIcon />,
-          run(() => setCreatingChannel(true)),
+          run(() => onNewChannel()),
         )}
       </CommandGroup>
       {query && found.length > 0 && (
         <CommandGroup heading="Issues">
           {found.map((issue) => {
-            const status = teams
-              .find(({ id }) => id === issue.teamId)
-              ?.statuses.find(({ id }) => id === issue.statusId);
+            const status = statusOf(teams, issue);
             return item(
               `issue ${issue.identifier} ${issue.title}`,
               <>
@@ -251,16 +377,14 @@ export function CommandMenu({ workspace, viewer }: { workspace: Workspace; viewe
               )}
           </CommandGroup>
           <CommandGroup heading="People">
-            {members.list
+            {members
               .filter((member) => member.userId !== viewer.id)
               .map((member) =>
                 item(
                   `person ${member.name} ${member.userId}`,
                   `Message ${member.name}`,
                   <MemberAvatar member={member} className="size-4" />,
-                  run(() =>
-                    openDirect.mutate({ workspaceId: workspace.id, userIds: [member.userId] }),
-                  ),
+                  run(() => onMessage(member.userId)),
                 ),
               )}
           </CommandGroup>
@@ -331,16 +455,32 @@ export function CommandMenu({ workspace, viewer }: { workspace: Workspace; viewe
       )}
     </>
   );
+}
 
-  const issuePage = current && currentTeam && (
-    <CommandGroup heading={pageTitles[page as Exclude<Page, 'root'>]}>
+function IssuePage({
+  page,
+  issue,
+  team,
+  members,
+  run,
+  update,
+}: {
+  page: IssuePageKind;
+  issue: Issue;
+  team: Team;
+  members: Member[];
+  run: Run;
+  update: UpdateIssue;
+}) {
+  return (
+    <CommandGroup heading={pageTitles[page]}>
       {page === 'status' &&
-        currentTeam.statuses.map((status) =>
+        team.statuses.map((status) =>
           item(
             `status ${status.name}`,
             status.name,
             <StatusIcon status={status} />,
-            run(() => update(current, { statusId: status.id })),
+            run(() => update(issue, { statusId: status.id })),
           ),
         )}
       {page === 'priority' &&
@@ -349,7 +489,7 @@ export function CommandMenu({ workspace, viewer }: { workspace: Workspace; viewe
             `priority ${priority.label}`,
             priority.label,
             <PriorityIcon priority={priority.value} decorative />,
-            run(() => update(current, { priority: priority.value })),
+            run(() => update(issue, { priority: priority.value })),
           ),
         )}
       {page === 'assignee' && (
@@ -358,63 +498,18 @@ export function CommandMenu({ workspace, viewer }: { workspace: Workspace; viewe
             'assignee none',
             'Unassigned',
             <UserRoundIcon />,
-            run(() => update(current, { assigneeId: null })),
+            run(() => update(issue, { assigneeId: null })),
           )}
-          {members.list.map((member) =>
+          {members.map((member) =>
             item(
               `assignee ${member.name} ${member.userId}`,
               member.name,
               <MemberAvatar member={member} className="size-4" />,
-              run(() => update(current, { assigneeId: member.userId })),
+              run(() => update(issue, { assigneeId: member.userId })),
             ),
           )}
         </>
       )}
     </CommandGroup>
-  );
-
-  return (
-    <>
-      <CommandDialog
-        open={open}
-        onOpenChange={show}
-        title="Command menu"
-        description={`Run a command or jump anywhere. ${modifierKey}K toggles it.`}
-        className="sm:max-w-xl"
-      >
-        <Command onKeyDown={back}>
-          {page !== 'root' && (
-            <button
-              type="button"
-              onClick={() => setPage('root')}
-              className="mx-2 mt-2 flex w-fit items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
-            >
-              <ArrowLeftIcon className="size-3" />
-              {current?.identifier}
-            </button>
-          )}
-          <CommandInput
-            value={search}
-            onValueChange={setSearch}
-            placeholder={page === 'root' ? 'Type a command or search…' : pageTitles[page]}
-          />
-          <CommandList className="max-h-96">
-            <CommandEmpty>No results</CommandEmpty>
-            {page === 'root' ? rootPage : issuePage}
-          </CommandList>
-        </Command>
-      </CommandDialog>
-      <CreateChannelDialog
-        workspaceId={workspace.id}
-        open={creatingChannel}
-        onOpenChange={setCreatingChannel}
-        onCreated={(channel) =>
-          void navigate({
-            to: '/$workspace/c/$channelId',
-            params: { workspace: workspace.slug, channelId: channel.id },
-          })
-        }
-      />
-    </>
   );
 }

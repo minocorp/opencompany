@@ -246,6 +246,9 @@ function domainsOf(resource: Resource) {
   ];
 }
 
-export function grantedScopes(manifest: Manifest | null): Scope[] {
-  return [...new Set([...baselineScopes, ...(manifest?.scopes ?? [])])];
+const GrantedScopes = z.object({ scopes: z.array(Scope).default([]) });
+
+export function grantedScopes(manifest: unknown): Scope[] {
+  const scopes = manifest ? GrantedScopes.parse(manifest).scopes : [];
+  return [...new Set([...baselineScopes, ...scopes])];
 }

@@ -5,7 +5,8 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { contentDisposition, type Storage } from './file.ts';
+import type { Storage } from './index.ts';
+import { contentDisposition } from './serve.ts';
 
 type Options = { bucket: string; endpoint: string | undefined; forcePathStyle: boolean };
 

@@ -21,10 +21,17 @@ export function serverOrigin(input: string): string | null {
   }
 }
 
-/** A path inside the server, as the server's own redirect check allows. */
+const pathBase = 'https://opencompany.invalid';
+
+/** A path inside the server, as the URL parser reads it, or null when it would leave the server. */
 export function safePath(value: string | null | undefined): string | null {
-  if (!value?.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return null;
-  return value;
+  if (!value?.startsWith('/')) return null;
+  try {
+    const url = new URL(value, pathBase);
+    return url.origin === pathBase ? `${url.pathname}${url.search}${url.hash}` : null;
+  } catch {
+    return null;
+  }
 }
 
 export function isInside(url: string, origin: string | null) {

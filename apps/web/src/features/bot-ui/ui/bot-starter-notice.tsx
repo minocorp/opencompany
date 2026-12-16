@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 
 export function BotStarterNotice({ workspaceId, botId }: { workspaceId: string; botId: string }) {
   const queryClient = useQueryClient();
@@ -9,7 +8,7 @@ export function BotStarterNotice({ workspaceId, botId }: { workspaceId: string; 
   const bot = bots.find(({ id }) => id === botId);
   const options = {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.bots.list.key() }),
-    onError: (error: Error) => toast.error(errorMessage(error)),
+    onError: toastError,
   };
   const block = useMutation(orpc.bots.block.mutationOptions(options));
   const unblock = useMutation(orpc.bots.unblock.mutationOptions(options));

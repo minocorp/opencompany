@@ -13,12 +13,12 @@ import {
 import type { Database } from '@opencompany/db';
 import { botGrant, type Actor } from '../../auth/actor.ts';
 import type { Context } from '../../orpc/base.ts';
-import { attendee, human } from '../../orpc/base.ts';
+import { attendee, human, requireBotActor } from '../../orpc/base.ts';
 import { voiceSecondsToday } from '../bots/usage.ts';
 import { requireChannel } from '../channels/access.ts';
 import { requireMember } from '../workspaces/access.ts';
-import { requireCall, requireMedia } from './access.ts';
-import { findCall, markLeft } from './model.ts';
+import { requireCall, requireMedia, requireOpenCall } from './access.ts';
+import { announceCall, findCall, markLeft } from './model.ts';
 
 const CallBot = z.object({ callId: z.uuid(), botId: z.uuid() });
 
@@ -46,12 +46,6 @@ const Transcript = z.object({
 
 type Call = Awaited<ReturnType<typeof requireCall>>;
 
-async function announce(context: Context, call: Pick<Call, 'id' | 'workspaceId'>) {
-  await context.events.write(context.actor?.id ?? null, async (_tx, emit) => {
-    emit(call.workspaceId, { type: 'call.updated', data: { callId: call.id } });
-  });
-}
-
 export async function seatedBots(db: Database, callId: string) {
   const rows = await db
     .select({ botId: callBots.botId })
@@ -66,12 +60,6 @@ async function seatOf(db: Database, callId: string, botId: string) {
     .from(callBots)
     .where(and(eq(callBots.callId, callId), eq(callBots.botId, botId)));
   return seat ?? null;
-}
-
-async function requireOpenCall(db: Database, callId: string, actor: Actor) {
-  const call = await requireCall(db, callId, actor);
-  if (call.endedAt) throw new ORPCError('CONFLICT', { message: 'The call has ended' });
-  return call;
 }
 
 async function requirePresent(db: Database, callId: string, userId: string) {
@@ -120,7 +108,7 @@ export async function admitBot(context: Context, call: Call, botId: string) {
     .insert(callBots)
     .values({ callId: call.id, botId, invitedBy: null })
     .onConflictDoNothing();
-  await announce(context, call);
+  await announceCall(context.events, context.actor?.id ?? null, call);
   return { listening: true, muted: false };
 }
 
@@ -149,7 +137,7 @@ async function inviteBot(
       target: [callBots.callId, callBots.botId],
       set: { invitedBy: context.actor.id, removedAt: null, removedBy: null },
     });
-  await announce(context, call);
+  await announceCall(context.events, context.actor.id, call);
   const details = await findCall(context.db, call.id);
   const outcome = await context.bots.invoke({
     botId,
@@ -176,7 +164,7 @@ async function inviteBot(
         sql`not exists (select 1 from ${callParticipants} where ${callParticipants.callId} = ${call.id} and ${callParticipants.userId} = ${botId})`,
       ),
     );
-  await announce(context, call);
+  await announceCall(context.events, context.actor.id, call);
   return { status: outcome.status === 'completed' ? 'declined' : 'unavailable' };
 }
 
@@ -226,7 +214,7 @@ export const callBotProcedures = {
         .set(permissions)
         .where(and(eq(callBots.callId, call.id), eq(callBots.botId, input.botId)));
       await media.permit(call.id, input.botId, permissions);
-      await announce(context, call);
+      await announceCall(context.events, context.actor.id, call);
     }),
 
   removeBot: attendee
@@ -253,7 +241,7 @@ export const callBotProcedures = {
       await context.events.write(context.actor.id, (tx, emit) =>
         markLeft(tx, emit, call.id, input.botId),
       );
-      await announce(context, call);
+      await announceCall(context.events, context.actor.id, call);
     }),
 
   transcripts: {
@@ -270,8 +258,7 @@ export const callBotProcedures = {
       .input(z.object({ callId: z.uuid(), segments: z.array(Segment).min(1).max(100) }))
       .output(z.void())
       .handler(async ({ input, context }) => {
-        if (context.actor.kind !== 'bot')
-          throw new ORPCError('FORBIDDEN', { message: 'Only bots save transcripts' });
+        requireBotActor(context.actor, 'Only bots save transcripts');
         const call = await requireOpenCall(context.db, input.callId, context.actor);
         const seat = await requireSeat(context.db, call.id, context.actor.id);
         if (!seat.listening)
@@ -308,7 +295,7 @@ export const callBotProcedures = {
             },
             setWhere: sql`${callTranscripts.botId} = ${context.actor.id} and not ${callTranscripts.final}`,
           });
-        if (!existing) await announce(context, call);
+        if (!existing) await announceCall(context.events, context.actor.id, call);
       }),
 
     list: attendee

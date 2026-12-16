@@ -1,15 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { MicIcon, MicOffIcon, VideoIcon, VideoOffIcon } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import { Input } from '@opencompany/ui/components/input';
 import { Spinner } from '@opencompany/ui/components/spinner';
 import { callLinkQuery, devicePreference, type CallLinkLookup } from '@/entities/call';
 import { CallProvider, CallStage, useCallSession } from '@/features/call';
-import { auth, client, errorMessage, orpc } from '@/shared/api';
+import { auth, client, errorMessage, orpc, toastError } from '@/shared/api';
 import { useDocumentTitle } from '@/shared/lib';
+import { AuthScreen, LoadingScreen } from '@/shared/ui';
+import { callToJoin } from '../lib/admission.ts';
 
 export function CallLinkPage({ code }: { code: string }) {
   return (
@@ -21,9 +23,9 @@ export function CallLinkPage({ code }: { code: string }) {
 
 function Screen({ children }: { children: ReactNode }) {
   return (
-    <main className="flex min-h-svh items-center justify-center p-6">
+    <AuthScreen>
       <div className="grid w-full max-w-sm gap-6 p-6">{children}</div>
-    </main>
+    </AuthScreen>
   );
 }
 
@@ -44,12 +46,7 @@ function CallLink({ code }: { code: string }) {
         <Heading title="This link doesn’t work" detail={errorMessage(lookup.error)} />
       </Screen>
     );
-  if (!lookup.data)
-    return (
-      <main className="flex min-h-svh items-center justify-center">
-        <Spinner />
-      </main>
-    );
+  if (!lookup.data) return <LoadingScreen />;
 
   const link = lookup.data;
   if (session.callId)
@@ -127,7 +124,7 @@ function Lobby({ code, link }: { code: string; link: CallLinkLookup }) {
   const enter = useMutation(
     orpc.callLinks.enter.mutationOptions({
       onSuccess: (call) => void session.join(call.id),
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
   const knock = useMutation({
@@ -139,10 +136,10 @@ function Lobby({ code, link }: { code: string; link: CallLinkLookup }) {
       return client.callLinks.knock({ code });
     },
     onSuccess: (request) => setRequestId(request.id),
-    onError: (error) => toast.error(errorMessage(error)),
+    onError: toastError,
   });
 
-  if (requestId) return <Waiting requestId={requestId} onDenied={() => setRequestId(null)} />;
+  if (requestId) return <Waiting requestId={requestId} onEnd={() => setRequestId(null)} />;
 
   if (link.access === 'member')
     return (
@@ -215,21 +212,25 @@ function Lobby({ code, link }: { code: string; link: CallLinkLookup }) {
   );
 }
 
-function Waiting({ requestId, onDenied }: { requestId: string; onDenied: () => void }) {
-  const session = useCallSession();
+function Waiting({ requestId, onEnd }: { requestId: string; onEnd: () => void }) {
+  const { join } = useCallSession();
+  const tried = useRef<string | null>(null);
   const { data: request } = useQuery({
     ...orpc.callLinks.request.queryOptions({ input: { requestId } }),
     refetchInterval: 2000,
   });
 
   useEffect(() => {
-    if (request?.status === 'admitted' && request.callId && !session.callId && !session.connecting)
-      void session.join(request.callId);
+    const callId = callToJoin(request, tried.current);
+    if (request && callId) {
+      tried.current = request.id;
+      void join(callId).then(onEnd);
+    }
     if (request?.status === 'denied') {
       toast.error('Nobody let you in this time');
-      onDenied();
+      onEnd();
     }
-  }, [request, session, onDenied]);
+  }, [request, join, onEnd]);
 
   return (
     <div className="grid justify-items-center gap-3 text-center">

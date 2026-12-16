@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { unknownBot } from '@/entities/member';
 import { RunCard, runsQuery } from '@/entities/run';
 import type { RowContext } from './message-row.tsx';
 
@@ -22,7 +23,7 @@ export function RunStrip({
         <RunCard
           key={run.id}
           run={run}
-          botName={context.members.get(run.botId)?.name ?? 'A bot'}
+          botName={context.members.get(run.botId)?.name ?? unknownBot}
           canStop={run.requestedBy === context.viewerId || context.canModerate}
         />
       ))}

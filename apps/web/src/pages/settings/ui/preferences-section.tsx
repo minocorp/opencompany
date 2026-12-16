@@ -7,7 +7,7 @@ import { cn } from '@opencompany/ui/lib/utils';
 import { callsAvailableQuery, devicePreference } from '@/entities/call';
 import { NotificationsSwitch, useNotificationsHint } from '@/features/push-notifications';
 import { desktop, modifierKey } from '@/shared/lib';
-import { Section, SettingRow } from './section.tsx';
+import { SettingRow, SettingsSection } from './section.tsx';
 
 const themes = [
   { value: 'light', label: 'Light', icon: SunIcon },
@@ -27,7 +27,7 @@ export function PreferencesSection() {
 
   return (
     <>
-      <Section title="Appearance" description="Saved on this device.">
+      <SettingsSection title="Appearance" description="Saved on this device.">
         <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-3 p-4">
           {themes.map(({ value, label, icon: Icon }) => (
             <button
@@ -46,8 +46,8 @@ export function PreferencesSection() {
             </button>
           ))}
         </div>
-      </Section>
-      <Section title="Notifications" description="Saved on this device.">
+      </SettingsSection>
+      <SettingsSection title="Notifications" description="Saved on this device.">
         <SettingRow
           label="Desktop notifications"
           htmlFor="push-notifications"
@@ -60,9 +60,9 @@ export function PreferencesSection() {
         >
           <NotificationsSwitch id="push-notifications" />
         </SettingRow>
-      </Section>
+      </SettingsSection>
       {calls?.available && (
-        <Section title="Calls" description="How you join a call on this device.">
+        <SettingsSection title="Calls" description="How you join a call on this device.">
           <SettingRow
             label="Join with microphone on"
             htmlFor="call-microphone"
@@ -81,7 +81,7 @@ export function PreferencesSection() {
               onCheckedChange={(on) => setDevice('camera', on)}
             />
           </SettingRow>
-        </Section>
+        </SettingsSection>
       )}
     </>
   );

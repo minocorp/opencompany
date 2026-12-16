@@ -5,14 +5,16 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
 import {
+  descendantIds,
   documentLink,
   documentsQuery,
   type DocumentSummary,
   documentTitle,
+  isDescendantOf,
 } from '@/entities/document';
 import type { Viewer } from '@/entities/session';
-import type { Workspace } from '@/entities/workspace';
-import { errorMessage, orpc } from '@/shared/api';
+import { canManage, type Workspace } from '@/entities/workspace';
+import { orpc, toastError } from '@/shared/api';
 import { copyText } from '@/shared/lib';
 import { menuActions } from '@/shared/ui';
 import { useCreateDocument } from '../model/create.ts';
@@ -35,13 +37,13 @@ export function useDocumentActions(
     orpc.documents.delete.mutationOptions({
       onSuccess: () => {
         toast.success(`Deleted ${documentTitle(document)}`);
-        if (activeId && isInside(documents, activeId, document.id))
+        if (activeId && isDescendantOf(documents, activeId, document.id))
           void navigate({ to: '/$workspace', params: { workspace: workspace.slug } });
       },
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
-  const subpages = countSubpages(documents, document.id);
+  const subpages = descendantIds(documents, document.id).size - 1;
 
   const actions = menuActions(
     { label: 'Add subpage', icon: FilePlusIcon, onSelect: () => create(document.id) },
@@ -51,7 +53,7 @@ export function useDocumentActions(
       onSelect: () => void copyText(documentLink(workspace.slug, document.id), 'Link copied'),
     },
     { label: 'Move to…', icon: FolderInputIcon, onSelect: () => setDialog('move') },
-    (document.creatorId === viewer.id || workspace.role !== 'member') && {
+    canManage(workspace, document.creatorId, viewer.id) && {
       label: 'Delete',
       icon: Trash2Icon,
       destructive: true,
@@ -83,18 +85,4 @@ export function useDocumentActions(
     </>
   );
   return { actions, dialogs };
-}
-
-function isInside(documents: DocumentSummary[], documentId: string, ancestorId: string) {
-  const byId = new Map(documents.map((document) => [document.id, document]));
-  for (let current = byId.get(documentId); current;) {
-    if (current.id === ancestorId) return true;
-    current = current.parentId ? byId.get(current.parentId) : undefined;
-  }
-  return false;
-}
-
-function countSubpages(documents: DocumentSummary[], documentId: string): number {
-  const children = documents.filter((document) => document.parentId === documentId);
-  return children.reduce((total, child) => total + 1 + countSubpages(documents, child.id), 0);
 }

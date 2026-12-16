@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { useCallback } from 'react';
 import type { DocumentSummary } from '@/entities/document';
-import { errorMessage, orpc, type Inputs } from '@/shared/api';
+import { orpc, toastError, type Inputs } from '@/shared/api';
 
 type DocumentChanges = Omit<Inputs['documents']['update'], 'documentId' | 'afterId'>;
 
@@ -25,12 +25,15 @@ export function useUpdateDocument() {
             ),
         );
       },
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
       onSettled: () => queryClient.invalidateQueries({ queryKey: orpc.documents.list.key() }),
     }),
   );
-  return (
-    document: Pick<DocumentSummary, 'id'>,
-    changes: DocumentChanges & { afterId?: string | null },
-  ) => mutate({ documentId: document.id, ...changes });
+  return useCallback(
+    (
+      document: Pick<DocumentSummary, 'id'>,
+      changes: DocumentChanges & { afterId?: string | null },
+    ) => mutate({ documentId: document.id, ...changes }),
+    [mutate],
+  );
 }

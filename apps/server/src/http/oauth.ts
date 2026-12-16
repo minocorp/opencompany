@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { z } from 'zod';
-import { sessionCookie } from '../auth/cookie.ts';
 import { Challenge } from '../auth/desktop.ts';
 import { approve, redeemCode, refresh, revoke } from '../auth/oauth.ts';
 import {
@@ -13,8 +13,9 @@ import {
   registerClient,
   type OAuthClient,
 } from '../auth/oauth-clients.ts';
-import { validateSession } from '../auth/sessions.ts';
 import type { Services } from '../services.ts';
+import { parseJson } from './json.ts';
+import { signedInHuman } from './signed-in.ts';
 
 /**
  * opencompany is its own OAuth authorization server for /mcp (MCP authorization, 2026-07-28).
@@ -27,6 +28,8 @@ export const protectedResourceMetadataUrl = (issuer: string) =>
 const scopes = ['read', 'write'];
 
 const noStore = { 'Cache-Control': 'no-store', Pragma: 'no-cache' };
+
+const limited = bodyLimit({ maxSize: 64 * 1024 });
 
 const Params = z.looseObject({
   client_id: z.string().min(1).max(2000),
@@ -131,12 +134,6 @@ export function oauth(services: Services) {
     };
   }
 
-  async function signedIn(c: Context) {
-    const token = sessionCookie.read(c.req.raw.headers);
-    const session = token ? await validateSession(db, token) : null;
-    return session?.user.kind === 'human' ? session.user : null;
-  }
-
   const wellKnown = new Hono()
     .use(cors())
     .get('/oauth-protected-resource', (c) => c.json(resourceMetadata))
@@ -144,9 +141,9 @@ export function oauth(services: Services) {
     .get('/oauth-authorization-server', (c) => c.json(serverMetadata));
 
   const endpoints = new Hono()
-    .use('/token', cors())
-    .use('/register', cors())
-    .use('/revoke', cors())
+    .use('/token', cors(), limited)
+    .use('/register', cors(), limited)
+    .use('/revoke', cors(), limited)
     .post('/token', async (c) => {
       const form = await formOf(c);
       const fail = (error: string) => c.json({ error }, 400, noStore);
@@ -170,7 +167,7 @@ export function oauth(services: Services) {
       return fail('unsupported_grant_type');
     })
     .post('/register', async (c) => {
-      const input = Registration.safeParse(await c.req.json().catch(() => null));
+      const input = await parseJson(c, Registration);
       if (!input.success) return c.json({ error: 'invalid_client_metadata' }, 400);
       if (!input.data.redirect_uris.every(isRedirectUri))
         return c.json({ error: 'invalid_redirect_uri' }, 400);
@@ -198,8 +195,9 @@ export function oauth(services: Services) {
 
   /** Called by the consent page in the web app, with the person's session. */
   const consent = new Hono()
+    .use(limited)
     .post('/check', async (c) => {
-      if (!(await signedIn(c))) return c.json({ error: 'unauthorized' }, 401);
+      if (!(await signedInHuman(db, c))) return c.json({ error: 'unauthorized' }, 401);
       const checked = await check(await c.req.json().catch(() => null));
       if (checked.kind === 'invalid') return c.json({ error: checked.error }, 400);
       if (checked.kind === 'redirect') return c.json({ redirect: checked.url });
@@ -210,9 +208,9 @@ export function oauth(services: Services) {
       });
     })
     .post('/', async (c) => {
-      const person = await signedIn(c);
+      const person = await signedInHuman(db, c);
       if (!person) return c.json({ error: 'unauthorized' }, 401);
-      const decision = Decision.safeParse(await c.req.json().catch(() => null));
+      const decision = await parseJson(c, Decision);
       if (!decision.success) return c.json({ error: 'invalid_request' }, 400);
       const checked = await check(decision.data.params);
       if (checked.kind === 'invalid') return c.json({ error: checked.error }, 400);

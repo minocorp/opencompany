@@ -6,10 +6,12 @@ export const id = () =>
     .primaryKey()
     .default(sql`uuidv7()`);
 
-export const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+export const timestamptz = () => timestamp({ withTimezone: true });
+
+export const createdAt = () => timestamptz().notNull().defaultNow();
 
 export const updatedAt = () =>
-  timestamp({ withTimezone: true })
+  timestamptz()
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date());

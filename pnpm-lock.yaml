@@ -186,6 +186,33 @@ catalogs:
     '@base-ui/react':
       specifier: ^1.9.0
       version: 1.9.0
+    '@electric-sql/pglite':
+      specifier: 0.6.3
+      version: 0.6.3
+    '@hocuspocus/provider':
+      specifier: 4.10.0
+      version: 4.10.0
+    '@hocuspocus/server':
+      specifier: 4.10.0
+      version: 4.10.0
+    '@orpc/client':
+      specifier: 2.0.0-beta.55
+      version: 2.0.0-beta.55
+    '@orpc/contract':
+      specifier: 2.0.0-beta.55
+      version: 2.0.0-beta.55
+    '@orpc/mcp':
+      specifier: 2.0.0-beta.55
+      version: 2.0.0-beta.55
+    '@orpc/openapi':
+      specifier: 2.0.0-beta.55
+      version: 2.0.0-beta.55
+    '@orpc/server':
+      specifier: 2.0.0-beta.55
+      version: 2.0.0-beta.55
+    '@orpc/tanstack-query':
+      specifier: 2.0.0-beta.55
+      version: 2.0.0-beta.55
     '@storybook/addon-a11y':
       specifier: 11.0.5
       version: 11.0.5
@@ -204,6 +231,51 @@ catalogs:
     '@tailwindcss/vite':
       specifier: ^4.3.5
       version: 4.3.5
+    '@tiptap/core':
+      specifier: 3.35.2
+      version: 3.35.2
+    '@tiptap/extension-code-block':
+      specifier: 3.35.2
+      version: 3.35.2
+    '@tiptap/extension-code-block-lowlight':
+      specifier: 3.35.2
+      version: 3.35.2
+    '@tiptap/extension-collaboration':
+      specifier: 3.35.2
+      version: 3.35.2
+    '@tiptap/extension-collaboration-caret':
+      specifier: 3.35.2
+      version: 3.35.2
+    '@tiptap/extension-image':
+      specifier: 3.35.2
+      version: 3.35.2
+    '@tiptap/extension-list':
+      specifier: 3.35.2
+      version: 3.35.2
+    '@tiptap/extension-mention':
+      specifier: 3.35.2
+      version: 3.35.2
+    '@tiptap/extension-table':
+      specifier: 3.35.2
+      version: 3.35.2
+    '@tiptap/extensions':
+      specifier: 3.35.2
+      version: 3.35.2
+    '@tiptap/markdown':
+      specifier: 3.35.2
+      version: 3.35.2
+    '@tiptap/pm':
+      specifier: 3.35.2
+      version: 3.35.2
+    '@tiptap/react':
+      specifier: 3.35.2
+      version: 3.35.2
+    '@tiptap/starter-kit':
+      specifier: 3.35.2
+      version: 3.35.2
+    '@tiptap/suggestion':
+      specifier: 3.35.2
+      version: 3.35.2
     '@types/node':
       specifier: ^26.0.0
       version: 26.6.12
@@ -225,9 +297,15 @@ catalogs:
     drizzle-orm:
       specifier: 1.0.0-rc.6
       version: 1.0.0-rc.6
+    emojibase-data:
+      specifier: 18.0.0
+      version: 18.0.0
     lucide-react:
       specifier: ^1.91.0
       version: 1.91.0
+    next-themes:
+      specifier: 0.4.6
+      version: 0.4.6
     playwright:
       specifier: 1.66.0
       version: 1.66.0
@@ -240,12 +318,18 @@ catalogs:
     react-dom:
       specifier: ^19.3.1
       version: 19.3.1
+    sonner:
+      specifier: 2.0.8
+      version: 2.0.8
     storybook:
       specifier: 11.0.5
       version: 11.0.5
     tailwindcss:
       specifier: ^4.3.5
       version: 4.3.5
+    yjs:
+      specifier: 13.6.33
+      version: 13.6.33
     zod:
       specifier: ^4.6.7
       version: 4.6.7
@@ -304,7 +388,7 @@ importers:
         specifier: 3.1189.0
         version: 3.1189.0
       '@hocuspocus/server':
-        specifier: 4.10.0
+        specifier: 'catalog:'
         version: 4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       '@hono/node-server':
         specifier: 2.1.11
@@ -325,19 +409,19 @@ importers:
         specifier: workspace:*
         version: link:../../packages/protocol
       '@orpc/client':
-        specifier: 2.0.0-beta.55
+        specifier: 'catalog:'
         version: 2.0.0-beta.55
       '@orpc/contract':
-        specifier: 2.0.0-beta.55
+        specifier: 'catalog:'
         version: 2.0.0-beta.55
       '@orpc/mcp':
-        specifier: 2.0.0-beta.55
+        specifier: 'catalog:'
         version: 2.0.0-beta.55(@modelcontextprotocol/server@2.5.0)(crossws@0.4.17)
       '@orpc/openapi':
-        specifier: 2.0.0-beta.55
+        specifier: 'catalog:'
         version: 2.0.0-beta.55(crossws@0.4.17)
       '@orpc/server':
-        specifier: 2.0.0-beta.55
+        specifier: 'catalog:'
         version: 2.0.0-beta.55(crossws@0.4.17)
       croner:
         specifier: 11.1.0
@@ -376,14 +460,14 @@ importers:
         specifier: 1.0.7
         version: 1.0.7(yjs@13.6.33)
       yjs:
-        specifier: 13.6.33
+        specifier: 'catalog:'
         version: 13.6.33
       zod:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@electric-sql/pglite':
-        specifier: 0.6.3
+        specifier: 'catalog:'
         version: 0.6.3
       '@modelcontextprotocol/client':
         specifier: 2.5.0
@@ -419,7 +503,7 @@ importers:
         specifier: 1.8.0
         version: 1.8.0
       '@hocuspocus/provider':
-        specifier: 4.10.0
+        specifier: 'catalog:'
         version: 4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       '@json-render/react':
         specifier: 0.24.0
@@ -437,10 +521,10 @@ importers:
         specifier: workspace:*
         version: link:../../packages/ui
       '@orpc/client':
-        specifier: 2.0.0-beta.55
+        specifier: 'catalog:'
         version: 2.0.0-beta.55
       '@orpc/tanstack-query':
-        specifier: 2.0.0-beta.55
+        specifier: 'catalog:'
         version: 2.0.0-beta.55(@tanstack/query-core@5.108.7)(crossws@0.4.17)
       '@tanstack/react-form':
         specifier: 1.33.6
@@ -452,31 +536,31 @@ importers:
         specifier: 1.171.0
         version: 1.171.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tiptap/core':
-        specifier: 3.35.2
+        specifier: 'catalog:'
         version: 3.35.2(@tiptap/pm@3.35.2)
       '@tiptap/extension-code-block':
-        specifier: 3.35.2
+        specifier: 'catalog:'
         version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
       '@tiptap/extension-code-block-lowlight':
-        specifier: 3.35.2
+        specifier: 'catalog:'
         version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/extension-code-block@3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)(highlight.js@11.12.0)(lowlight@3.3.0)
       '@tiptap/extension-collaboration':
-        specifier: 3.35.2
+        specifier: 'catalog:'
         version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)(@tiptap/y-tiptap@3.3.2(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.3)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(yjs@13.6.33)
       '@tiptap/extension-collaboration-caret':
-        specifier: 3.35.2
+        specifier: 'catalog:'
         version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)(@tiptap/y-tiptap@3.3.2(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.3)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))
       '@tiptap/extensions':
-        specifier: 3.35.2
+        specifier: 'catalog:'
         version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
       '@tiptap/pm':
-        specifier: 3.35.2
+        specifier: 'catalog:'
         version: 3.35.2
       '@tiptap/react':
-        specifier: 3.35.2
+        specifier: 'catalog:'
         version: 3.35.2(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tiptap/suggestion':
-        specifier: 3.35.2
+        specifier: 'catalog:'
         version: 3.35.2(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
       highlight.js:
         specifier: 11.12.0
@@ -491,7 +575,7 @@ importers:
         specifier: 'catalog:'
         version: 1.91.0(@types/react@19.3.3)(react@19.3.1)
       next-themes:
-        specifier: 0.4.6
+        specifier: 'catalog:'
         version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       pdfjs-dist:
         specifier: 6.5.438
@@ -512,13 +596,13 @@ importers:
         specifier: 4.0.1
         version: 4.0.1(supports-color@7.2.0)
       sonner:
-        specifier: 2.0.8
+        specifier: 'catalog:'
         version: 2.0.8(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       virtua:
         specifier: 0.56.0
         version: 0.56.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       yjs:
-        specifier: 13.6.33
+        specifier: 'catalog:'
         version: 13.6.33
       zod:
         specifier: 'catalog:'
@@ -546,7 +630,7 @@ importers:
         specifier: 'catalog:'
         version: 6.3.1(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(typescript@5.9.3)(yaml@2.9.1))
       emojibase-data:
-        specifier: 18.0.0
+        specifier: 'catalog:'
         version: 18.0.0(emojibase@18.0.0)
       steiger:
         specifier: 0.10.0
@@ -562,7 +646,7 @@ importers:
         version: 4.3.0
     devDependencies:
       '@electric-sql/pglite':
-        specifier: 0.6.3
+        specifier: 'catalog:'
         version: 0.6.3
       '@types/node':
         specifier: 'catalog:'
@@ -574,34 +658,34 @@ importers:
   packages/editor:
     dependencies:
       '@tiptap/core':
-        specifier: 3.35.2
+        specifier: 'catalog:'
         version: 3.35.2(@tiptap/pm@3.35.2)
       '@tiptap/extension-image':
-        specifier: 3.35.2
+        specifier: 'catalog:'
         version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))
       '@tiptap/extension-list':
-        specifier: 3.35.2
+        specifier: 'catalog:'
         version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
       '@tiptap/extension-mention':
-        specifier: 3.35.2
+        specifier: 'catalog:'
         version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)(@tiptap/suggestion@3.35.2(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2))
       '@tiptap/extension-table':
-        specifier: 3.35.2
+        specifier: 'catalog:'
         version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
       '@tiptap/markdown':
-        specifier: 3.35.2
+        specifier: 'catalog:'
         version: 3.35.2(@tiptap/core@3.35.2(@tiptap/pm@3.35.2))(@tiptap/pm@3.35.2)
       '@tiptap/pm':
-        specifier: 3.35.2
+        specifier: 'catalog:'
         version: 3.35.2
       '@tiptap/starter-kit':
-        specifier: 3.35.2
+        specifier: 'catalog:'
         version: 3.35.2
       '@tiptap/y-tiptap':
         specifier: 3.3.2
         version: 3.3.2(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.3)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       yjs:
-        specifier: 13.6.33
+        specifier: 'catalog:'
         version: 13.6.33
     devDependencies:
       '@types/node':
@@ -620,7 +704,7 @@ importers:
         specifier: ^4.10.0
         version: 4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       '@orpc/client':
-        specifier: 2.0.0-beta.55
+        specifier: 'catalog:'
         version: 2.0.0-beta.55
       '@tiptap/core':
         specifier: ^3.35.2
@@ -702,13 +786,13 @@ importers:
         specifier: 'catalog:'
         version: 1.91.0(@types/react@19.3.3)(react@19.3.1)
       next-themes:
-        specifier: 0.4.6
+        specifier: 'catalog:'
         version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       shadcn:
         specifier: 4.24.1
         version: 4.24.1(supports-color@7.2.0)
       sonner:
-        specifier: 2.0.8
+        specifier: 'catalog:'
         version: 2.0.8(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       tw-animate-css:
         specifier: 1.4.0
@@ -748,7 +832,7 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(playwright@1.66.0)(vitest@5.1.2)
       emojibase-data:
-        specifier: 18.0.0
+        specifier: 'catalog:'
         version: 18.0.0(emojibase@18.0.0)
       playwright:
         specifier: 'catalog:'

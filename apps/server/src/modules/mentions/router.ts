@@ -1,18 +1,12 @@
-import { and, desc, eq, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { z } from 'zod';
-import {
-  channelMembers,
-  channels,
-  mentions as table,
-  messages,
-  notifications,
-} from '@opencompany/db/schema';
+import { channels, mentions as table, messages, notifications } from '@opencompany/db/schema';
 import { authenticated } from '../../orpc/base.ts';
 import { Message, messageColumns } from '../messages/model.ts';
 import { requireMember } from '../workspaces/access.ts';
-import { openKinds } from '../channels/access.ts';
-import { markNotificationsRead } from '../inbox/router.ts';
+import { visibleTo } from '../channels/access.ts';
+import { markNotificationsRead } from '../inbox/model.ts';
 
 const Mention = z.object({ message: Message, readAt: z.date().nullable() });
 
@@ -41,18 +35,11 @@ export const mentions = {
         .from(table)
         .innerJoin(messages, eq(messages.id, table.messageId))
         .innerJoin(channels, eq(channels.id, messages.channelId))
-        .leftJoin(
-          channelMembers,
-          and(
-            eq(channelMembers.channelId, channels.id),
-            eq(channelMembers.userId, context.actor.id),
-          ),
-        )
         .where(
           and(
             eq(table.userId, context.actor.id),
             eq(channels.workspaceId, input.workspaceId),
-            or(inArray(channels.kind, openKinds), isNotNull(channelMembers.userId)),
+            visibleTo(context.actor.id),
             input.status === 'unread' ? isNull(table.readAt) : undefined,
             input.before ? lt(table.messageId, input.before) : undefined,
           ),

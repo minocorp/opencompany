@@ -7,11 +7,10 @@ import {
   pgEnum,
   snakeCase,
   text,
-  timestamp,
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createdAt, id, updatedAt } from './columns.ts';
+import { createdAt, id, timestamptz, updatedAt } from './columns.ts';
 
 export type StoredImage = { id: string; contentType: string; size: number };
 
@@ -25,11 +24,11 @@ export const users = snakeCase.table(
     name: text().notNull(),
     email: text().unique(),
     passwordHash: text(),
-    emailVerifiedAt: timestamp({ withTimezone: true }),
+    emailVerifiedAt: timestamptz(),
     avatar: jsonb().$type<StoredImage>(),
     statusEmoji: text(),
     statusText: text(),
-    statusExpiresAt: timestamp({ withTimezone: true }),
+    statusExpiresAt: timestamptz(),
     timeZone: text(),
     timeZoneAutomatic: boolean().notNull().default(true),
     createdAt: createdAt(),
@@ -43,20 +42,23 @@ export const users = snakeCase.table(
   ],
 );
 
+export const userRef = () =>
+  uuid()
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' });
+
 export const sessions = snakeCase.table(
   'sessions',
   {
     id: id(),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    userId: userRef(),
     tokenHash: text().notNull().unique(),
     userAgent: text(),
-    expiresAt: timestamp({ withTimezone: true }).notNull(),
-    lastSeenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamptz().notNull(),
+    lastSeenAt: timestamptz().notNull().defaultNow(),
     createdAt: createdAt(),
   },
-  (table) => [index().on(table.userId)],
+  (table) => [index().on(table.userId), index().on(table.expiresAt)],
 );
 
 export const identityProvider = pgEnum('identity_provider', ['google']);
@@ -65,9 +67,7 @@ export const userIdentities = snakeCase.table(
   'user_identities',
   {
     id: id(),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    userId: userRef(),
     provider: identityProvider().notNull(),
     subject: text().notNull(),
     email: text().notNull(),
@@ -83,11 +83,9 @@ export const passwordResets = snakeCase.table(
   'password_resets',
   {
     id: id(),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    userId: userRef(),
     tokenHash: text().notNull().unique(),
-    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    expiresAt: timestamptz().notNull(),
     createdAt: createdAt(),
   },
   (table) => [index().on(table.userId)],
@@ -97,12 +95,10 @@ export const desktopSignIns = snakeCase.table(
   'desktop_sign_ins',
   {
     id: id(),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    userId: userRef(),
     codeHash: text().notNull().unique(),
     challenge: text().notNull(),
-    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    expiresAt: timestamptz().notNull(),
     createdAt: createdAt(),
   },
   (table) => [index().on(table.userId)],
@@ -112,13 +108,11 @@ export const apiKeys = snakeCase.table(
   'api_keys',
   {
     id: id(),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    userId: userRef(),
     name: text().notNull(),
     preview: text().notNull(),
     tokenHash: text().notNull().unique(),
-    lastUsedAt: timestamp({ withTimezone: true }),
+    lastUsedAt: timestamptz(),
     createdAt: createdAt(),
   },
   (table) => [index().on(table.userId)],

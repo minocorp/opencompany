@@ -2,9 +2,10 @@ import { and, desc, eq, gt, ne } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
-import { sessions, userIdentities, users } from '@opencompany/db/schema';
+import { oauthConnections, sessions, userIdentities, users } from '@opencompany/db/schema';
 import { hashPassword, verifyPassword } from '../../auth/password.ts';
-import { human } from '../../orpc/base.ts';
+import { deleteSessions } from '../../auth/sessions.ts';
+import { signedIn } from '../../orpc/base.ts';
 
 const Session = z.object({
   id: z.uuid(),
@@ -14,21 +15,19 @@ const Session = z.object({
   current: z.boolean(),
 });
 
-function otherSessions(userId: string, currentId: string | null) {
-  return currentId
-    ? and(eq(sessions.userId, userId), ne(sessions.id, currentId))
-    : eq(sessions.userId, userId);
+function otherSessions(userId: string, currentId: string) {
+  return and(eq(sessions.userId, userId), ne(sessions.id, currentId));
 }
 
 export const account = {
-  changePassword: human
+  changePassword: signedIn
     .meta(
       openapi({
         method: 'PUT',
         path: '/users/me/password',
         summary: 'Change or set your password',
         description:
-          'Signs you out everywhere else. An account that signs in only with Google sets its first password without `currentPassword`.',
+          'Signs you out everywhere else and disconnects connected apps. An account that signs in only with Google sets its first password without `currentPassword`.',
       }),
     )
     .input(
@@ -48,13 +47,15 @@ export const account = {
       if (!valid)
         throw new ORPCError('BAD_REQUEST', { message: 'Your current password is not right' });
       const passwordHash = await hashPassword(input.newPassword);
-      await context.db.transaction(async (tx) => {
+      const ended = await context.db.transaction(async (tx) => {
         await tx.update(users).set({ passwordHash }).where(eq(users.id, context.actor.id));
-        await tx.delete(sessions).where(otherSessions(context.actor.id, context.actor.sessionId));
+        await tx.delete(oauthConnections).where(eq(oauthConnections.userId, context.actor.id));
+        return deleteSessions(tx, otherSessions(context.actor.id, context.actor.sessionId));
       });
+      await context.revocations.endSessions(ended);
     }),
 
-  signInMethods: human
+  signInMethods: signedIn
     .meta(
       openapi({
         method: 'GET',
@@ -82,7 +83,7 @@ export const account = {
       return { password: Boolean(user?.passwordHash), google: google ?? null };
     }),
 
-  disconnectGoogle: human
+  disconnectGoogle: signedIn
     .meta(
       openapi({
         method: 'DELETE',
@@ -106,7 +107,7 @@ export const account = {
         );
     }),
 
-  sessions: human
+  sessions: signedIn
     .meta(
       openapi({
         method: 'GET',
@@ -129,7 +130,7 @@ export const account = {
       return rows.map((row) => ({ ...row, current: row.id === context.actor.sessionId }));
     }),
 
-  signOutSession: human
+  signOutSession: signedIn
     .meta(
       openapi({
         method: 'DELETE',
@@ -141,12 +142,14 @@ export const account = {
     .handler(async ({ input, context }) => {
       if (input.sessionId === context.actor.sessionId)
         throw new ORPCError('BAD_REQUEST', { message: 'Sign out of this device from the menu' });
-      await context.db
-        .delete(sessions)
-        .where(and(eq(sessions.id, input.sessionId), eq(sessions.userId, context.actor.id)));
+      const ended = await deleteSessions(
+        context.db,
+        and(eq(sessions.id, input.sessionId), eq(sessions.userId, context.actor.id)),
+      );
+      await context.revocations.endSessions(ended);
     }),
 
-  signOutOtherSessions: human
+  signOutOtherSessions: signedIn
     .meta(
       openapi({
         method: 'DELETE',
@@ -155,8 +158,8 @@ export const account = {
       }),
     )
     .handler(async ({ context }) => {
-      await context.db
-        .delete(sessions)
-        .where(otherSessions(context.actor.id, context.actor.sessionId));
+      await context.revocations.endSessions(
+        await deleteSessions(context.db, otherSessions(context.actor.id, context.actor.sessionId)),
+      );
     }),
 };

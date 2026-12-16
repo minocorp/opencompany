@@ -1,11 +1,19 @@
-import { closeCodes, protocolVersion } from '@opencompany/protocol/gateway';
-import { createClient, type ClientOptions } from './client.ts';
+import {
+  closeCodes,
+  protocolVersion,
+  subprotocol,
+  type CallFrame,
+  type ClientFrame,
+  type EventFrame,
+  type ServerFrame,
+} from '@opencompany/protocol/gateway';
+import { createClient, socketUrl, type ClientOptions } from './client.ts';
 import {
   answerDeferred,
+  logError,
   runCall,
   runEvent,
-  type CallFrame,
-  type EventFrame,
+  type ErrorReporter,
   type Handlers,
 } from './handlers.ts';
 
@@ -13,7 +21,7 @@ export type ServeOptions = Handlers & {
   concurrency?: number;
   types?: string[];
   signal?: AbortSignal;
-  onError?: (error: unknown, context: { id?: string; type?: string }) => void;
+  onError?: ErrorReporter;
   onStatus?: (status: 'connecting' | 'ready' | 'reconnecting' | 'closed', detail?: string) => void;
 };
 
@@ -34,24 +42,15 @@ const final = new Set<number>([
 
 const extendEvery = 20_000;
 
-type ServerFrame =
-  | { op: 'hello'; connectionId: string }
-  | ({ op: 'event' } & EventFrame)
-  | ({ op: 'call' } & CallFrame)
-  | { op: 'cancel'; id: string; runId: string }
-  | { op: 'error'; message: string };
-
 function gatewayUrl(options: ClientOptions) {
-  const url = new URL('/gateway', options.url);
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  const url = socketUrl('/gateway', options.url);
   url.searchParams.set('v', String(protocolVersion));
   return url;
 }
 
 export async function serve(connection: ClientOptions, options: ServeOptions): Promise<void> {
   const client = createClient(connection);
-  const report =
-    options.onError ?? ((error, context) => console.error('opencompany bot', context, error));
+  const report = options.onError ?? logError;
   const status = options.onStatus ?? (() => {});
   let attempt = 0;
   let lastClose: string | undefined;
@@ -77,12 +76,12 @@ export async function serve(connection: ClientOptions, options: ServeOptions): P
   function connect() {
     return new Promise<{ code: number; reason: string; ready: boolean }>((resolve) => {
       const socket = new WebSocket(gatewayUrl(connection), [
-        'opencompany.v1',
+        subprotocol,
         `bearer.${connection.token}`,
       ]);
       const work = new Map<string, AbortController>();
       let ready = false;
-      const send = (frame: Record<string, unknown>) => {
+      const send = (frame: ClientFrame) => {
         if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(frame));
       };
       const leaseTimer = setInterval(() => {
@@ -148,7 +147,11 @@ export async function serve(connection: ClientOptions, options: ServeOptions): P
         try {
           const outcome = await runCall(options, frame, controller.signal);
           if (!outcome.deferred) {
-            send({ op: 'respond', id: frame.id, result: outcome.result });
+            send({
+              op: 'respond',
+              id: frame.id,
+              result: outcome.result as Record<string, never>,
+            });
             return;
           }
           send({ op: 'defer', id: frame.id });

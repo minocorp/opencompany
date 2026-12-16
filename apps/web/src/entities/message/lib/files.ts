@@ -1,4 +1,5 @@
 import type { Attachment } from '../api/messages.ts';
+import { extensionLanguages } from './languages.ts';
 
 export type ViewerKind = 'image' | 'video' | 'pdf' | 'text' | 'markdown' | 'csv';
 
@@ -8,60 +9,13 @@ const videoTypes = /^video\/(?:mp4|webm)$/;
 export const fileUrl = (attachment: Pick<Attachment, 'id' | 'name'>) =>
   `/files/${attachment.id}/${encodeURIComponent(attachment.name)}`;
 
-const languages: Record<string, string> = {
-  txt: 'plaintext',
-  log: 'plaintext',
-  text: 'plaintext',
-  json: 'json',
-  jsonl: 'json',
-  js: 'javascript',
-  mjs: 'javascript',
-  cjs: 'javascript',
-  jsx: 'javascript',
-  ts: 'typescript',
-  mts: 'typescript',
-  tsx: 'typescript',
-  py: 'python',
-  rb: 'ruby',
-  go: 'go',
-  rs: 'rust',
-  java: 'java',
-  kt: 'kotlin',
-  swift: 'swift',
-  c: 'c',
-  h: 'c',
-  cpp: 'cpp',
-  cs: 'csharp',
-  php: 'php',
-  sh: 'bash',
-  bash: 'bash',
-  zsh: 'bash',
-  sql: 'sql',
-  html: 'xml',
-  xml: 'xml',
-  svg: 'xml',
-  css: 'css',
-  scss: 'scss',
-  yaml: 'yaml',
-  yml: 'yaml',
-  toml: 'ini',
-  ini: 'ini',
-  env: 'ini',
-  diff: 'diff',
-  patch: 'diff',
-  graphql: 'graphql',
-  md: 'markdown',
-  markdown: 'markdown',
-  csv: 'plaintext',
-};
-
 const textTypes =
   /^(?:text\/|application\/(?:json|xml|x-yaml|yaml|javascript|x-sh|sql|toml)(?:$|;))/;
 
 const extensionOf = (name: string) => name.slice(name.lastIndexOf('.') + 1).toLowerCase();
 
 export function languageOf({ name }: Pick<Attachment, 'name'>) {
-  return languages[extensionOf(name)] ?? 'plaintext';
+  return extensionLanguages[extensionOf(name)] ?? 'plaintext';
 }
 
 export function viewerKind({
@@ -75,7 +29,7 @@ export function viewerKind({
   if (extension === 'md' || extension === 'markdown' || contentType === 'text/markdown')
     return 'markdown';
   if (extension === 'csv' || contentType === 'text/csv') return 'csv';
-  if (extension in languages || textTypes.test(contentType)) return 'text';
+  if (extension in extensionLanguages || textTypes.test(contentType)) return 'text';
   return null;
 }
 

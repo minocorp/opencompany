@@ -93,7 +93,7 @@ function issueReference() {
   });
 }
 
-export type ExtensionOptions = {
+type ExtensionOptions = {
   mention?: Partial<MentionOptions>;
   nodeViews?: { mention?: NodeViewRenderer; issueReference?: NodeViewRenderer };
   collaborative?: boolean;

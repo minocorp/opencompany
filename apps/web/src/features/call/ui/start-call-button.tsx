@@ -1,10 +1,9 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { HeadphonesIcon } from 'lucide-react';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { activeCallsQuery, callsAvailableQuery } from '@/entities/call';
-import { errorMessage, orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { useCallSession } from '../model/call-session.tsx';
 
 export function StartCallButton({
@@ -23,7 +22,7 @@ export function StartCallButton({
   const start = useMutation(
     orpc.calls.start.mutationOptions({
       onSuccess: (call) => void session.join(call.id),
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
   if (!availability?.available) return null;

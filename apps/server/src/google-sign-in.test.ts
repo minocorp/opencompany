@@ -1,7 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
-import { createHarness, json, origin } from './testing/harness.ts';
-
-type Harness = Awaited<ReturnType<typeof createHarness>>;
+import { createHarness, json, origin, type Harness } from './testing/harness.ts';
 type Server = Awaited<ReturnType<Harness['startInstance']>>;
 
 function account(subject: string, email: string, emailVerified = true) {
@@ -56,6 +54,25 @@ describe('google sign-in', () => {
     const again = await viaGoogle(t, 'new');
     expect(again).toMatchObject({ status: 302, location: '/' });
     expect(again.session).toBeDefined();
+  });
+
+  it('only sends people back to this server', async () => {
+    t.googleAccounts.set('redirect', account('g-redirect', 'redirect@example.com'));
+    for (const redirect of [
+      '//evil.example',
+      '/\\evil.example',
+      '/\t/evil.example',
+      '/\n/evil.example',
+      '/.//evil.example',
+      '/..//evil.example',
+      '/a/..//evil.example',
+      '/%2e//evil.example',
+      '/./\\evil.example',
+    ])
+      expect(await viaGoogle(t, 'redirect', { redirect })).toMatchObject({
+        status: 302,
+        location: '/',
+      });
   });
 
   it('refuses a callback whose state does not match the browser', async () => {

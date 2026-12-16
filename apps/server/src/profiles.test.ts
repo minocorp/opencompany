@@ -1,28 +1,25 @@
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import type { Signal } from './live/live.ts';
-import { createHarness, origin } from './testing/harness.ts';
+import {
+  createHarness,
+  json,
+  openRoom,
+  origin,
+  type Harness,
+  type Member,
+} from './testing/harness.ts';
 
 describe('profiles, channel settings and presence', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
+  let t: Harness;
   let owner: Awaited<ReturnType<typeof t.signUp>>;
-  let alice: Awaited<ReturnType<typeof join>>;
-  let bob: Awaited<ReturnType<typeof join>>;
+  let alice: Member;
+  let bob: Member;
   let workspaceId: string;
-  let accounts = 0;
 
-  async function join() {
-    const person = await t.signUp(`person${++accounts}@example.com`);
-    const { token } = await owner.rpc.invitations.create({ workspaceId });
-    await person.rpc.invitations.accept({ token });
-    const { id, name } = await person.rpc.users.me();
-    return { ...person, id, name };
-  }
+  const join = () => t.join(owner, workspaceId);
 
-  async function room(name: string, kind: 'public' | 'private' = 'public') {
-    const created = await alice.rpc.channels.create({ workspaceId, name, kind });
-    if (kind === 'public') await bob.rpc.channels.join({ channelId: created.id });
-    return created.id;
-  }
+  const room = (name: string, kind?: 'public' | 'private') =>
+    openRoom({ workspaceId, creator: alice, joiner: bob }, name, kind);
 
   const memberOf = async (person: typeof alice, userId: string) =>
     (await person.rpc.members.list({ workspaceId })).find((member) => member.userId === userId);
@@ -57,6 +54,23 @@ describe('profiles, channel settings and presence', () => {
       ]);
 
       expect((await alice.rpc.users.updateProfile({ status: null })).status).toBeNull();
+    });
+
+    it('takes names of up to 100 characters wherever a name is set', async () => {
+      const person = await join();
+      const long = 'n'.repeat(100);
+      expect(await person.rpc.users.updateProfile({ name: long })).toMatchObject({ name: long });
+      await expect(person.rpc.users.updateProfile({ name: `${long}n` })).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+      });
+      expect((await t.fetch('/auth/guest', json({ name: long }))).status).toBe(201);
+      const signUp = (name: string) =>
+        t.fetch(
+          '/auth/sign-up',
+          json({ name, email: `${name.length}@example.com`, password: 'correct-horse-battery' }),
+        );
+      expect((await signUp(long)).status).toBe(201);
+      expect((await signUp(`${long}n`)).status).toBe(400);
     });
 
     it('keeps a valid time zone', async () => {

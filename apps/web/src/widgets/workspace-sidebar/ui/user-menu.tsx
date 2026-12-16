@@ -18,7 +18,7 @@ import { avatarUrl, currentStatus, UserAvatar, useOnline } from '@/entities/memb
 import type { Viewer } from '@/entities/session';
 import { StatusDialog } from './status-dialog.tsx';
 import { disablePush } from '@/features/push-notifications';
-import { auth } from '@/shared/api';
+import { auth, toastError } from '@/shared/api';
 import { openShortcuts } from '@/features/keyboard-shortcuts';
 
 export function UserMenu({
@@ -38,7 +38,7 @@ export function UserMenu({
   const navigate = useNavigate();
 
   async function signOut() {
-    await disablePush();
+    await disablePush().catch(() => undefined);
     await auth.signOut();
     queryClient.clear();
     await navigate({ to: '/sign-in' });
@@ -86,7 +86,7 @@ export function UserMenu({
               <KeyboardIcon /> Keyboard shortcuts
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => void signOut()}>
+            <DropdownMenuItem onClick={() => void signOut().catch(toastError)}>
               <LogOutIcon /> Sign out
             </DropdownMenuItem>
           </DropdownMenuContent>

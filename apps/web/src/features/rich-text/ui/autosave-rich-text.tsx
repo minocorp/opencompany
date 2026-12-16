@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fromMarkdown, labelMentions, toMarkdown } from '@opencompany/editor';
 import { useMembers } from '@/entities/member';
+import { pendingSave } from '../lib/pending-save.ts';
 import { useIssueKeys, useRichEditor } from '../model/use-rich-editor.ts';
 import { RichTextContent } from './rich-text-content.tsx';
 
@@ -26,7 +27,7 @@ export function AutosaveRichText({
   const members = useMembers(workspace.id);
   const issueKeys = useIssueKeys(workspace.id);
   const saved = useRef(value);
-  const timer = useRef<number | undefined>(undefined);
+  const [autosave] = useState(() => pendingSave(saveDelay));
   const parse = (markdown: string) =>
     labelMentions(fromMarkdown(markdown, { issueKeys }), (id) => members.byId.get(id)?.name);
 
@@ -39,17 +40,14 @@ export function AutosaveRichText({
       editorProps: {
         attributes: { 'aria-label': label, class: 'rich-text min-h-10 text-md' },
       },
-      onUpdate: () => {
-        window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(save, saveDelay);
-      },
+      onUpdate: () => autosave.schedule(save),
       onBlur: () => save(),
     },
     [documentKey],
   );
 
   function save() {
-    window.clearTimeout(timer.current);
+    autosave.cancel();
     if (!editor) return;
     const markdown = editor.isEmpty ? '' : toMarkdown(editor.getJSON());
     if (markdown === saved.current) return;
@@ -63,7 +61,7 @@ export function AutosaveRichText({
     editor.commands.setContent(value ? parse(value) : '', { emitUpdate: false });
   });
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => () => autosave.flush(), [autosave]);
 
   if (!editor) return null;
   return <RichTextContent editor={editor} menus={menus} scope={{ workspace, viewerId }} />;

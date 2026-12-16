@@ -1,8 +1,7 @@
 import { Notification } from 'electron';
 import type { DesktopNotification } from './rules.ts';
 import { store } from './store.ts';
-import { mainWindow, reveal } from './window.ts';
-import { channels } from './channels.ts';
+import { mainWindow, openPath } from './window.ts';
 
 // Kept so they are not collected while showing, and so a newer one with the same tag replaces it.
 const shown = new Map<string, Notification>();
@@ -16,10 +15,7 @@ export function notify({ title, body, url, tag }: DesktopNotification) {
   shown.get(tag)?.close();
   const note = new Notification({ title, body });
   shown.set(tag, note);
-  note.on('click', () => {
-    reveal();
-    mainWindow()?.webContents.send(channels.navigate, url);
-  });
+  note.on('click', () => openPath(url));
   note.on('close', () => {
     if (shown.get(tag) === note) shown.delete(tag);
   });

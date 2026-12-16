@@ -23,9 +23,9 @@ import {
   useSidebar,
 } from '@opencompany/ui/components/sidebar';
 import { activeCallsQuery, callsAvailableQuery } from '@/entities/call';
-import { channelLabel, channelsQuery, type Channel } from '@/entities/channel';
+import { channelLabel, channelsQuery, useOpenChannel, type Channel } from '@/entities/channel';
 import { teamsQuery } from '@/entities/issue';
-import { useMembers, useOnline } from '@/entities/member';
+import { nameLookup, useMembers, useOnline } from '@/entities/member';
 import { favoritesQuery } from '@/entities/favorite';
 import { inboxUnreadQuery } from '@/entities/inbox';
 import type { Viewer } from '@/entities/session';
@@ -37,7 +37,7 @@ import { useTitleBadge } from '@/shared/lib';
 import { avatarGradient } from '@opencompany/ui/components/avatar';
 import { cn } from '@opencompany/ui/lib/utils';
 import { byRecentActivity, needsAttention } from '../model/arrangement.ts';
-import { useCollapsedSections } from '../model/collapsed-sections.ts';
+import { usePersistedSet } from '../model/persisted-set.ts';
 import { BrowseChannelsDialog } from './browse-channels-dialog.tsx';
 import { ChannelItem } from './channel-item.tsx';
 import { ChannelSections } from './channel-sections.tsx';
@@ -54,6 +54,7 @@ const headerButton =
 
 export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; viewer: Viewer }) {
   const navigate = useNavigate();
+  const openChannel = useOpenChannel(workspace.slug);
   const matchRoute = useMatchRoute();
   const { setOpenMobile } = useSidebar();
   const closeMobile = () => setOpenMobile(false);
@@ -70,7 +71,7 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
   const { data: { count: unread } = { count: 0 } } = useQuery(inboxUnreadQuery(workspace.id));
   const members = useMembers(workspace.id);
   const online = useOnline(workspace.id);
-  const { collapsed, toggle } = useCollapsedSections();
+  const { items: collapsed, toggle } = usePersistedSet('opencompany:collapsed-sections');
   const [dialog, setDialog] = useState<'browse' | 'direct' | 'team' | null>(null);
   const [creating, setCreating] = useState<{ categoryId: string | null } | null>(null);
   const close = (open: boolean) => !open && setDialog(null);
@@ -87,7 +88,7 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
         (!channel.hidden || channel.id === channelId || needsAttention(channel)),
     )
     .toSorted(byRecentActivity);
-  const nameOf = (userId: string) => members.byId.get(userId)?.name ?? 'Unknown';
+  const nameOf = nameLookup(members.byId);
   const params = { workspace: workspace.slug };
   const directUnread = channels.filter(
     (channel) =>
@@ -294,10 +295,7 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
         onOpenChange={(open) => !open && setCreating(null)}
         onCreated={(channel) => {
           closeMobile();
-          void navigate({
-            to: '/$workspace/c/$channelId',
-            params: { workspace: workspace.slug, channelId: channel.id },
-          });
+          void openChannel(channel.id);
         }}
       />
       <BrowseChannelsDialog workspace={workspace} open={dialog === 'browse'} onOpenChange={close} />

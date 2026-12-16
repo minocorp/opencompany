@@ -1,4 +1,5 @@
 import { client, errorCode, type WorkspaceEvent, type WorkspaceSignal } from '@/shared/api';
+import { backoff, wait } from '@/shared/lib';
 
 const lost = new Set(['UNAUTHORIZED', 'FORBIDDEN', 'NOT_FOUND']);
 
@@ -24,9 +25,14 @@ export async function follow({
   while (!signal.aborted) {
     try {
       const stream = await client.events.subscribe({ workspaceId, after: cursor }, { signal });
-      if (cursor === undefined) onResync();
+      // With no cursor, refetch once the server is following (its first item), so nothing falls between.
+      let fresh = cursor === undefined;
       attempt = 0;
       for await (const item of stream) {
+        if (fresh) {
+          fresh = false;
+          onResync();
+        }
         if (!('seq' in item)) {
           onSignal(item);
           continue;
@@ -41,20 +47,6 @@ export async function follow({
         return;
       }
     }
-    await wait(Math.min(30_000, 1000 * 2 ** attempt++), signal);
+    await wait(backoff(attempt++), signal);
   }
-}
-
-function wait(ms: number, signal: AbortSignal) {
-  return new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(timer);
-        resolve();
-      },
-      { once: true },
-    );
-  });
 }

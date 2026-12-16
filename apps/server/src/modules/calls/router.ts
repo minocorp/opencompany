@@ -18,10 +18,19 @@ import type { Context } from '../../orpc/base.ts';
 import { attendee, authenticated, procedure } from '../../orpc/base.ts';
 import { requireChannel, requireJoined } from '../channels/access.ts';
 import { Message, messageColumns } from '../messages/model.ts';
-import { requireMember } from '../workspaces/access.ts';
-import { requireCall, requireLink, requireMedia } from './access.ts';
+import { notifyMessage } from '../messages/notify.ts';
+import { requireMember, requireOwnerOrManager } from '../workspaces/access.ts';
+import { requireCall, requireLink, requireMedia, requireOpenCall } from './access.ts';
 import { admitBot, callBotProcedures } from './bots.ts';
-import { Call, callColumns, endCall, findCall, generateLinkCode, startCall } from './model.ts';
+import {
+  Call,
+  callColumns,
+  callScope,
+  endCall,
+  findCall,
+  generateLinkCode,
+  startCall,
+} from './model.ts';
 
 const CallId = z.object({ callId: z.uuid() });
 const LinkId = z.object({ linkId: z.uuid() });
@@ -96,10 +105,12 @@ async function requireOwnLink(context: Context & { actor: { id: string } }, link
     .where(eq(links.id, linkId));
   if (!link || link.deletedAt) throw new ORPCError('NOT_FOUND');
   const role = await requireMember(context.db, link.workspaceId, context.actor.id);
-  if (link.createdBy !== context.actor.id && role === 'member')
-    throw new ORPCError('FORBIDDEN', {
-      message: 'Only the creator or an admin can change this link',
-    });
+  requireOwnerOrManager(
+    link.createdBy,
+    context.actor.id,
+    role,
+    'Only the creator or an admin can change this link',
+  );
   return link;
 }
 
@@ -175,26 +186,23 @@ export const calls = {
       requireJoined(channel);
       if (!callableKinds.has(channel.kind))
         throw new ORPCError('BAD_REQUEST', { message: 'Calls start in channels and messages' });
-      const { callId, started } = await context.events.write(context.actor.id, async (tx, emit) => {
-        await tx
-          .select({ id: channels.id })
-          .from(channels)
-          .where(eq(channels.id, channel.id))
-          .for('no key update');
-        return startCall(tx, emit, {
-          workspaceId: channel.workspaceId,
-          channelId: channel.id,
-          actorId: context.actor.id,
-        });
-      });
+      const { callId, started, cardMessageId } = await context.events.write(
+        context.actor.id,
+        async (tx, emit) => {
+          await tx
+            .select({ id: channels.id })
+            .from(channels)
+            .where(eq(channels.id, channel.id))
+            .for('no key update');
+          return startCall(tx, emit, {
+            workspaceId: channel.workspaceId,
+            channelId: channel.id,
+            actorId: context.actor.id,
+          });
+        },
+      );
       await openRoom(context, callId, started);
-      if (started && channel.kind === 'direct') {
-        const call = await context.db
-          .select({ cardMessageId: table.cardMessageId })
-          .from(table)
-          .where(eq(table.id, callId));
-        if (call[0]?.cardMessageId) void context.push.notifyMessage(call[0].cardMessageId);
-      }
+      if (cardMessageId) notifyMessage(context, cardMessageId);
       return findCall(context.db, callId);
     }),
 
@@ -212,8 +220,7 @@ export const calls = {
     .output(z.object({ url: z.string(), token: z.string() }))
     .handler(async ({ input, context }) => {
       const media = requireMedia(context.media);
-      const call = await requireCall(context.db, input.callId, context.actor);
-      if (call.endedAt) throw new ORPCError('CONFLICT', { message: 'The call has ended' });
+      const call = await requireOpenCall(context.db, input.callId, context.actor);
       const permissions =
         context.actor.kind === 'bot' ? await admitBot(context, call, context.actor.id) : undefined;
       return {
@@ -237,10 +244,11 @@ export const calls = {
       const call = await requireCall(context.db, input.callId, context.actor);
       if (call.endedAt) return;
       await context.events.write(context.actor.id, async (_tx, emit) => {
-        emit(call.workspaceId, {
-          type: 'call.declined',
-          data: { callId: call.id, userId: context.actor.id },
-        });
+        emit(
+          call.workspaceId,
+          { type: 'call.declined', data: { callId: call.id, userId: context.actor.id } },
+          callScope(call.channelId),
+        );
       });
     }),
 
@@ -266,8 +274,7 @@ export const calls = {
     .input(CallId.extend({ body: z.string().trim().min(1).max(4000) }))
     .output(Message)
     .handler(async ({ input, context }) => {
-      const call = await requireCall(context.db, input.callId, context.actor);
-      if (call.endedAt) throw new ORPCError('CONFLICT', { message: 'The call has ended' });
+      const call = await requireOpenCall(context.db, input.callId, context.actor);
       const [created] = await context.db
         .insert(messages)
         .values({ channelId: call.chatChannelId, authorId: context.actor.id, body: input.body })
@@ -334,7 +341,11 @@ export const calls = {
             decidedAt: new Date(),
           })
           .where(and(eq(requests.id, input.requestId), eq(requests.status, 'pending')));
-        emit(call.workspaceId, { type: 'call.updated', data: { callId: call.id } });
+        emit(
+          call.workspaceId,
+          { type: 'call.updated', data: { callId: call.id } },
+          callScope(call.channelId),
+        );
       });
       void context.media?.notify(call.id, 'requests').catch(() => {});
     }),
@@ -513,35 +524,39 @@ export const callLinks = {
         throw new ORPCError('BAD_REQUEST', { message: 'Members join the call directly' });
       if (!link.guestsAllowed)
         throw new ORPCError('FORBIDDEN', { message: 'This call is for workspace members only' });
-      return context.events.write(context.actor.id, async (tx, emit) => {
-        await tx.select({ id: links.id }).from(links).where(eq(links.id, link.id)).for('update');
-        const [active] = await tx
-          .select({ id: table.id })
-          .from(table)
-          .where(and(eq(table.linkId, link.id), isNull(table.endedAt)));
-        const [waiting] = await tx
-          .select(requestColumns)
-          .from(requests)
-          .where(
-            and(
-              eq(requests.linkId, link.id),
-              eq(requests.userId, context.actor.id),
-              eq(requests.status, 'pending'),
-            ),
-          );
-        const [request] = waiting
-          ? [waiting]
-          : await tx
-              .insert(requests)
-              .values({ linkId: link.id, callId: active?.id ?? null, userId: context.actor.id })
-              .returning(requestColumns);
-        emit(link.workspaceId, {
-          type: 'call.knocked',
-          data: { linkId: link.id, requestId: request!.id },
-        });
-        if (active) void context.media?.notify(active.id, 'requests').catch(() => {});
-        return request!;
-      });
+      const { request, activeCallId } = await context.events.write(
+        context.actor.id,
+        async (tx, emit) => {
+          await tx.select({ id: links.id }).from(links).where(eq(links.id, link.id)).for('update');
+          const [active] = await tx
+            .select({ id: table.id })
+            .from(table)
+            .where(and(eq(table.linkId, link.id), isNull(table.endedAt)));
+          const [waiting] = await tx
+            .select(requestColumns)
+            .from(requests)
+            .where(
+              and(
+                eq(requests.linkId, link.id),
+                eq(requests.userId, context.actor.id),
+                eq(requests.status, 'pending'),
+              ),
+            );
+          const [request] = waiting
+            ? [waiting]
+            : await tx
+                .insert(requests)
+                .values({ linkId: link.id, callId: active?.id ?? null, userId: context.actor.id })
+                .returning(requestColumns);
+          emit(link.workspaceId, {
+            type: 'call.knocked',
+            data: { linkId: link.id, requestId: request!.id },
+          });
+          return { request: request!, activeCallId: active?.id ?? null };
+        },
+      );
+      if (activeCallId) void context.media?.notify(activeCallId, 'requests').catch(() => {});
+      return request;
     }),
 
   request: attendee

@@ -3,8 +3,8 @@ import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { schedules as table, type JsonObject } from '@opencompany/db/schema';
-import { authenticated } from '../../orpc/base.ts';
-import { cronOf, nextRunOf } from '../../bots/schedules.ts';
+import { authenticated, requireBotActor } from '../../orpc/base.ts';
+import { cronOf, nextRunOf } from './model.ts';
 
 const perBot = 100;
 
@@ -56,8 +56,7 @@ const SetInput = z
   });
 
 function requireBot(actor: { id: string; kind: string }) {
-  if (actor.kind !== 'bot')
-    throw new ORPCError('FORBIDDEN', { message: 'Only bots have schedules' });
+  requireBotActor(actor, 'Only bots have schedules');
   return actor.id;
 }
 
@@ -87,7 +86,7 @@ export const schedules = {
         path: '/schedules/{name}',
         summary: 'Create or replace one of your schedules',
         description:
-          'You get a schedule.fired event with the payload at each time. cron has five fields (minute hour day month weekday) read in timeZone; at fires once.',
+          'You get a schedule.fired event with the payload at each time. cron has five fields (minute hour day month weekday) read in timeZone; at fires once, and then the schedule is gone.',
       }),
     )
     .input(SetInput)

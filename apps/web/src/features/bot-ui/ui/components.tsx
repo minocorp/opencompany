@@ -17,7 +17,7 @@ import { Spinner } from '@opencompany/ui/components/spinner';
 import { Textarea } from '@opencompany/ui/components/textarea';
 import { cn } from '@opencompany/ui/lib/utils';
 import { channelsQuery } from '@/entities/channel';
-import { issuesQuery, teamsQuery } from '@/entities/issue';
+import { teamsQuery, useIssueSearch } from '@/entities/issue';
 import { MemberAvatar, useMembers } from '@/entities/member';
 import { OptionPicker } from '@/shared/ui';
 
@@ -266,55 +266,67 @@ type SelectProps = InputProps & {
 
 type Choice = { value: string; label: string; icon?: ReactNode };
 
-function useChoices(source: SelectProps['source'], options: SelectProps['options']): Choice[] {
+function useChoices(
+  source: SelectProps['source'],
+  options: SelectProps['options'],
+  selected: string[],
+): { choices: Choice[]; search?: (query: string) => void } {
   const { workspaceId } = useSurroundings();
   const members = useMembers(workspaceId);
   const { data: channels = [] } = useQuery({
     ...channelsQuery(workspaceId),
     enabled: source === 'channels',
   });
-  const { data: issues = [] } = useQuery({
-    ...issuesQuery(workspaceId),
-    enabled: source === 'issues',
-  });
+  const issueSearch = useIssueSearch(workspaceId, selected, source === 'issues');
   const { data: teams = [] } = useQuery({
     ...teamsQuery(workspaceId),
     enabled: source === 'teams',
   });
   switch (source) {
     case 'members':
-      return members.list.map((member) => ({
-        value: member.userId,
-        label: member.name,
-        icon: <MemberAvatar member={member} className="size-4" />,
-      }));
+      return {
+        choices: members.list.map((member) => ({
+          value: member.userId,
+          label: member.name,
+          icon: <MemberAvatar member={member} className="size-4" />,
+        })),
+      };
     case 'channels':
-      return channels
-        .filter((channel) => channel.kind === 'public' || channel.kind === 'private')
-        .map((channel) => ({
-          value: channel.id,
-          label: channel.name ?? '',
-          icon: <HashIcon className="size-4 text-muted-foreground" />,
-        }));
+      return {
+        choices: channels
+          .filter((channel) => channel.kind === 'public' || channel.kind === 'private')
+          .map((channel) => ({
+            value: channel.id,
+            label: channel.name ?? '',
+            icon: <HashIcon className="size-4 text-muted-foreground" />,
+          })),
+      };
     case 'issues':
-      return issues.map((issue) => ({
-        value: issue.id,
-        label: `${issue.identifier} ${issue.title}`,
-      }));
+      return {
+        choices: issueSearch.issues.map((issue) => ({
+          value: issue.id,
+          label: `${issue.identifier} ${issue.title}`,
+        })),
+        search: issueSearch.search,
+      };
     case 'teams':
-      return teams.map((team) => ({ value: team.id, label: team.name }));
+      return { choices: teams.map((team) => ({ value: team.id, label: team.name })) };
     default:
-      return (options ?? []).map((option) => ({ value: option.value, label: option.label }));
+      return {
+        choices: (options ?? []).map((option) => ({ value: option.value, label: option.label })),
+      };
   }
 }
 
 function Select({ element, bindings }: Props<SelectProps>) {
   const id = useId();
   const { errors } = useSurroundings();
-  const choices = useChoices(element.props.source, element.props.options);
   const [value, setValue] = useBoundProp<string | string[]>(element.props.value, bindings?.value);
   const multiple = element.props.multiple === true;
   const selected = new Set(Array.isArray(value) ? value : value ? [value] : []);
+  const { choices, search } = useChoices(element.props.source, element.props.options, [
+    ...selected,
+  ]);
   const chosen = choices.filter((choice) => selected.has(choice.value));
   const placeholder = element.props.placeholder ?? 'Choose…';
   const error = errors[element.props.elementKey];
@@ -344,6 +356,7 @@ function Select({ element, bindings }: Props<SelectProps>) {
           </Button>
         }
         options={choices}
+        {...(search && { onSearch: search })}
         selected={(candidate) => selected.has(candidate)}
         onSelect={(candidate) => {
           if (!multiple) return setValue(candidate);

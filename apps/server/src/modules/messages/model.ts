@@ -1,7 +1,8 @@
-import { eq, isNull, or, sql, type AnyColumn } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or, sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { Ui } from '@opencompany/protocol/catalog';
-import { messages } from '@opencompany/db/schema';
+import { events, mentions, messages, notifications } from '@opencompany/db/schema';
+import type { Database } from '@opencompany/db';
 
 export const Attachment = z.object({
   id: z.uuid(),
@@ -208,3 +209,26 @@ export const messageColumns = {
   deletedAt: messages.deletedAt,
   createdAt: messages.createdAt,
 };
+
+/** Blanks messages and drops what still points at their content: mentions, notifications and edits. */
+export async function retireMessages(tx: Database, channelIds: string[], condition?: SQL) {
+  const retired = await tx
+    .update(messages)
+    .set({ body: '', ui: null, app: null, deletedAt: new Date() })
+    .where(and(inArray(messages.channelId, channelIds), condition, isNull(messages.deletedAt)))
+    .returning({ id: messages.id });
+  const ids = retired.map(({ id }) => id);
+  if (ids.length === 0) return;
+  await tx.delete(mentions).where(inArray(mentions.messageId, ids));
+  await tx.delete(notifications).where(inArray(notifications.messageId, ids));
+  await tx
+    .update(events)
+    .set({ data: sql`${events.data} - 'changes'` })
+    .where(
+      and(
+        inArray(events.channelId, channelIds),
+        eq(events.type, 'message.updated'),
+        inArray(sql`${events.data} ->> 'messageId'`, ids),
+      ),
+    );
+}

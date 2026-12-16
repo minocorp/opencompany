@@ -88,7 +88,7 @@ export function FormatMenu({ editor }: { editor: Editor }) {
         <input
           aria-label="Link address"
           placeholder="Paste a link, or leave empty to remove"
-          className="h-7 w-72 bg-transparent px-2 text-sm outline-none"
+          className="field-focus h-7 w-72 rounded-md bg-transparent px-2 text-sm"
           value={linking}
           ref={(input) => input?.focus()}
           onChange={(event) => setLinking(event.target.value)}

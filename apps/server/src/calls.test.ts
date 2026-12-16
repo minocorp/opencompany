@@ -1,21 +1,17 @@
+import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness, origin } from './testing/harness.ts';
+import { eventSequences } from '@opencompany/db/schema';
+import { createHarness, origin, type Harness, type Member } from './testing/harness.ts';
 import type { MediaEvent } from './modules/calls/media.ts';
 
 describe('calls', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
-  let alice: Awaited<ReturnType<typeof join>>;
-  let bob: Awaited<ReturnType<typeof join>>;
-  let carol: Awaited<ReturnType<typeof join>>;
+  let t: Harness;
+  let alice: Member;
+  let bob: Member;
+  let carol: Member;
   let workspaceId: string;
-  let accounts = 0;
 
-  async function join() {
-    const person = await t.signUp(`calls${++accounts}@example.com`);
-    const { token } = await alice.rpc.invitations.create({ workspaceId });
-    await person.rpc.invitations.accept({ token });
-    return { ...person, ...(await person.rpc.users.me()) };
-  }
+  const join = () => t.join(alice, workspaceId);
 
   const webhook = (event: MediaEvent, authorization = 'signed') =>
     t.fetch('/livekit/webhook', {
@@ -129,6 +125,66 @@ describe('calls', () => {
       );
     });
 
+    it('tells only the people in a private channel about its call', async () => {
+      const [head] = await t.db
+        .select({ seq: eventSequences.lastSeq })
+        .from(eventSequences)
+        .where(eq(eventSequences.workspaceId, workspaceId));
+      const secret = await alice.rpc.channels.create({
+        workspaceId,
+        name: 'secret-call',
+        kind: 'private',
+      });
+      await alice.rpc.channels.addMember({ channelId: secret.id, userId: bob.id });
+      const call = await alice.rpc.calls.start({ channelId: secret.id });
+      await bob.rpc.calls.decline({ callId: call.id });
+      const about = async (member: Member) =>
+        (await member.rpc.events.list({ workspaceId, after: head?.seq ?? 0, limit: 500 }))
+          .filter((event) => (event.data as { callId?: string }).callId === call.id)
+          .map((event) => event.type);
+      expect(await about(bob)).toEqual(expect.arrayContaining(['call.started', 'call.declined']));
+      expect(await about(carol)).toEqual([]);
+    });
+
+    it('tells a bot in a direct conversation that a call started', async () => {
+      const url = 'https://bots.example.com/call-watcher';
+      const bot = await alice.rpc.bots.create({ workspaceId, name: 'Call watcher' });
+      await alice.rpc.bots.update({ botId: bot.id, webhookUrl: url });
+      const direct = await alice.rpc.channels.openDirect({ workspaceId, userIds: [bot.id] });
+      await alice.rpc.calls.start({ channelId: direct.id });
+      await t.announce.idle();
+      const delivered = t.received
+        .filter((request) => request.url === url)
+        .map((request) => JSON.parse(request.body) as { type: string; data: unknown });
+      expect(delivered).toContainEqual(
+        expect.objectContaining({
+          type: 'message.created',
+          data: expect.objectContaining({
+            reasons: ['direct'],
+            message: expect.objectContaining({ body: 'Started a call' }),
+          }),
+        }),
+      );
+    });
+
+    it('lets nobody back into a call once they left the workspace', async () => {
+      const dave = await join();
+      const channel = await alice.rpc.channels.create({ workspaceId, name: 'leavers' });
+      await dave.rpc.channels.join({ channelId: channel.id });
+      const call = await alice.rpc.calls.start({ channelId: channel.id });
+      await dave.rpc.calls.join({ callId: call.id });
+      await webhook({ type: 'joined', callId: call.id, userId: dave.id });
+      await webhook({ type: 'left', callId: call.id, userId: dave.id });
+
+      await alice.rpc.members.remove({ workspaceId, userId: dave.id });
+      await expect(dave.rpc.calls.join({ callId: call.id })).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+      await expect(dave.rpc.calls.messages({ callId: call.id })).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+    });
+
     it('refuses unsigned media webhooks', async () => {
       const response = await webhook({ type: 'finished', callId: crypto.randomUUID() }, 'forged');
       expect(response.status).toBe(401);
@@ -182,6 +238,20 @@ describe('calls', () => {
       expect(await bob.rpc.calls.messages({ callId: call.id })).toMatchObject([
         { authorId: guestId, body: 'Hi all' },
       ]);
+    });
+
+    it('lets the creator and admins change a link', async () => {
+      const admin = await t.join(alice, workspaceId, { role: 'admin' });
+      const link = await bob.rpc.callLinks.create({ workspaceId, title: 'Bob sync' });
+      await expect(
+        carol.rpc.callLinks.update({ linkId: link.id, title: 'Carol sync' }),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+      expect(
+        await bob.rpc.callLinks.update({ linkId: link.id, title: 'Bob’s sync' }),
+      ).toMatchObject({ title: 'Bob’s sync' });
+      expect(
+        await admin.rpc.callLinks.update({ linkId: link.id, title: 'Team sync' }),
+      ).toMatchObject({ title: 'Team sync' });
     });
 
     it('keeps guests away from everything but their call', async () => {

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { client, errorCode } from '@/shared/api';
-import { desktop } from '@/shared/lib';
+import { backoff, desktop, wait } from '@/shared/lib';
 import { pushState } from './push.ts';
 import { queryKey } from './use-push.ts';
 
@@ -43,7 +43,7 @@ export function useDesktopNotifications() {
           if (signal.aborted || signedOut.has(errorCode(error) ?? '')) return;
         }
         connectionId = undefined;
-        await wait(Math.min(30_000, 1000 * 2 ** attempt++), signal);
+        await wait(backoff(attempt++), signal);
       }
     })();
 
@@ -52,18 +52,4 @@ export function useDesktopNotifications() {
       stopAway?.();
     };
   }, [state]);
-}
-
-function wait(ms: number, signal: AbortSignal) {
-  return new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(timer);
-        resolve();
-      },
-      { once: true },
-    );
-  });
 }

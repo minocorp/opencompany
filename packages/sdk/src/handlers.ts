@@ -1,3 +1,4 @@
+import type { CallFrame, EventFrame } from '@opencompany/protocol/gateway';
 import type { Client } from './client.ts';
 import { toEvent, type Event, type Person } from './events.ts';
 import {
@@ -17,6 +18,11 @@ export type EventContext = {
 
 export type EventHandler = (event: Event, context: EventContext) => Promise<void> | void;
 
+export type ErrorReporter = (error: unknown, context: { id?: string; type?: string }) => void;
+
+export const logError: ErrorReporter = (error, context) =>
+  console.error('opencompany bot', context, error);
+
 export type CallInvitation = {
   callId: string;
   workspaceId: string;
@@ -28,24 +34,6 @@ export type CallInvitation = {
 export type InvitationHandler = (invitation: CallInvitation) => Promise<boolean> | boolean;
 
 export type Handlers = { tools?: Tools; handle?: EventHandler; invited?: InvitationHandler };
-
-export type EventFrame = {
-  id: string;
-  seq: number | null;
-  type: string;
-  createdAt: string;
-  actor: Event['actor'];
-  run: { id: string } | null;
-  data: unknown;
-};
-
-export type CallFrame = {
-  id: string;
-  type: string;
-  expiresAt: string;
-  run: { id: string } | null;
-  data: unknown;
-};
 
 export async function runEvent(handlers: Handlers, frame: EventFrame, signal: AbortSignal) {
   if (!handlers.handle) return;

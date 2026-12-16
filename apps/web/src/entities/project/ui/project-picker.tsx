@@ -9,12 +9,10 @@ export function ProjectPicker({
   workspaceId,
   value,
   onChange,
-  className,
 }: {
   workspaceId: string;
   value: string | null;
   onChange: (projectId: string | null) => void;
-  className?: string;
 }) {
   const { data: projects = [] } = useQuery(projectsQuery(workspaceId));
   const current = projects.find(({ id }) => id === value);
@@ -26,7 +24,7 @@ export function ProjectPicker({
     <OptionPicker<string | null>
       placeholder="Move to project…"
       trigger={
-        <Button variant="ghost" size="sm" className={cn(propertyButton, className)}>
+        <Button variant="ghost" size="sm" className={propertyButton}>
           <ProjectIcon status={current?.status ?? 'planned'} />
           <span className={cn('truncate', !current && 'text-muted-foreground')}>
             {current?.name ?? 'Project'}

@@ -16,7 +16,7 @@
     "postgres": "catalog:"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite": "catalog:",
     "@types/node": "catalog:",
     "drizzle-kit": "catalog:"
   }

@@ -49,7 +49,6 @@ export function fakeCall<Arguments = Record<string, unknown>>(
     run: null,
     expiresAt: new Date(Date.now() + 3000),
     signal: new AbortController().signal,
-    client: null,
     deferred: false,
     async defer() {
       call.deferred = true;

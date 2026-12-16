@@ -1,20 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MoreHorizontalIcon, PlusIcon } from 'lucide-react';
+import { PencilIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@opencompany/ui/components/dropdown-menu';
 import { Input } from '@opencompany/ui/components/input';
 import { UserAvatar } from '@/entities/member';
-import { errorMessage, orpc, type Outputs } from '@/shared/api';
+import { orpc, toastError, type Outputs } from '@/shared/api';
 import { formatDate } from '@/shared/lib';
-import { CopyField, PhotoField } from '@/shared/ui';
+import { ActionsMenu, CopyField, PhotoField } from '@/shared/ui';
 
 type Webhook = Outputs['webhooks']['list'][number];
 
@@ -48,22 +41,25 @@ function WebhookRow({
 }) {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [replacing, setReplacing] = useState(false);
   const [name, setName] = useState(webhook.name);
-  const onError = (error: unknown) => toast.error(errorMessage(error));
   const rename = useMutation(
-    orpc.webhooks.update.mutationOptions({ onSuccess: onChanged, onError }),
+    orpc.webhooks.update.mutationOptions({ onSuccess: onChanged, onError: toastError }),
   );
   const setAvatar = useMutation(
-    orpc.webhooks.setAvatar.mutationOptions({ onSuccess: onChanged, onError }),
+    orpc.webhooks.setAvatar.mutationOptions({ onSuccess: onChanged, onError: toastError }),
   );
   const removeAvatar = useMutation(
-    orpc.webhooks.removeAvatar.mutationOptions({ onSuccess: onChanged, onError }),
+    orpc.webhooks.removeAvatar.mutationOptions({ onSuccess: onChanged, onError: toastError }),
   );
   const regenerate = useMutation(
-    orpc.webhooks.regenerate.mutationOptions({ onSuccess: ({ url }) => onIssued(url), onError }),
+    orpc.webhooks.regenerate.mutationOptions({
+      onSuccess: ({ url }) => onIssued(url),
+      onError: toastError,
+    }),
   );
   const remove = useMutation(
-    orpc.webhooks.delete.mutationOptions({ onSuccess: onChanged, onError }),
+    orpc.webhooks.delete.mutationOptions({ onSuccess: onChanged, onError: toastError }),
   );
   const target = { webhookId: webhook.id };
 
@@ -82,27 +78,20 @@ function WebhookRow({
           <p className="truncate text-sm font-medium">{webhook.name}</p>
           <p className="text-xs text-muted-foreground">Created {formatDate(webhook.createdAt)}</p>
         </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                aria-label={`${webhook.name} options`}
-              />
-            }
-          >
-            <MoreHorizontalIcon />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-40">
-            <DropdownMenuItem onClick={() => setEditing(true)}>Edit</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => regenerate.mutate(target)}>New URL</DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onClick={() => setDeleting(true)}>
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ActionsMenu
+          label={`${webhook.name} options`}
+          className="min-w-40"
+          actions={[
+            { label: 'Edit', icon: PencilIcon, onSelect: () => setEditing(true) },
+            { label: 'New URL', icon: RefreshCwIcon, onSelect: () => setReplacing(true) },
+            {
+              label: 'Delete',
+              icon: Trash2Icon,
+              destructive: true,
+              onSelect: () => setDeleting(true),
+            },
+          ]}
+        />
       </div>
       {editing && (
         <div className="grid gap-3 rounded-lg bg-muted/50 p-3">
@@ -139,6 +128,14 @@ function WebhookRow({
         </div>
       )}
       <ConfirmDialog
+        open={replacing}
+        onOpenChange={setReplacing}
+        title={`Replace the URL for ${webhook.name}?`}
+        description="The current URL stops working right away. Update anything that posts to it."
+        confirm="Replace URL"
+        onConfirm={() => regenerate.mutate(target)}
+      />
+      <ConfirmDialog
         open={deleting}
         onOpenChange={setDeleting}
         title={`Delete ${webhook.name}?`}
@@ -164,7 +161,7 @@ export function WebhooksSection({ channelId }: { channelId: string }) {
         setIssued(url);
         refresh();
       },
-      onError: (error) => toast.error(errorMessage(error)),
+      onError: toastError,
     }),
   );
 

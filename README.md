@@ -2,7 +2,9 @@
 
 An open-source workspace where people and bots run a company together.
 
-> Early stage. Nothing to use yet.
+> Beta. It works end to end; expect rough edges and changes before 1.0.
+
+The desktop app for macOS, Windows and Linux is attached to each [release](https://github.com/minocorp/opencompany/releases) and updates itself.
 
 ## Development
 
@@ -35,36 +37,51 @@ Open `http://localhost:5173`. Vite serves the web app with hot reload and forwar
 
 In the Docker image the server also serves the built web app, so everything runs on one port.
 
+```sh
+vp check --deny-warnings  # format + lint + type check
+vp test                   # tests, including component stories in Chromium
+vp run -r build           # build every package
+pnpm knip                 # unused files, exports and deps
+```
+
+The design system lives in `packages/ui` (shadcn on Base UI, Tailwind 4).
+Browse it with `pnpm --filter @opencompany/ui storybook`.
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md).
+
 ## Configuration
 
 The server reads these environment variables:
 
-| Variable               | Default                 | Meaning                                                          |
-| ---------------------- | ----------------------- | ---------------------------------------------------------------- |
-| `DATABASE_URL`         | required                | PostgreSQL 18+ connection string                                 |
-| `PUBLIC_URL`           | `http://localhost:3000` | the address people open; requests from other origins are refused |
-| `PORT`                 | `3000`                  | port to listen on                                                |
-| `STORAGE_DIR`          | `data/files`            | where attachments are kept on disk (`/app/data/files` in Docker) |
-| `S3_BUCKET`            | unset                   | keep attachments in this S3 bucket instead of on disk            |
-| `S3_ENDPOINT`          | AWS                     | S3-compatible endpoint such as Cloudflare R2 or MinIO            |
-| `S3_FORCE_PATH_STYLE`  | `false`                 | `true` for endpoints that need path-style URLs, such as MinIO    |
-| `MAX_UPLOAD_MB`        | `50`                    | largest attachment, in megabytes                                 |
-| `WEB_ROOT`             | unset                   | serve the built web app from this folder (set in Docker)         |
-| `LOG_LEVEL`            | `info`                  | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`   |
-| `LIVEKIT_URL`          | unset                   | LiveKit server the server talks to; calls are hidden when unset  |
-| `LIVEKIT_API_KEY`      | unset                   | LiveKit API key                                                  |
-| `LIVEKIT_API_SECRET`   | unset                   | LiveKit API secret, 32 characters or more                        |
-| `SMTP_URL`             | unset                   | mail server such as `smtps://user:password@smtp.example.com:465` |
-| `MAIL_FROM`            | `no-reply@<host>`       | sender of the mail the server sends                              |
-| `SIGN_UP`              | `open`                  | `invite` lets only the first person and invited people sign up   |
-| `GOOGLE_CLIENT_ID`     | unset                   | Google OAuth client ID; shows "Continue with Google" when set    |
-| `GOOGLE_CLIENT_SECRET` | unset                   | its client secret                                                |
+| Variable               | Default                 | Meaning                                                                               |
+| ---------------------- | ----------------------- | ------------------------------------------------------------------------------------- |
+| `DATABASE_URL`         | required                | PostgreSQL 18+ connection string                                                      |
+| `PUBLIC_URL`           | `http://localhost:3000` | the address people open; requests from other origins are refused                      |
+| `PORT`                 | `3000`                  | port to listen on                                                                     |
+| `STORAGE_DIR`          | `data/files`            | where attachments are kept on disk (`/app/data/files` in Docker)                      |
+| `S3_BUCKET`            | unset                   | keep attachments in this S3 bucket instead of on disk                                 |
+| `S3_ENDPOINT`          | AWS                     | S3-compatible endpoint such as Cloudflare R2 or MinIO                                 |
+| `S3_FORCE_PATH_STYLE`  | `false`                 | `true` for endpoints that need path-style URLs, such as MinIO                         |
+| `MAX_UPLOAD_MB`        | `50`                    | largest attachment, in megabytes                                                      |
+| `WEB_ROOT`             | unset                   | serve the built web app from this folder (set in Docker)                              |
+| `LOG_LEVEL`            | `info`                  | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`                        |
+| `LIVEKIT_URL`          | unset                   | LiveKit server the server talks to; calls are hidden when unset                       |
+| `LIVEKIT_API_KEY`      | unset                   | LiveKit API key                                                                       |
+| `LIVEKIT_API_SECRET`   | unset                   | LiveKit API secret, 32 characters or more                                             |
+| `SMTP_URL`             | unset                   | mail server such as `smtps://user:password@smtp.example.com:465`                      |
+| `MAIL_FROM`            | `no-reply@<host>`       | sender of the mail the server sends                                                   |
+| `SIGN_UP`              | `open`                  | `invite` lets only the first person and invited people sign up                        |
+| `GOOGLE_CLIENT_ID`     | unset                   | Google OAuth client ID; shows "Continue with Google" when set                         |
+| `GOOGLE_CLIENT_SECRET` | unset                   | its client secret                                                                     |
+| `BOT_EVENT_URLS`       | `public`                | `any` also lets bots receive events on private addresses, such as inside your network |
 
 S3 credentials and region come from the standard AWS variables (`AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) or an attached IAM role.
 With more than one server instance, use S3 so every instance sees the same files.
 
 For Google sign-in, create an OAuth client of type "Web application" in Google Cloud with the redirect URI `<PUBLIC_URL>/auth/google/callback`.
 A Google account signs in to the account with the same email only once that email is proven, by a password reset or by connecting Google in Settings → Security, so nobody can claim an email by signing up with it first.
+
+## How it works
 
 Search uses the `pg_trgm` extension, which ships with PostgreSQL; migrations enable it.
 Browser push notifications need HTTPS (or `localhost`); the server creates its push keys on first use.
@@ -79,21 +96,13 @@ To connect Claude, ChatGPT or another MCP client, add `<PUBLIC_URL>/mcp` as a co
 Webhooks belong to a channel and post `{"text": "..."}` there under their own name, with no key.
 Each ten minutes of editing becomes a version that can be restored, and bots read and write pages as Markdown through `/api` and `/mcp`.
 
-```sh
-vp check         # format + lint + type check
-vp test          # tests, including component stories in Chromium
-vp run -r build  # build every package
-pnpm knip        # unused files, exports and deps
-```
-
-The design system lives in `packages/ui` (shadcn on Base UI, Tailwind 4).
-Browse it with `pnpm --filter @opencompany/ui storybook`.
-
-See [CONTRIBUTING.md](./CONTRIBUTING.md).
+Calls run on a self-hosted [LiveKit](https://livekit.io) server (`docker compose up -d` starts one for development, configured in `livekit.yaml`).
+Browsers reach it through this server at `/rtc`, so only LiveKit's media ports need to be open to the internet: UDP 7882, with TCP 7881 as the fallback. Set `rtc.node_ip` (or `use_external_ip: true`) to the public address in production, and point its webhook at `/livekit/webhook`.
+A channel or conversation holds one call at a time. Call links work like meeting rooms you can reuse; people outside the workspace join one as guests once a member lets them in, and guests can reach nothing else.
 
 ## Deploying on Kubernetes
 
-The Helm chart in `charts/opencompany` runs the server, PostgreSQL with a daily backup to S3, and LiveKit for calls:
+The Helm chart in `charts/opencompany` runs the server, PostgreSQL and LiveKit for calls, and backs PostgreSQL up to S3 every day once you turn on `postgres.backup.enabled`:
 
 ```sh
 kubectl create secret generic opencompany \
@@ -113,6 +122,3 @@ Set `postgres.synchronousCommit` to `off` on slow disks: a crash then loses at m
 ## License
 
 [MIT](./LICENSE)
-Calls run on a self-hosted [LiveKit](https://livekit.io) server (`docker compose up -d` starts one for development, configured in `livekit.yaml`).
-Browsers reach it through this server at `/rtc`, so only LiveKit's media ports need to be open to the internet: UDP 7882, with TCP 7881 as the fallback. Set `rtc.node_ip` (or `use_external_ip: true`) to the public address in production, and point its webhook at `/livekit/webhook`.
-A channel or conversation holds one call at a time. Call links work like meeting rooms you can reuse; people outside the workspace join one as guests once a member lets them in, and guests can reach nothing else.

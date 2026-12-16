@@ -12,7 +12,7 @@ import {
   users,
 } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
-import type { Emit } from '../../events/log.ts';
+import type { Emit, EventLog } from '../../events/log.ts';
 import { enqueue } from '../../bots/queue.ts';
 
 const CallParticipant = z.object({
@@ -107,6 +107,22 @@ export const callColumns = {
   transcribing,
 };
 
+export const callScope = (channelId: string | null) => (channelId ? { channelId } : {});
+
+export async function announceCall(
+  events: EventLog,
+  actorId: string | null,
+  call: { id: string; workspaceId: string; channelId: string | null },
+) {
+  await events.write(actorId, async (_tx, emit) => {
+    emit(
+      call.workspaceId,
+      { type: 'call.updated', data: { callId: call.id } },
+      callScope(call.channelId),
+    );
+  });
+}
+
 export async function findCall(db: Database, callId: string) {
   const [call] = await db
     .select(callColumns)
@@ -140,7 +156,7 @@ export async function startCall(
         isNull(calls.endedAt),
       ),
     );
-  if (active[0]) return { callId: active[0].id, started: false };
+  if (active[0]) return { callId: active[0].id, started: false, cardMessageId: null };
 
   const [chat] = await tx
     .insert(channels)
@@ -163,12 +179,14 @@ export async function startCall(
     .returning({ id: calls.id });
   const callId = call!.id;
 
+  let cardMessageId: string | null = null;
   if (place.channelId) {
     const [card] = await tx
       .insert(messages)
       .values({ channelId: place.channelId, authorId: actorId, body: 'Started a call' })
       .returning({ id: messages.id });
-    await tx.update(calls).set({ cardMessageId: card!.id }).where(eq(calls.id, callId));
+    cardMessageId = card!.id;
+    await tx.update(calls).set({ cardMessageId }).where(eq(calls.id, callId));
     emit(
       workspaceId,
       { type: 'message.created', data: { messageId: card!.id } },
@@ -182,8 +200,8 @@ export async function startCall(
       .where(
         and(eq(callJoinRequests.linkId, place.linkId), eq(callJoinRequests.status, 'pending')),
       );
-  emit(workspaceId, { type: 'call.started', data: { callId } });
-  return { callId, started: true };
+  emit(workspaceId, { type: 'call.started', data: { callId } }, callScope(place.channelId ?? null));
+  return { callId, started: true, cardMessageId };
 }
 
 async function touchCard(tx: Database, emit: Emit, callId: string) {
@@ -205,6 +223,12 @@ async function touchCard(tx: Database, emit: Emit, callId: string) {
   return call;
 }
 
+async function announceAttendance(tx: Database, emit: Emit, callId: string) {
+  const call = await touchCard(tx, emit, callId);
+  if (call)
+    emit(call.workspaceId, { type: 'call.updated', data: { callId } }, callScope(call.channelId));
+}
+
 export async function markJoined(tx: Database, emit: Emit, callId: string, userId: string) {
   const [active] = await tx
     .select({ id: calls.id })
@@ -219,8 +243,7 @@ export async function markJoined(tx: Database, emit: Emit, callId: string, userI
       target: [callParticipants.callId, callParticipants.userId],
       set: { leftAt: null },
     });
-  const call = await touchCard(tx, emit, callId);
-  if (call) emit(call.workspaceId, { type: 'call.updated', data: { callId } });
+  await announceAttendance(tx, emit, callId);
 }
 
 export async function markLeft(tx: Database, emit: Emit, callId: string, userId: string) {
@@ -236,8 +259,7 @@ export async function markLeft(tx: Database, emit: Emit, callId: string, userId:
     )
     .returning({ userId: callParticipants.userId });
   if (!left) return;
-  const call = await touchCard(tx, emit, callId);
-  if (call) emit(call.workspaceId, { type: 'call.updated', data: { callId } });
+  await announceAttendance(tx, emit, callId);
 }
 
 export async function endCall(tx: Database, emit: Emit, callId: string) {
@@ -272,6 +294,7 @@ export async function endCall(tx: Database, emit: Emit, callId: string) {
     attended.map(({ botId }) => ({ botId, type: 'call.ended', data: { callId }, actorId: null })),
   );
   const call = await touchCard(tx, emit, callId);
-  if (call) emit(call.workspaceId, { type: 'call.ended', data: { callId } });
+  if (call)
+    emit(call.workspaceId, { type: 'call.ended', data: { callId } }, callScope(call.channelId));
   return true;
 }

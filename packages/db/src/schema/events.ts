@@ -2,7 +2,7 @@ import { bigint, index, jsonb, primaryKey, snakeCase, text, uuid } from 'drizzle
 import { channels } from './chat.ts';
 import { createdAt } from './columns.ts';
 import { users } from './identity.ts';
-import { workspaces } from './workspaces.ts';
+import { workspaceRef, workspaces } from './workspaces.ts';
 
 export const eventSequences = snakeCase.table('event_sequences', {
   workspaceId: uuid()
@@ -14,9 +14,7 @@ export const eventSequences = snakeCase.table('event_sequences', {
 export const events = snakeCase.table(
   'events',
   {
-    workspaceId: uuid()
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    workspaceId: workspaceRef(),
     seq: bigint({ mode: 'number' }).notNull(),
     type: text().notNull(),
     actorId: uuid().references(() => users.id, { onDelete: 'set null' }),
@@ -28,6 +26,8 @@ export const events = snakeCase.table(
   (table) => [
     primaryKey({ columns: [table.workspaceId, table.seq] }),
     index().on(table.actorId),
+    index().on(table.channelId),
     index().on(table.recipientId),
+    index().on(table.createdAt),
   ],
 );

@@ -20,6 +20,7 @@ storage:
     forcePathStyle: true
   disk:
     size: 10Gi
+    storageClassName: ''
 
 resources:
   requests:
@@ -58,6 +59,7 @@ postgres:
 livekit:
   enabled: false
   image: livekit/livekit-server:v1.14.0
+  apiKey: opencompany
   udpPort: 30782
   tcpPort: 30781
   resources:

@@ -37,5 +37,7 @@ export const Default: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Success' }));
     const message = await screen.findByText('Issue created');
     await waitFor(() => expect(message).toBeVisible());
+    const toastElement = message.closest<HTMLElement>('[data-sonner-toast]')!;
+    await expect(getComputedStyle(toastElement).borderTopWidth).toBe('0px');
   },
 };

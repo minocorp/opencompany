@@ -1,13 +1,15 @@
-import { and, eq, exists, inArray, isNull, or } from 'drizzle-orm';
+import { and, eq, exists, inArray, isNull } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
-import { channelCategories as table, channelMembers, channels } from '@opencompany/db/schema';
+import { channelCategories as table, channels } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import type { Emit } from '../../events/log.ts';
 import { byPosition, positionAmong } from '../../lib/ordering.ts';
+import { name } from '../../lib/text.ts';
 import { authenticated } from '../../orpc/base.ts';
-import { requireManager, requireMember } from '../workspaces/access.ts';
+import { isManagerRole, requireManager, requireMember } from '../workspaces/access.ts';
+import { visibleTo } from './access.ts';
 
 const Category = z.object({
   id: z.uuid(),
@@ -16,7 +18,7 @@ const Category = z.object({
   position: z.string(),
 });
 
-const Name = z.string().trim().min(1).max(50);
+const Name = name(50);
 
 const CategoryId = z.object({ categoryId: z.uuid() });
 
@@ -26,15 +28,6 @@ const columns = {
   name: table.name,
   position: table.position,
 };
-
-export async function requireCategory(db: Database, categoryId: string, workspaceId: string) {
-  const [category] = await db
-    .select(columns)
-    .from(table)
-    .where(and(eq(table.id, categoryId), eq(table.workspaceId, workspaceId)));
-  if (!category) throw new ORPCError('NOT_FOUND', { message: 'Category not found' });
-  return category;
-}
 
 async function managedCategory(db: Database, categoryId: string, userId: string) {
   const [category] = await db.select(columns).from(table).where(eq(table.id, categoryId));
@@ -50,7 +43,7 @@ async function siblingsOf(db: Database, workspaceId: string) {
     .where(eq(table.workspaceId, workspaceId));
 }
 
-function announce(emit: Emit, workspaceId: string, categoryId: string) {
+function emitChanged(emit: Emit, workspaceId: string, categoryId: string) {
   emit(workspaceId, { type: 'category.changed', data: { categoryId } });
 }
 
@@ -72,19 +65,12 @@ export const categories = {
       const visible = context.db
         .select({ id: channels.id })
         .from(channels)
-        .leftJoin(
-          channelMembers,
-          and(
-            eq(channelMembers.channelId, channels.id),
-            eq(channelMembers.userId, context.actor.id),
-          ),
-        )
         .where(
           and(
             eq(channels.categoryId, table.id),
             isNull(channels.archivedAt),
             inArray(channels.kind, ['public', 'private']),
-            or(eq(channels.kind, 'public'), eq(channelMembers.userId, context.actor.id)),
+            visibleTo(context.actor.id),
           ),
         );
       const rows = await context.db
@@ -93,7 +79,7 @@ export const categories = {
         .where(
           and(
             eq(table.workspaceId, input.workspaceId),
-            role === 'member' ? exists(visible) : undefined,
+            isManagerRole(role) ? undefined : exists(visible),
           ),
         );
       return rows.toSorted(byPosition);
@@ -117,7 +103,7 @@ export const categories = {
           .insert(table)
           .values({ ...input, position })
           .returning(columns);
-        announce(emit, input.workspaceId, category!.id);
+        emitChanged(emit, input.workspaceId, category!.id);
         return category!;
       });
     }),
@@ -140,7 +126,7 @@ export const categories = {
           .set({ name: input.name })
           .where(eq(table.id, category.id))
           .returning(columns);
-        announce(emit, category.workspaceId, category.id);
+        emitChanged(emit, category.workspaceId, category.id);
         return updated!;
       });
     }),
@@ -169,7 +155,7 @@ export const categories = {
           .set({ position })
           .where(eq(table.id, category.id))
           .returning(columns);
-        announce(emit, category.workspaceId, category.id);
+        emitChanged(emit, category.workspaceId, category.id);
         return moved!;
       });
     }),
@@ -193,7 +179,7 @@ export const categories = {
           .where(eq(channels.categoryId, category.id))
           .returning({ id: channels.id });
         await tx.delete(table).where(eq(table.id, category.id));
-        announce(emit, category.workspaceId, category.id);
+        emitChanged(emit, category.workspaceId, category.id);
         for (const { id } of moved) {
           emit(
             category.workspaceId,

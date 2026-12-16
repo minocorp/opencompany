@@ -1,22 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness } from './testing/harness.ts';
+import { createHarness, type Harness, type Member } from './testing/harness.ts';
 
 describe('inbox', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
-  let owner: Awaited<ReturnType<typeof join>>;
-  let alice: Awaited<ReturnType<typeof join>>;
-  let bob: Awaited<ReturnType<typeof join>>;
+  let t: Harness;
+  let owner: Member;
+  let alice: Member;
+  let bob: Member;
   let workspaceId: string;
-  let accounts = 0;
 
-  async function join() {
-    const person = await t.signUp(`person${++accounts}@example.com`);
-    if (workspaceId) {
-      const { token } = await owner.rpc.invitations.create({ workspaceId });
-      await person.rpc.invitations.accept({ token });
-    }
-    return { ...person, id: (await person.rpc.users.me()).id };
-  }
+  const join = () => t.join(owner, workspaceId);
 
   const unread = async (person: typeof alice) => {
     await t.inbox.idle();
@@ -25,7 +17,8 @@ describe('inbox', () => {
 
   beforeAll(async () => {
     t = await createHarness();
-    owner = await join();
+    const founder = await t.signUp('owner@example.com');
+    owner = { ...founder, ...(await founder.rpc.users.me()) };
     workspaceId = (await owner.rpc.workspaces.create({ name: 'Acme', slug: 'acme' })).id;
     alice = await join();
     bob = await join();
@@ -106,6 +99,23 @@ describe('inbox', () => {
     await bob.rpc.inbox.markRead({ workspaceId });
     expect(await unread(bob)).toEqual([]);
     expect(await bob.rpc.inbox.list({ workspaceId, status: 'all' })).not.toEqual([]);
+  });
+
+  it('stops counting a notification once its message is deleted', async () => {
+    const room = await alice.rpc.channels.create({ workspaceId, name: 'inbox-deleted' });
+    await bob.rpc.channels.join({ channelId: room.id });
+    await t.inbox.idle();
+    const { count } = await bob.rpc.inbox.unreadCount({ workspaceId });
+    const message = await alice.rpc.messages.send({
+      channelId: room.id,
+      body: `<@${bob.id}> take a look`,
+    });
+    await t.inbox.idle();
+    expect(await bob.rpc.inbox.unreadCount({ workspaceId })).toEqual({ count: count + 1 });
+
+    await alice.rpc.messages.delete({ messageId: message.id });
+    expect((await unread(bob)).map((item) => item.message?.id)).not.toContain(message.id);
+    expect(await bob.rpc.inbox.unreadCount({ workspaceId })).toEqual({ count });
   });
 
   it('skips direct messages, which have their own unread state', async () => {

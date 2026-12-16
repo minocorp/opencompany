@@ -1,26 +1,19 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { ORPCError } from '@orpc/server';
 import { limits, toolsBoundIn, type Ui } from '@opencompany/protocol/catalog';
-import { botCalls, botManifests, bots, runs, type JsonObject } from '@opencompany/db/schema';
+import { botCalls, runs, type JsonObject } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
-import { Manifest } from '../bots/manifest.ts';
-
-const onlyBots = (what: string) => new ORPCError('FORBIDDEN', { message: `Only bots can ${what}` });
+import { requireBotActor } from '../../orpc/base.ts';
+import { approvedManifestOf } from '../bots/access.ts';
 
 export async function checkUi(db: Database, actor: { id: string; kind: string }, ui: Ui) {
-  if (actor.kind !== 'bot') throw onlyBots('send interactive messages');
+  requireBotActor(actor, 'Only bots can send interactive messages');
   if (JSON.stringify(ui).length > limits.bytes)
     throw new ORPCError('BAD_REQUEST', { message: `Keep ui under ${limits.bytes / 1024} KB` });
   const bound = toolsBoundIn(ui.spec);
   if (bound.length === 0) return ui as unknown as JsonObject;
-  const [row] = await db
-    .select({ manifest: botManifests.manifest })
-    .from(bots)
-    .innerJoin(botManifests, eq(botManifests.id, bots.manifestId))
-    .where(eq(bots.userId, actor.id));
-  const tools = new Map(
-    (row ? Manifest.parse(row.manifest).tools : []).map((tool) => [tool.name, tool]),
-  );
+  const manifest = (await approvedManifestOf(db, actor.id))?.manifest;
+  const tools = new Map((manifest?.tools ?? []).map((tool) => [tool.name, tool]));
   for (const { elementKey, tool } of bound)
     if (!tools.get(tool)?.surfaces.includes('ui'))
       throw new ORPCError('BAD_REQUEST', {
@@ -29,12 +22,12 @@ export async function checkUi(db: Database, actor: { id: string; kind: string },
   return ui as unknown as JsonObject;
 }
 
-export async function requireOwnRun(
+export async function requireOwnLiveRun(
   db: Database,
   actor: { id: string; kind: string },
   runId: string,
 ) {
-  if (actor.kind !== 'bot') throw onlyBots('post in a run');
+  requireBotActor(actor, 'Only bots can post in a run');
   const [run] = await db
     .select({ id: runs.id, channelId: runs.channelId })
     .from(runs)
@@ -50,7 +43,7 @@ export async function requireOwnCall(
   callId: string,
   channelId: string,
 ) {
-  if (actor.kind !== 'bot') throw onlyBots('answer tool calls');
+  requireBotActor(actor, 'Only bots can answer tool calls');
   const [call] = await db
     .select({ context: botCalls.context })
     .from(botCalls)

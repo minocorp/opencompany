@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
-import { errorMessage } from '@/shared/api';
+import { toastError } from '@/shared/api';
 import { pushState, setNotifications } from './push.ts';
 
 export const queryKey = ['push-notifications'];
@@ -11,7 +10,7 @@ export function usePushNotifications() {
   const toggle = useMutation({
     mutationFn: setNotifications,
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
-    onError: (error) => toast.error(errorMessage(error)),
+    onError: toastError,
   });
   return {
     state: state.data,

@@ -38,7 +38,7 @@ export function IssueRow({
     <div
       data-issue-row={issue.id}
       className={cn(
-        'group/issue relative flex h-9 items-center gap-2 px-4 hover:bg-muted/60 has-[a:focus-visible]:bg-muted has-[a:focus-visible]:shadow-[inset_2px_0_0_var(--color-primary)]',
+        'group/issue relative flex h-9 items-center gap-2 px-4 hover:bg-muted/60',
         selected && 'bg-primary/5 hover:bg-primary/10',
       )}
     >
@@ -78,8 +78,7 @@ export function IssueRow({
         to="/$workspace/issue/$identifier"
         params={{ workspace: workspace.slug, identifier: issue.identifier }}
         className={cn(
-          'min-w-0 flex-1 truncate text-sm outline-none after:absolute after:inset-0',
-          'focus-visible:outline-none',
+          'min-w-0 flex-1 truncate text-sm after:absolute after:inset-0',
           done && 'text-muted-foreground',
         )}
       >

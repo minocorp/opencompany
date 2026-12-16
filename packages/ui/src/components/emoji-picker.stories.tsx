@@ -26,7 +26,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ args, canvas }) => {
-    await userEvent.type(canvas.getByRole('searchbox'), 'rocket');
+    const search = canvas.getByRole('searchbox');
+    await userEvent.type(search, 'rocket');
+    await expect(getComputedStyle(search).outlineStyle).toBe('none');
+    await expect(getComputedStyle(search.parentElement!).boxShadow).not.toBe('none');
     const rocket = await canvas.findByRole('gridcell', { name: 'Rocket' }, { timeout: 5000 });
     await userEvent.click(rocket);
     await waitFor(() =>

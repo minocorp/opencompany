@@ -2,18 +2,12 @@ import { and, eq, isNull, or, type SQL } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
-import {
-  channelMembers,
-  channels,
-  favorites as table,
-  issues,
-  teams,
-} from '@opencompany/db/schema';
+import { channels, favorites as table, issues, teams } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import type { Emit } from '../../events/log.ts';
 import { byPosition, positionAmong } from '../../lib/ordering.ts';
 import { authenticated } from '../../orpc/base.ts';
-import { requireChannel } from '../channels/access.ts';
+import { requireActive, requireChannel, visibleTo } from '../channels/access.ts';
 import { requireDocument } from '../documents/model.ts';
 import { requireIssue } from '../issues/access.ts';
 import { identifierOf } from '../issues/model.ts';
@@ -58,23 +52,13 @@ function selectFavorites(db: Database, userId: string, condition: SQL) {
     })
     .from(table)
     .leftJoin(channels, eq(channels.id, table.channelId))
-    .leftJoin(
-      channelMembers,
-      and(eq(channelMembers.channelId, table.channelId), eq(channelMembers.userId, userId)),
-    )
     .leftJoin(issues, eq(issues.id, table.issueId))
     .leftJoin(teams, eq(teams.id, issues.teamId))
     .where(
       and(
         eq(table.userId, userId),
         condition,
-        or(
-          isNull(table.channelId),
-          and(
-            isNull(channels.archivedAt),
-            or(eq(channels.kind, 'public'), eq(channelMembers.userId, userId)),
-          ),
-        ),
+        or(isNull(table.channelId), and(isNull(channels.archivedAt), visibleTo(userId))),
       ),
     );
 }
@@ -104,6 +88,7 @@ async function workspaceOf(db: Database, target: z.infer<typeof Target>, userId:
     const channel = await requireChannel(db, target.channelId, userId);
     if (!['public', 'private', 'direct'].includes(channel.kind))
       throw new ORPCError('BAD_REQUEST', { message: 'Favorite the item this belongs to instead' });
+    requireActive(channel);
     return channel.workspaceId;
   }
   if ('documentId' in target)
@@ -127,7 +112,7 @@ async function siblingsOf(db: Database, workspaceId: string, userId: string) {
     .where(and(eq(table.workspaceId, workspaceId), eq(table.userId, userId)));
 }
 
-function announce(emit: Emit, workspaceId: string, favoriteId: string, userId: string) {
+function emitChanged(emit: Emit, workspaceId: string, favoriteId: string, userId: string) {
   emit(workspaceId, { type: 'favorite.changed', data: { favoriteId } }, { recipientId: userId });
 }
 
@@ -182,7 +167,7 @@ export const favorites = {
               ? eq(table.documentId, input.documentId)
               : eq(table.issueId, input.issueId);
         const [row] = await selectFavorites(tx, context.actor.id, key);
-        if (created) announce(emit, workspaceId, created.id, context.actor.id);
+        if (created) emitChanged(emit, workspaceId, created.id, context.actor.id);
         return present(row!);
       });
     }),
@@ -206,7 +191,7 @@ export const favorites = {
           favorite.id,
         );
         await tx.update(table).set({ position }).where(eq(table.id, favorite.id));
-        announce(emit, favorite.workspaceId, favorite.id, context.actor.id);
+        emitChanged(emit, favorite.workspaceId, favorite.id, context.actor.id);
       });
     }),
 
@@ -223,7 +208,7 @@ export const favorites = {
       const favorite = await ownFavorite(context.db, input.favoriteId, context.actor.id);
       await context.events.write(context.actor.id, async (tx, emit) => {
         await tx.delete(table).where(eq(table.id, favorite.id));
-        announce(emit, favorite.workspaceId, favorite.id, context.actor.id);
+        emitChanged(emit, favorite.workspaceId, favorite.id, context.actor.id);
       });
     }),
 };

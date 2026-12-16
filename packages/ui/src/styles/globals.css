@@ -15,6 +15,9 @@
     background-color: var(--background);
     box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 15%, transparent);
   }
+  & > :is(input, textarea):focus-visible {
+    outline: none;
+  }
 }
 
 @layer base {

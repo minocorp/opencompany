@@ -14,6 +14,11 @@ export function useRememberAppLocation() {
   }, [location.pathname, location.href]);
 }
 
+export function inWorkspace(href: string, workspaceSlug: string) {
+  const home = `/${workspaceSlug}`;
+  return href.startsWith(home) && /^($|[/?#])/.test(href.slice(home.length));
+}
+
 export function lastAppLocation(workspaceSlug: string) {
-  return appLocation?.startsWith(`/${workspaceSlug}`) ? appLocation : `/${workspaceSlug}`;
+  return appLocation && inWorkspace(appLocation, workspaceSlug) ? appLocation : `/${workspaceSlug}`;
 }

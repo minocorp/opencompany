@@ -3,6 +3,7 @@ import { openapi } from '@orpc/openapi';
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { labels as table } from '@opencompany/db/schema';
+import { name } from '../../lib/text.ts';
 import { authenticated } from '../../orpc/base.ts';
 import { requireManager, requireMember } from '../workspaces/access.ts';
 
@@ -49,7 +50,7 @@ export const labels = {
     .input(
       z.object({
         workspaceId: z.uuid(),
-        name: z.string().trim().min(1).max(40),
+        name: name(40),
         color: Color.default('#a1a1aa'),
       }),
     )

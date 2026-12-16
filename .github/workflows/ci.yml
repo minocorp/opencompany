@@ -13,14 +13,27 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: voidzero-dev/setup-vp@v1.22.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
         with:
           node-version: '26'
           cache: true
-      - run: vp check
+      - run: vp check --deny-warnings
       - run: pnpm --filter @opencompany/ui exec playwright install --with-deps chromium
       - run: vp test --passWithNoTests
       - run: vp run -r build
       - run: pnpm knip
       - run: pnpm --filter @opencompany/web lint:fsd
+
+  chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: helm lint charts/opencompany --set publicUrl=https://chat.example.com --set ingress.host=chat.example.com
+      - run: helm template opencompany charts/opencompany --set publicUrl=https://chat.example.com --set ingress.host=chat.example.com --set livekit.enabled=true --set postgres.backup.enabled=true --set postgres.backup.bucket=backups --set postgres.backup.endpoint=https://s3.example.com
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build --file apps/server/Dockerfile .

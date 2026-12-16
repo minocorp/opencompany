@@ -7,10 +7,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@opencompany/ui/components/dialog';
-import { useAppForm } from '@/shared/form';
+import { Name, useAppForm } from '@/shared/form';
 
 const Schema = z.object({
-  name: z.string().trim().min(1, 'Enter a name').max(100),
+  name: Name('Enter a name'),
   description: z.string().trim().max(500),
 });
 
@@ -42,29 +42,23 @@ export function NameDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <form
-          className="grid gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{description}</DialogDescription>
-          </DialogHeader>
-          <form.AppField name="name">{(field) => <field.TextField label="Name" />}</form.AppField>
-          {withDescription && (
-            <form.AppField name="description">
-              {(field) => <field.TextField label="Description" multiline />}
-            </form.AppField>
-          )}
-          <DialogFooter>
-            <form.AppForm>
+        <form.AppForm>
+          <form.Form className="grid gap-4">
+            <DialogHeader>
+              <DialogTitle>{title}</DialogTitle>
+              <DialogDescription>{description}</DialogDescription>
+            </DialogHeader>
+            <form.AppField name="name">{(field) => <field.TextField label="Name" />}</form.AppField>
+            {withDescription && (
+              <form.AppField name="description">
+                {(field) => <field.TextField label="Description" multiline />}
+              </form.AppField>
+            )}
+            <DialogFooter>
               <form.SubmitButton>{submit}</form.SubmitButton>
-            </form.AppForm>
-          </DialogFooter>
-        </form>
+            </DialogFooter>
+          </form.Form>
+        </form.AppForm>
       </DialogContent>
     </Dialog>
   );

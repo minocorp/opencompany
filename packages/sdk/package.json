@@ -46,7 +46,7 @@
   },
   "dependencies": {
     "@hocuspocus/provider": "^4.10.0",
-    "@orpc/client": "2.0.0-beta.55",
+    "@orpc/client": "catalog:",
     "@tiptap/core": "^3.35.2",
     "@tiptap/extension-image": "^3.35.2",
     "@tiptap/extension-list": "^3.35.2",

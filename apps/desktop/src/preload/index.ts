@@ -1,7 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import { channels, type ScreenSource } from '../main/channels.ts';
-
-type Notification = { title: string; body: string; url: string; tag: string };
+import { channels, type ScreenChoice, type ScreenSource } from '../main/channels.ts';
+import type { DesktopNotification } from '../main/rules.ts';
 
 function subscribe<Value>(channel: string, listener: (value: Value) => void) {
   const handle = (_event: unknown, value: Value) => listener(value);
@@ -23,15 +22,14 @@ if (location.protocol === 'file:') {
     retry: () => ipcRenderer.send(channels.retry),
     changeServer: () => ipcRenderer.send(channels.changeServer),
     sources: () => ipcRenderer.invoke(channels.sources) as Promise<ScreenSource[]>,
-    choose: (choice: { id: string; audio: boolean } | null) =>
-      ipcRenderer.send(channels.choose, choice),
+    choose: (choice: ScreenChoice | null) => ipcRenderer.send(channels.choose, choice),
   });
 } else if (server && location.origin === server) {
   // The server's web app. Keep every addition optional on its side: versions drift.
   contextBridge.exposeInMainWorld('opencompanyDesktop', {
     version,
     platform: process.platform,
-    notify: (notification: Notification) => ipcRenderer.send(channels.notify, notification),
+    notify: (notification: DesktopNotification) => ipcRenderer.send(channels.notify, notification),
     setBadge: (count: number) => ipcRenderer.send(channels.badge, count),
     notificationsEnabled: () => ipcRenderer.invoke(channels.notificationsGet) as Promise<boolean>,
     setNotificationsEnabled: (enabled: boolean) =>

@@ -10,13 +10,17 @@ export {
   type Label,
   type Team,
 } from './api/issues.ts';
-export { categoryGroups } from './lib/categories.ts';
+export { issuesByCategory } from './lib/grouping.ts';
 export { issueLink } from './lib/identifier.ts';
 export { priorities, priorityLabel } from './lib/priority.ts';
+export { defaultStatus, statusOf } from './lib/status.ts';
 export { handleIssueEvent } from './model/events.ts';
+export { useTeam } from './model/team.ts';
 export { IssueChip } from './ui/issue-chip.tsx';
 export { LabelChip } from './ui/label-chip.tsx';
 export { PriorityIcon } from './ui/priority-icon.tsx';
 export { StatusIcon } from './ui/status-icon.tsx';
+export { statusGroups } from './ui/status-groups.tsx';
+export { useIssueSearch } from './model/search.ts';
 export { useUpdateIssue } from './model/update.ts';
 export { DueDatePicker, LabelPicker, PriorityPicker, StatusPicker } from './ui/pickers.tsx';

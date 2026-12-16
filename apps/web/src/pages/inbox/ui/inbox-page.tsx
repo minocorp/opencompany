@@ -11,15 +11,16 @@ import {
   EmptyTitle,
 } from '@opencompany/ui/components/empty';
 import { cn } from '@opencompany/ui/lib/utils';
-import { ChannelPlace } from '@/entities/channel';
-import { DocumentIcon, useDocumentPlace } from '@/entities/document';
+import { ChannelPlace, useOpenChannel } from '@/entities/channel';
+import { DocumentIcon, documentTitle, useDocumentPlace } from '@/entities/document';
 import { inboxQuery, type InboxItem } from '@/entities/inbox';
-import { MemberAvatar, UserAvatar, useMembers } from '@/entities/member';
+import { MemberAvatar, nameLookup, unknownPerson, UserAvatar, useMembers } from '@/entities/member';
 import { messageSearch } from '@/entities/message';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
-import { orpc } from '@/shared/api';
+import { orpc, toastError } from '@/shared/api';
 import { formatRelative, useDocumentTitle } from '@/shared/lib';
+import { LoadError } from '@/shared/ui';
 import { MessagePreview } from '@/widgets/message-preview';
 import { PageHeader, PageTab } from '@/widgets/page-header';
 
@@ -52,7 +53,7 @@ function SubjectRow({
     >
       <button
         type="button"
-        className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
+        className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-muted/40"
         onClick={onOpen}
       >
         {actor}
@@ -70,19 +71,26 @@ export function InboxPage({ workspace, viewer }: { workspace: Workspace; viewer:
   const [status, setStatus] = useState<'unread' | 'all'>('unread');
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const openChannel = useOpenChannel(workspace.slug);
   const members = useMembers(workspace.id);
   const documentPlace = useDocumentPlace(workspace.id);
-  const { data: items = [], isPending } = useQuery(inboxQuery(workspace.id, status));
+  const {
+    data: items = [],
+    isPending,
+    isLoadingError,
+    refetch,
+  } = useQuery(inboxQuery(workspace.id, status));
   const markRead = useMutation(
     orpc.inbox.markRead.mutationOptions({
       onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.inbox.key() }),
+      onError: toastError,
     }),
   );
-  const nameOf = (userId: string) => members.byId.get(userId)?.name ?? 'Unknown';
+  const nameOf = nameLookup(members.byId);
   const hasUnread = items.some((item) => !item.readAt);
 
   const actorName = (item: InboxItem) => (
-    <span className="font-medium">{item.actorId ? nameOf(item.actorId) : 'Someone'}</span>
+    <span className="font-medium">{item.actorId ? nameOf(item.actorId) : unknownPerson}</span>
   );
   const actorAvatar = (item: InboxItem) => {
     const actor = item.actorId ? members.byId.get(item.actorId) : undefined;
@@ -95,12 +103,7 @@ export function InboxPage({ workspace, viewer }: { workspace: Workspace; viewer:
 
   async function open(item: InboxItem) {
     if (!item.readAt) markRead.mutate({ workspaceId: workspace.id, notificationIds: [item.id] });
-    if (item.message)
-      await navigate({
-        to: '/$workspace/c/$channelId',
-        params: { workspace: workspace.slug, channelId: item.message.channelId },
-        search: messageSearch(item.message),
-      });
+    if (item.message) await openChannel(item.message.channelId, messageSearch(item.message));
     else if (item.issue)
       await navigate({
         to: '/$workspace/issue/$identifier',
@@ -163,7 +166,7 @@ export function InboxPage({ workspace, viewer }: { workspace: Workspace; viewer:
           {actorName(item)} mentioned you in{' '}
           <span className="inline-flex items-center gap-1 align-bottom font-medium">
             <DocumentIcon document={item.document} className="size-4" />
-            {item.document.title || 'Untitled'}
+            {documentTitle(item.document)}
           </span>
         </SubjectRow>
       );
@@ -195,7 +198,8 @@ export function InboxPage({ workspace, viewer }: { workspace: Workspace; viewer:
         </Button>
       </PageHeader>
       <div className="flex-1 overflow-y-auto py-2">
-        {!isPending && items.length === 0 && (
+        {isLoadingError && <LoadError onRetry={() => void refetch()} />}
+        {!isPending && !isLoadingError && items.length === 0 && (
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">

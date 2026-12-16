@@ -6,16 +6,15 @@ import {
   useLocation,
   useNavigate,
 } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { SidebarInset, SidebarProvider } from '@opencompany/ui/components/sidebar';
-import { useTimeZoneSync, useViewer } from '@/entities/session';
+import { useTimeZoneSync, useViewer, viewerQuery } from '@/entities/session';
 import { lastWorkspace, useWorkspaceSync, workspacesQuery } from '@/entities/workspace';
-import { MessageBody } from '@/entities/message';
 import { BotFormHost, BotToolsMenu } from '@/features/bot-ui';
 import { CallHost, CallProvider } from '@/features/call';
 import { CreateIssueHost } from '@/features/create-issue';
 import { ShortcutsHost } from '@/features/keyboard-shortcuts';
-import { RichTextField, useMessageRenderers } from '@/features/rich-text';
+import { RichTextField, useBotMarkdown } from '@/features/rich-text';
 import { CommandMenu } from '@/widgets/command-menu';
 import {
   isSettingsPath,
@@ -29,13 +28,13 @@ export const Route = createFileRoute('/_authenticated/$workspace')({
   beforeLoad: async ({ context, params }) => {
     const workspaces = await context.queryClient.fetchQuery(workspacesQuery());
     const workspace = workspaces.find(({ slug }) => slug === params.workspace);
-    if (!workspace) throw notFound();
+    if (!workspace) throw notFound({ data: 'workspace' });
     return { workspace };
   },
   component: WorkspaceLayout,
-  notFoundComponent: () => (
+  notFoundComponent: ({ data }) => (
     <main className="flex min-h-svh items-center justify-center text-sm text-muted-foreground">
-      Workspace not found.
+      {data === 'workspace' ? 'Workspace not found.' : 'Page not found.'}
     </main>
   ),
 });
@@ -47,20 +46,27 @@ function WorkspaceLayout() {
   const navigate = useNavigate();
   const settings = isSettingsPath(useLocation({ select: ({ pathname }) => pathname }));
   useRememberAppLocation();
-  const renderers = useMessageRenderers(workspace, viewer.id);
+  const markdown = useBotMarkdown(workspace, viewer.id);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   useEffect(() => lastWorkspace.set(workspace.slug), [workspace.slug]);
   useTimeZoneSync(viewer);
   useWorkspaceSync(workspace);
 
   useWorkspaceEvents(workspace.id, viewer.id, () => {
+    void queryClient.invalidateQueries({ queryKey: viewerQuery().queryKey });
     void queryClient.invalidateQueries({ queryKey: workspacesQuery().queryKey });
     void navigate({ to: '/' });
   });
 
   return (
     <CallProvider>
-      <SidebarProvider className="h-svh">
+      <SidebarProvider
+        key={workspace.id}
+        open={sidebarOpen}
+        onOpenChange={setSidebarOpen}
+        className="h-svh"
+      >
         {settings ? (
           <SettingsSidebar workspace={workspace} viewer={viewer} />
         ) : (
@@ -84,10 +90,7 @@ function WorkspaceLayout() {
             />
           )}
         />
-        <BotFormHost
-          workspaceId={workspace.id}
-          markdown={(text) => <MessageBody body={text} {...renderers} />}
-        />
+        <BotFormHost workspaceId={workspace.id} markdown={markdown} />
         <CallHost
           workspace={workspace}
           viewer={viewer}

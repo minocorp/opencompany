@@ -10,7 +10,7 @@ import { Track } from 'livekit-client';
 import { EarOffIcon, MicOffIcon, MonitorUpIcon } from 'lucide-react';
 import { cn } from '@opencompany/ui/lib/utils';
 import type { Call, CallParticipant } from '@/entities/call';
-import { UserAvatar } from '@/entities/member';
+import { unknownPerson, UserAvatar } from '@/entities/member';
 import { BotTileMenu } from './bot-tile-menu.tsx';
 
 const agentStates: Record<string, string> = {
@@ -41,7 +41,7 @@ export function ParticipantTile({
   const microphoneMuted = useIsMuted({ participant, source: Track.Source.Microphone });
   const videoMuted = useIsMuted(trackRef);
   const screen = source === Track.Source.ScreenShare;
-  const name = person?.name ?? participant.name ?? 'Someone';
+  const name = person?.name ?? participant.name ?? unknownPerson;
   const bot = person?.bot === true;
   const state = bot && !screen ? (agentStates[agentState] ?? 'Connected') : null;
 

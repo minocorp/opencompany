@@ -2,6 +2,7 @@ import { and, eq, lt, notExists } from 'drizzle-orm';
 import { z } from 'zod';
 import { oauthClients, oauthConnections } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
+import { name } from '../lib/text.ts';
 import type { FetchClientDocument } from './client-documents.ts';
 import { generateToken } from './token.ts';
 
@@ -76,7 +77,7 @@ export function isDocumentId(id: string) {
 
 const Document = z.object({
   client_id: z.string(),
-  client_name: z.string().trim().min(1).max(200).optional(),
+  client_name: name(200).optional(),
   redirect_uris: z.array(z.string()).min(1).max(20),
   token_endpoint_auth_method: z.string().optional(),
 });

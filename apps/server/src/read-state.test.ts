@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness } from './testing/harness.ts';
+import { createHarness, openRoom, type Harness, type Member } from './testing/harness.ts';
 
 function uuidv7(time = Date.now()) {
   const bytes = randomBytes(16);
@@ -12,25 +12,15 @@ function uuidv7(time = Date.now()) {
 }
 
 describe('read state', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
+  let t: Harness;
   let owner: Awaited<ReturnType<typeof t.signUp>>;
-  let alice: Awaited<ReturnType<typeof join>>;
-  let bob: Awaited<ReturnType<typeof join>>;
+  let alice: Member;
+  let bob: Member;
   let workspaceId: string;
-  let accounts = 0;
 
-  async function join() {
-    const person = await t.signUp(`person${++accounts}@example.com`);
-    const { token } = await owner.rpc.invitations.create({ workspaceId });
-    await person.rpc.invitations.accept({ token });
-    return { ...person, id: (await person.rpc.users.me()).id };
-  }
+  const join = () => t.join(owner, workspaceId);
 
-  async function room(name: string) {
-    const created = await alice.rpc.channels.create({ workspaceId, name });
-    await bob.rpc.channels.join({ channelId: created.id });
-    return created.id;
-  }
+  const room = (name: string) => openRoom({ workspaceId, creator: alice, joiner: bob }, name);
 
   const state = async (person: typeof bob, channelId: string) => {
     const { lastReadMessageId, unreadCount, mentionCount } = await person.rpc.channels.get({
@@ -185,10 +175,10 @@ describe('read state', () => {
         threadId: root.id,
         body: `<@${bob.id}> and here`,
       });
-      expect(await state(bob, channelId)).toMatchObject({ unreadCount: 1, mentionCount: 2 });
+      expect(await state(bob, channelId)).toMatchObject({ unreadCount: 1, mentionCount: 1 });
 
       await bob.rpc.channels.markRead({ channelId, messageId: root.id });
-      expect(await state(bob, channelId)).toMatchObject({ unreadCount: 0, mentionCount: 1 });
+      expect(await state(bob, channelId)).toMatchObject({ unreadCount: 0, mentionCount: 0 });
       expect(
         (await bob.rpc.mentions.list({ workspaceId })).map(({ message }) => message.id),
       ).toEqual([reply.id]);

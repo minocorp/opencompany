@@ -7,28 +7,25 @@ import {
   primaryKey,
   snakeCase,
   text,
-  timestamp,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { channels, messages } from './chat.ts';
-import { createdAt, id, updatedAt } from './columns.ts';
-import { users } from './identity.ts';
-import { workspaces } from './workspaces.ts';
+import { createdAt, id, timestamptz, updatedAt } from './columns.ts';
+import { userRef, users } from './identity.ts';
+import { workspaceRef } from './workspaces.ts';
 
 export const callLinks = snakeCase.table(
   'call_links',
   {
     id: id(),
-    workspaceId: uuid()
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    workspaceId: workspaceRef(),
     code: text().notNull().unique(),
     title: text().notNull(),
     guestsAllowed: boolean().notNull().default(true),
     createdBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
-    deletedAt: timestamp({ withTimezone: true }),
+    deletedAt: timestamptz(),
   },
   (table) => [index().on(table.workspaceId)],
 );
@@ -37,9 +34,7 @@ export const calls = snakeCase.table(
   'calls',
   {
     id: id(),
-    workspaceId: uuid()
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    workspaceId: workspaceRef(),
     channelId: uuid().references(() => channels.id, { onDelete: 'cascade' }),
     linkId: uuid().references(() => callLinks.id, { onDelete: 'cascade' }),
     chatChannelId: uuid()
@@ -48,7 +43,7 @@ export const calls = snakeCase.table(
     cardMessageId: uuid().references(() => messages.id, { onDelete: 'set null' }),
     startedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     startedAt: createdAt(),
-    endedAt: timestamp({ withTimezone: true }),
+    endedAt: timestamptz(),
   },
   (table) => [
     uniqueIndex('calls_active_channel_index')
@@ -69,11 +64,9 @@ export const callParticipants = snakeCase.table(
     callId: uuid()
       .notNull()
       .references(() => calls.id, { onDelete: 'cascade' }),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    userId: userRef(),
     joinedAt: createdAt(),
-    leftAt: timestamp({ withTimezone: true }),
+    leftAt: timestamptz(),
   },
   (table) => [primaryKey({ columns: [table.callId, table.userId] }), index().on(table.userId)],
 );
@@ -88,12 +81,10 @@ export const callJoinRequests = snakeCase.table(
       .notNull()
       .references(() => callLinks.id, { onDelete: 'cascade' }),
     callId: uuid().references(() => calls.id, { onDelete: 'cascade' }),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    userId: userRef(),
     status: joinRequestStatus().notNull().default('pending'),
     decidedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
-    decidedAt: timestamp({ withTimezone: true }),
+    decidedAt: timestamptz(),
     createdAt: createdAt(),
   },
   (table) => [index().on(table.linkId, table.status), index().on(table.userId)],
@@ -105,14 +96,12 @@ export const callBots = snakeCase.table(
     callId: uuid()
       .notNull()
       .references(() => calls.id, { onDelete: 'cascade' }),
-    botId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    botId: userRef(),
     invitedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
     listening: boolean().notNull().default(true),
     muted: boolean().notNull().default(false),
     removedBy: uuid().references(() => users.id, { onDelete: 'set null' }),
-    removedAt: timestamp({ withTimezone: true }),
+    removedAt: timestamptz(),
     invitedAt: createdAt(),
   },
   (table) => [primaryKey({ columns: [table.callId, table.botId] }), index().on(table.botId)],
@@ -125,13 +114,11 @@ export const callTranscripts = snakeCase.table(
       .notNull()
       .references(() => calls.id, { onDelete: 'cascade' }),
     segmentId: text().notNull(),
-    botId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    botId: userRef(),
     speakerId: uuid().references(() => users.id, { onDelete: 'set null' }),
     text: text().notNull(),
     final: boolean().notNull(),
-    startedAt: timestamp({ withTimezone: true }).notNull(),
+    startedAt: timestamptz().notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

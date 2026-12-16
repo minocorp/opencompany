@@ -19,6 +19,9 @@ import { protectedResourceMetadataUrl } from './oauth.ts';
 
 const multipartOnly = new Set(['files.upload']);
 
+/** Room for the largest input, a 500,000-character document in UTF-8, and the JSON-RPC around it. */
+const maxRequestBodySize = 2 * 1024 * 1024;
+
 function registrar(
   allowed: (procedure: Parameters<typeof methodOf>[0], path: string[]) => boolean,
 ) {
@@ -42,20 +45,23 @@ export function mcp(services: Services): Handler {
   };
   const challenge = `Bearer resource_metadata="${protectedResourceMetadataUrl(services.publicUrl)}", scope="read write"`;
 
-  const handler = createMcpHandler(async ({ authInfo }) => {
-    const server = new McpServer({ name: 'opencompany', version: '0.0.0' });
-    const actor = authInfo?.extra?.actor as Actor;
-    const { connection } = actor;
-    const tools = !connection
-      ? registrars.full
-      : connection.write
-        ? registrars.write
-        : registrars.read;
-    await tools.register(server, { context: { ...services, actor } });
-    if (actor.kind === 'human' && (!connection || connection.write))
-      await registerBotTools(server, { ...services, actor: actor as MemberActor });
-    return server;
-  });
+  const handler = createMcpHandler(
+    async ({ authInfo }) => {
+      const server = new McpServer({ name: 'opencompany', version: '0.0.0' });
+      const actor = authInfo?.extra?.actor as Actor;
+      const { connection } = actor;
+      const tools = !connection
+        ? registrars.full
+        : connection.write
+          ? registrars.write
+          : registrars.read;
+      await tools.register(server, { context: { ...services, actor } });
+      if (actor.kind === 'human' && (!connection || connection.write))
+        await registerBotTools(server, { ...services, actor: actor as MemberActor });
+      return server;
+    },
+    { maxRequestBodySize },
+  );
 
   return async (c) => {
     const token = bearerToken(c.req.raw.headers);

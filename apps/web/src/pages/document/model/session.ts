@@ -1,10 +1,9 @@
 import { HocuspocusProvider, WebSocketStatus } from '@hocuspocus/provider';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import * as Y from 'yjs';
+import { cursorColor } from '@opencompany/editor';
 import type { Viewer } from '@/entities/session';
-import { caretColor } from '../lib/caret-color.ts';
-
-export type Peer = { clientId: number; id: string; name: string; color: string };
+import { peersFrom, samePeers, type Peer } from '../lib/peers.ts';
 
 export type DocumentSession = {
   document: Y.Doc;
@@ -54,7 +53,7 @@ function hold(key: string, entry: Entry) {
 export function useDocumentSession(documentId: string, viewer: Viewer) {
   const opened = useMemo(
     () =>
-      sessionFor(documentId, { id: viewer.id, name: viewer.name, color: caretColor(viewer.id) }),
+      sessionFor(documentId, { id: viewer.id, name: viewer.name, color: cursorColor(viewer.id) }),
     [documentId, viewer.id, viewer.name],
   );
   useEffect(() => hold(opened.key, opened.entry), [opened]);
@@ -71,12 +70,14 @@ function subscribeTo(provider: HocuspocusProvider, events: string[]) {
 }
 
 export function useSynced(provider: HocuspocusProvider) {
-  return useSyncExternalStore(subscribeTo(provider, ['synced', 'status']), () => provider.synced);
+  const subscribe = useMemo(() => subscribeTo(provider, ['synced', 'status']), [provider]);
+  return useSyncExternalStore(subscribe, () => provider.synced);
 }
 
 export function useConnected(provider: HocuspocusProvider) {
+  const subscribe = useMemo(() => subscribeTo(provider, ['status']), [provider]);
   return useSyncExternalStore(
-    subscribeTo(provider, ['status']),
+    subscribe,
     () => provider.configuration.websocketProvider.status === WebSocketStatus.Connected,
   );
 }
@@ -87,15 +88,8 @@ export function usePeers(session: DocumentSession) {
     const awareness = session.provider.awareness;
     if (!awareness) return;
     const read = () => {
-      const seen = new Set<string>();
-      const next: Peer[] = [];
-      for (const [clientId, state] of awareness.getStates()) {
-        const user = (state as { user?: Omit<Peer, 'clientId'> }).user;
-        if (!user || clientId === awareness.clientID || seen.has(user.id)) continue;
-        seen.add(user.id);
-        next.push({ clientId, ...user });
-      }
-      setPeers(next);
+      const next = peersFrom(awareness.getStates(), awareness.clientID);
+      setPeers((current) => (samePeers(current, next) ? current : next));
     };
     read();
     awareness.on('change', read);

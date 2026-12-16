@@ -1,7 +1,7 @@
 import { and, asc, eq, exists, gt, inArray, isNull, or, sql } from 'drizzle-orm';
-import { channelMembers, channels, eventSequences, events, messages } from '@opencompany/db/schema';
+import { channels, eventSequences, events, messages } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
-import { openKinds } from '../modules/channels/access.ts';
+import { visibleTo as channelVisibleTo } from '../modules/channels/access.ts';
 import { messageColumns, type Message } from '../modules/messages/model.ts';
 import type { Signals } from '../live/live.ts';
 import type { Broker } from './broker.ts';
@@ -21,26 +21,14 @@ export function createEventLog(db: Database, broker: Broker) {
   function visibleTo(userId: string) {
     return and(
       or(isNull(events.recipientId), eq(events.recipientId, userId)),
-      channelVisibleTo(userId),
-    );
-  }
-
-  function channelVisibleTo(userId: string) {
-    return or(
-      isNull(events.channelId),
-      exists(
-        db
-          .select({ id: channels.id })
-          .from(channels)
-          .where(and(eq(channels.id, events.channelId), inArray(channels.kind, openKinds))),
-      ),
-      exists(
-        db
-          .select({ id: channelMembers.channelId })
-          .from(channelMembers)
-          .where(
-            and(eq(channelMembers.channelId, events.channelId), eq(channelMembers.userId, userId)),
-          ),
+      or(
+        isNull(events.channelId),
+        exists(
+          db
+            .select({ id: channels.id })
+            .from(channels)
+            .where(and(eq(channels.id, events.channelId), channelVisibleTo(userId))),
+        ),
       ),
     );
   }
@@ -168,8 +156,9 @@ export function createEventLog(db: Database, broker: Broker) {
             for (const event of page) {
               yield event;
               cursor = event.seq;
+              if (closed) break;
             }
-          } while (page.length === pageSize);
+          } while (page.length === pageSize && !closed);
         }
       } finally {
         stopSignals?.();
@@ -178,6 +167,25 @@ export function createEventLog(db: Database, broker: Broker) {
       }
     },
   };
+}
+
+/** Drops the old and new values that update events kept about something now deleted. */
+export function forgetChanges(
+  tx: Database,
+  workspaceId: string,
+  type: EventPayload['type'],
+  subject: Record<string, string>,
+) {
+  return tx
+    .update(events)
+    .set({ data: sql`${events.data} - 'changes'` })
+    .where(
+      and(
+        eq(events.workspaceId, workspaceId),
+        eq(events.type, type),
+        sql`${events.data} @> ${JSON.stringify(subject)}::jsonb`,
+      ),
+    );
 }
 
 async function append(

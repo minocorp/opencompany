@@ -10,9 +10,10 @@ import {
 } from '@modelcontextprotocol/client';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import { oauthTokens } from '@opencompany/db/schema';
-import { fetchClientDocument, isPublicAddress } from './auth/client-documents.ts';
+import { fetchClientDocument } from './auth/client-documents.ts';
+import { isPublicAddress } from './lib/addresses.ts';
 import { purgeExpiredTokens } from './auth/oauth.ts';
-import { createHarness, origin } from './testing/harness.ts';
+import { createHarness, origin, type Harness } from './testing/harness.ts';
 
 /** An MCP client such as Claude: it keeps what the OAuth flow hands it in memory. */
 class App implements OAuthClientProvider {
@@ -69,7 +70,7 @@ class App implements OAuthClientProvider {
 }
 
 describe('mcp oauth', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
+  let t: Harness;
   let mino: Awaited<ReturnType<typeof t.signUp>>;
 
   beforeAll(async () => {
@@ -201,6 +202,51 @@ describe('mcp oauth', () => {
       client.callTool({ name: 'workspaces_create', arguments: { name: 'nope', slug: 'nope' } }),
     ).rejects.toThrow('Tool workspaces_create not found');
     await client.close();
+  });
+
+  it('keeps a connected app from managing how people and bots get in', async () => {
+    const app = new App('https://manager.example/callback');
+    const { client } = await connect(app);
+    const names = await toolNames(client);
+    expect(names).toEqual(expect.arrayContaining(['bots_list', 'bots_get', 'channels_create']));
+    expect(
+      names.filter((name) =>
+        /^(invitations|webhooks|callLinks)_|^bots_(update|regenerateSecret)$/.test(name),
+      ),
+    ).toEqual([]);
+    await client.close();
+  });
+
+  it('refuses bodies larger than any real request', async () => {
+    const big = 'x'.repeat(65 * 1024);
+    const registered = await post('/oauth/register', {
+      redirect_uris: ['https://big.example/callback'],
+      client_name: big,
+    });
+    expect(registered.status).toBe(413);
+    const token = await t.fetch('/oauth/token', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: big }).toString(),
+    });
+    expect(token.status).toBe(413);
+
+    const key = await mino.rpc.apiKeys.create({ name: 'Big bodies' });
+    const call = await t.fetch('/mcp', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        authorization: `Bearer ${key.token}`,
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'users_me', arguments: { padding: 'x'.repeat(2 * 1024 * 1024) } },
+      }),
+    });
+    expect(call.status).toBe(413);
   });
 
   it('turns back requests it cannot trust', async () => {

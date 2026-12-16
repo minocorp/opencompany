@@ -1,5 +1,5 @@
 export { membersQuery, useMembers, type Member } from './api/members.ts';
-export { avatarUrl, currentStatus } from './lib/profile.ts';
+export { avatarUrl, currentStatus, nameLookup, unknownBot, unknownPerson } from './lib/profile.ts';
 export { handleMemberEvent } from './model/events.ts';
 export { setOnline, useOnline } from './model/presence.ts';
 export { BotBadge } from './ui/bot-badge.tsx';

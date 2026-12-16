@@ -2,9 +2,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { AnyExtension } from '@tiptap/core';
 import { useEditor, type UseEditorOptions } from '@tiptap/react';
-import { useEffect, useRef, useState, type DependencyList } from 'react';
+import { useEffect, useState, type DependencyList } from 'react';
 import { teamsQuery } from '@/entities/issue';
-import { richTextExtensions, type RichTextMenus } from './extensions.ts';
+import { richTextExtensions, setPlaceholder, type RichTextMenus } from './extensions.ts';
 import type { ImageTarget } from './images.ts';
 import { linkSource } from './link-source.ts';
 import { MenuStore } from './menu-store.ts';
@@ -41,7 +41,6 @@ export function useRichEditor(
     blocks: new MenuStore(),
     links: new MenuStore(),
   }));
-  const currentPlaceholder = useRef(placeholder);
   const editor = useEditor(
     {
       ...options,
@@ -54,7 +53,7 @@ export function useRichEditor(
             (queryClient.getQueryData(teamsQuery(workspace.id).queryKey) ?? []).map(
               ({ key }) => key,
             ),
-          placeholder: () => currentPlaceholder.current,
+          placeholder,
           images,
           collaborative,
           openLink: (href) => {
@@ -68,9 +67,7 @@ export function useRichEditor(
     dependencies,
   );
   useEffect(() => {
-    if (currentPlaceholder.current === placeholder) return;
-    currentPlaceholder.current = placeholder;
-    if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr);
+    if (editor && !editor.isDestroyed) setPlaceholder(editor, placeholder);
   }, [editor, placeholder]);
   return { editor, menus };
 }

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { documents, members } from '@opencompany/db/schema';
 import type { Channel, Database } from '@opencompany/db';
 import { identify } from '../auth/actor.ts';
+import type { Revocations } from '../auth/revocations.ts';
 import type { Logger } from '../lib/logger.ts';
 import {
   appendUpdate,
@@ -34,7 +35,7 @@ const Notice = z.discriminatedUnion('kind', [
 
 type Notice = z.infer<typeof Notice>;
 
-export type EditorContext = { userId: string };
+export type EditorContext = { userId: string; sessionId?: string | null; workspaceId?: string };
 
 type Pending = { updates: Uint8Array[]; userId: string | null; timer: NodeJS.Timeout };
 
@@ -52,6 +53,7 @@ export function createCollaboration(
   db: Database,
   channel: Channel,
   logger: Logger,
+  revocations: Revocations,
   onMentioned: MentionListener = () => {},
 ) {
   const instanceId = randomUUID();
@@ -180,7 +182,7 @@ export function createCollaboration(
       const scopes = actor.grant?.scopes;
       if (scopes && !scopes.includes('documents:read')) throw new Error('Forbidden');
       const [document] = await db
-        .select({ id: documents.id })
+        .select({ workspaceId: documents.workspaceId })
         .from(documents)
         .innerJoin(
           members,
@@ -189,7 +191,18 @@ export function createCollaboration(
         .where(eq(documents.id, documentName));
       if (!document) throw new Error('Forbidden');
       connectionConfig.readOnly = scopes ? !scopes.includes('documents:write') : false;
-      return { userId: actor.id };
+      return { userId: actor.id, sessionId: actor.sessionId, workspaceId: document.workspaceId };
+    },
+
+    async connected({ connection, context }) {
+      if (!context.workspaceId) return;
+      const release = revocations.register({
+        sessionId: context.sessionId ?? null,
+        userId: context.userId,
+        workspaceId: context.workspaceId,
+        end: () => connection.webSocket.close(),
+      });
+      connection.onClose(release);
     },
   });
 
@@ -228,7 +241,11 @@ export function createCollaboration(
             logger.warn({ err: error }, 'failed to apply document change'),
           );
         },
-        () => void catchUpAll(),
+        () => {
+          catchUpAll().catch((error: unknown) =>
+            logger.warn({ err: error }, 'failed to catch up documents'),
+          );
+        },
       );
       sweepTimer = setInterval(() => {
         sweep().catch((error: unknown) => logger.warn({ err: error }, 'document sweep failed'));

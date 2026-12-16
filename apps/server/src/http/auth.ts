@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { and, eq, gt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { oauthConnections, passwordResets, sessions, users } from '@opencompany/db/schema';
@@ -6,31 +7,35 @@ import { sessionCookie } from '../auth/cookie.ts';
 import { DesktopRedemption, redeemDesktopCode } from '../auth/desktop.ts';
 import { hashPassword, verifyPassword } from '../auth/password.ts';
 import { mayJoin } from '../auth/join.ts';
-import { deleteSession, guestLifetime } from '../auth/sessions.ts';
+import { deleteSession, deleteSessions, guestLifetime } from '../auth/sessions.ts';
 import { generateToken, hashToken } from '../auth/token.ts';
+import { PersonName } from '../lib/text.ts';
 import { passwordResetMail } from '../mail/templates.ts';
 import type { Services } from '../services.ts';
+import { invalidInput, parseJson } from './json.ts';
 import { startSession } from './start-session.ts';
 
 const Email = z.email().trim().toLowerCase();
 const Password = z.string().min(10).max(256);
 
 const SignUp = z.object({
-  name: z.string().trim().min(1).max(100),
+  name: PersonName,
   email: Email,
   password: Password,
   invitation: z.string().max(200).optional(),
 });
 const SignIn = z.object({ email: Email, password: z.string().max(256) });
-const Guest = z.object({ name: z.string().trim().min(1).max(60) });
+const Guest = z.object({ name: PersonName });
 const ResetRequest = z.object({ email: Email });
 const Reset = z.object({ token: z.string().min(1).max(200), password: Password });
 
 const resetLifetime = 60 * 60 * 1000;
 const resetCooldown = 60 * 1000;
+const maxBodySize = 64 * 1024;
 
 export function auth(services: Services) {
-  const { db, secureCookies, mailer, signUpMode, publicUrl, logger, google } = services;
+  const { db, secureCookies, mailer, signUpMode, publicUrl, logger, google, revocations } =
+    services;
   const decoyHash = hashPassword(generateToken());
 
   async function createReset(email: string) {
@@ -61,13 +66,13 @@ export function auth(services: Services) {
   }
 
   return new Hono()
+    .use(bodyLimit({ maxSize: maxBodySize }))
     .get('/options', (c) =>
       c.json({ signUp: signUpMode, passwordReset: mailer !== null, google: google !== null }),
     )
     .post('/sign-up', async (c) => {
-      const input = SignUp.safeParse(await c.req.json().catch(() => null));
-      if (!input.success)
-        return c.json({ error: 'invalid_input', issues: input.error.issues }, 400);
+      const input = await parseJson(c, SignUp);
+      if (!input.success) return invalidInput(c, input.error);
 
       const { name, email, password, invitation } = input.data;
       if (!(await mayJoin(db, signUpMode, invitation)))
@@ -82,9 +87,8 @@ export function auth(services: Services) {
       return c.json(user, 201, await startSession(services, c, user.id));
     })
     .post('/sign-in', async (c) => {
-      const input = SignIn.safeParse(await c.req.json().catch(() => null));
-      if (!input.success)
-        return c.json({ error: 'invalid_input', issues: input.error.issues }, 400);
+      const input = await parseJson(c, SignIn);
+      if (!input.success) return invalidInput(c, input.error);
 
       const [user] = await db.select().from(users).where(eq(users.email, input.data.email));
       const valid = await verifyPassword(
@@ -100,24 +104,22 @@ export function auth(services: Services) {
       );
     })
     .post('/password-reset', async (c) => {
-      const input = ResetRequest.safeParse(await c.req.json().catch(() => null));
-      if (!input.success)
-        return c.json({ error: 'invalid_input', issues: input.error.issues }, 400);
+      const input = await parseJson(c, ResetRequest);
+      if (!input.success) return invalidInput(c, input.error);
       if (!mailer) return c.json({ error: 'unavailable' }, 404);
       const mail = await createReset(input.data.email);
       if (mail)
         void mailer
           .send({ to: input.data.email, ...mail })
-          .catch((error: unknown) => logger.error({ error }, 'password reset mail failed'));
+          .catch((error: unknown) => logger.error({ err: error }, 'password reset mail failed'));
       return c.body(null, 204);
     })
     .post('/password-reset/confirm', async (c) => {
-      const input = Reset.safeParse(await c.req.json().catch(() => null));
-      if (!input.success)
-        return c.json({ error: 'invalid_input', issues: input.error.issues }, 400);
+      const input = await parseJson(c, Reset);
+      if (!input.success) return invalidInput(c, input.error);
 
       const passwordHash = await hashPassword(input.data.password);
-      const userId = await db.transaction(async (tx) => {
+      const confirmed = await db.transaction(async (tx) => {
         const [reset] = await tx
           .delete(passwordResets)
           .where(
@@ -133,25 +135,24 @@ export function auth(services: Services) {
           .set({ passwordHash, emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())` })
           .where(eq(users.id, reset.userId));
         await tx.delete(passwordResets).where(eq(passwordResets.userId, reset.userId));
-        await tx.delete(sessions).where(eq(sessions.userId, reset.userId));
+        const ended = await deleteSessions(tx, eq(sessions.userId, reset.userId));
         await tx.delete(oauthConnections).where(eq(oauthConnections.userId, reset.userId));
-        return reset.userId;
+        return { userId: reset.userId, ended };
       });
-      if (!userId) return c.json({ error: 'invalid_token' }, 400);
-      return c.body(null, 204, await startSession(services, c, userId));
+      if (!confirmed) return c.json({ error: 'invalid_token' }, 400);
+      await revocations.endSessions(confirmed.ended);
+      return c.body(null, 204, await startSession(services, c, confirmed.userId));
     })
     .post('/desktop', async (c) => {
-      const input = DesktopRedemption.safeParse(await c.req.json().catch(() => null));
-      if (!input.success)
-        return c.json({ error: 'invalid_input', issues: input.error.issues }, 400);
+      const input = await parseJson(c, DesktopRedemption);
+      if (!input.success) return invalidInput(c, input.error);
       const userId = await redeemDesktopCode(db, input.data.code, input.data.verifier);
       if (!userId) return c.json({ error: 'invalid_code' }, 400);
       return c.body(null, 204, await startSession(services, c, userId));
     })
     .post('/guest', async (c) => {
-      const input = Guest.safeParse(await c.req.json().catch(() => null));
-      if (!input.success)
-        return c.json({ error: 'invalid_input', issues: input.error.issues }, 400);
+      const input = await parseJson(c, Guest);
+      if (!input.success) return invalidInput(c, input.error);
 
       const [guest] = await db
         .insert(users)
@@ -161,7 +162,7 @@ export function auth(services: Services) {
     })
     .post('/sign-out', async (c) => {
       const token = sessionCookie.read(c.req.raw.headers);
-      if (token) await deleteSession(db, token);
+      if (token) await revocations.endSessions(await deleteSession(db, token));
       return c.body(null, 204, { 'Set-Cookie': sessionCookie.clear(secureCookies) });
     });
 }

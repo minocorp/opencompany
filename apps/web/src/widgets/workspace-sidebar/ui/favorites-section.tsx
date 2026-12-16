@@ -1,52 +1,27 @@
-import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
-import {
-  arrayMove,
-  SortableContext,
-  useSortable,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+import { DndContext, type DragEndEvent } from '@dnd-kit/core';
+import { arrayMove, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { CircleDashedIcon, LinkIcon, StarOffIcon } from 'lucide-react';
-import { Fragment, type ComponentProps, type ReactElement, type ReactNode } from 'react';
-import { toast } from 'sonner';
+import { Fragment, type ReactElement, type ReactNode } from 'react';
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuTrigger,
 } from '@opencompany/ui/components/context-menu';
 import { SidebarMenuButton, SidebarMenuItem } from '@opencompany/ui/components/sidebar';
-import { cn } from '@opencompany/ui/lib/utils';
 import type { Channel } from '@/entities/channel';
 import { DocumentIcon, documentLink, documentsQuery, documentTitle } from '@/entities/document';
 import { favoritesQuery, type Favorite } from '@/entities/favorite';
-import { issueLink, StatusIcon, teamsQuery } from '@/entities/issue';
+import { issueLink, StatusIcon, statusOf, teamsQuery } from '@/entities/issue';
 import type { Workspace } from '@/entities/workspace';
-import { errorMessage, orpc } from '@/shared/api';
+import { useRemoveFavorite } from '@/features/favorite';
+import { orpc, toastError } from '@/shared/api';
 import { copyText } from '@/shared/lib';
 import { ContextMenuActions } from '@/shared/ui';
+import { useDragSensors } from '../model/drag-sensors.ts';
 import { SidebarSection } from './sidebar-section.tsx';
-
-type ItemProps = ComponentProps<'li'>;
-
-function SortableFavorite({
-  favorite,
-  render,
-}: {
-  favorite: Favorite;
-  render: (favorite: Favorite, itemProps: ItemProps) => ReactNode;
-}) {
-  const { setNodeRef, transform, transition, listeners, isDragging } = useSortable({
-    id: favorite.id,
-  });
-  return render(favorite, {
-    ref: setNodeRef,
-    style: { transform: CSS.Translate.toString(transform), transition },
-    className: cn(isDragging && 'z-10 opacity-60'),
-    ...listeners,
-  });
-}
+import { SortableItem, type ItemProps } from './sortable-item.tsx';
 
 function FavoriteLink({
   itemProps,
@@ -122,21 +97,14 @@ export function FavoritesSection({
   const { data: favorites = [] } = useQuery(query);
   const { data: documents = [] } = useQuery(documentsQuery(workspace.id));
   const { data: teams = [] } = useQuery(teamsQuery(workspace.id));
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
-  const settle = {
-    onError: (error: unknown) => toast.error(errorMessage(error)),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: query.queryKey }),
-  };
-  const move = useMutation(orpc.favorites.move.mutationOptions(settle));
-  const remove = useMutation(
-    orpc.favorites.remove.mutationOptions({
-      ...settle,
-      onMutate: ({ favoriteId }) =>
-        queryClient.setQueryData(query.queryKey, (current) =>
-          current?.filter(({ id }) => id !== favoriteId),
-        ),
+  const sensors = useDragSensors();
+  const move = useMutation(
+    orpc.favorites.move.mutationOptions({
+      onError: toastError,
+      onSettled: () => queryClient.invalidateQueries({ queryKey: query.queryKey }),
     }),
   );
+  const remove = useRemoveFavorite(workspace.id);
 
   const channelsById = new Map(channels.map((channel) => [channel.id, channel]));
   const documentsById = new Map(documents.map((document) => [document.id, document]));
@@ -182,9 +150,7 @@ export function FavoritesSection({
       );
     }
     const issue = favorite.issue!;
-    const status = teams
-      .find(({ id }) => id === issue.teamId)
-      ?.statuses.find(({ id }) => id === issue.statusId);
+    const status = statusOf(teams, issue);
     return (
       <FavoriteLink
         key={favorite.id}
@@ -222,7 +188,9 @@ export function FavoritesSection({
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>
         <SortableContext items={shown.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
           {shown.map((favorite) => (
-            <SortableFavorite key={favorite.id} favorite={favorite} render={render} />
+            <SortableItem key={favorite.id} id={favorite.id}>
+              {(itemProps) => render(favorite, itemProps)}
+            </SortableItem>
           ))}
         </SortableContext>
       </DndContext>

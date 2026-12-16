@@ -7,16 +7,16 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@tiptap/core": "3.35.2",
-    "@tiptap/extension-image": "3.35.2",
-    "@tiptap/extension-list": "3.35.2",
-    "@tiptap/extension-mention": "3.35.2",
-    "@tiptap/extension-table": "3.35.2",
-    "@tiptap/markdown": "3.35.2",
-    "@tiptap/pm": "3.35.2",
-    "@tiptap/starter-kit": "3.35.2",
+    "@tiptap/core": "catalog:",
+    "@tiptap/extension-image": "catalog:",
+    "@tiptap/extension-list": "catalog:",
+    "@tiptap/extension-mention": "catalog:",
+    "@tiptap/extension-table": "catalog:",
+    "@tiptap/markdown": "catalog:",
+    "@tiptap/pm": "catalog:",
+    "@tiptap/starter-kit": "catalog:",
     "@tiptap/y-tiptap": "3.3.2",
-    "yjs": "13.6.33"
+    "yjs": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:"

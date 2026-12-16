@@ -1,20 +1,16 @@
+import { and, eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness, nextEvent } from './testing/harness.ts';
+import { botDeliveries } from '@opencompany/db/schema';
+import { createHarness, nextEvent, type Harness, type Member } from './testing/harness.ts';
 
 describe('chat', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
+  let t: Harness;
   let owner: Awaited<ReturnType<typeof t.signUp>>;
-  let alice: Awaited<ReturnType<typeof join>>;
-  let bob: Awaited<ReturnType<typeof join>>;
+  let alice: Member;
+  let bob: Member;
   let workspaceId: string;
-  let accounts = 0;
 
-  async function join(role: 'admin' | 'member' = 'member') {
-    const person = await t.signUp(`person${++accounts}@example.com`);
-    const { token } = await owner.rpc.invitations.create({ workspaceId, role });
-    await person.rpc.invitations.accept({ token });
-    return { ...person, id: (await person.rpc.users.me()).id };
-  }
+  const join = () => t.join(owner, workspaceId);
 
   const channel = (name: string, kind: 'public' | 'private' = 'public') =>
     alice.rpc.channels.create({ workspaceId, name, kind });
@@ -56,6 +52,19 @@ describe('chat', () => {
       ).resolves.toMatchObject({
         authorId: bob.id,
       });
+    });
+
+    it('tells a bot it was added only once', async () => {
+      const bot = await owner.rpc.bots.create({ workspaceId, name: 'Greeter' });
+      const room = await channel('greeting', 'private');
+      await alice.rpc.channels.addMember({ channelId: room.id, userId: bot.id });
+      await alice.rpc.channels.addMember({ channelId: room.id, userId: bot.id });
+      await t.announce.idle();
+      const added = await t.db
+        .select({ data: botDeliveries.data })
+        .from(botDeliveries)
+        .where(and(eq(botDeliveries.botId, bot.id), eq(botDeliveries.type, 'channel.bot_added')));
+      expect(added).toEqual([{ data: { channelId: room.id } }]);
     });
 
     it('rejects duplicate names', async () => {
@@ -124,6 +133,20 @@ describe('chat', () => {
       await expect(alice.rpc.channels.leave({ channelId: direct.id })).rejects.toMatchObject({
         code: 'BAD_REQUEST',
       });
+    });
+
+    it('lets someone removed and invited back use their conversations again', async () => {
+      const dave = await join();
+      const direct = await alice.rpc.channels.openDirect({ workspaceId, userIds: [dave.id] });
+      await owner.rpc.members.remove({ workspaceId, userId: dave.id });
+      const { token } = await owner.rpc.invitations.create({ workspaceId });
+      await dave.rpc.invitations.accept({ token });
+
+      const reopened = await dave.rpc.channels.openDirect({ workspaceId, userIds: [alice.id] });
+      expect(reopened).toMatchObject({ id: direct.id, joined: true });
+      await expect(
+        dave.rpc.messages.send({ channelId: direct.id, body: 'back again' }),
+      ).resolves.toMatchObject({ authorId: dave.id });
     });
 
     it('only includes workspace members', async () => {
@@ -229,6 +252,30 @@ describe('chat', () => {
       });
     });
 
+    it('clears interactive content when a message is deleted', async () => {
+      const bot = await owner.rpc.bots.create({ workspaceId, name: 'Cards' });
+      const { token } = await owner.rpc.bots.keys.create({ botId: bot.id, name: 'default' });
+      const asBot = t.client({ authorization: `Bearer ${token}` });
+      const room = await channel('cards');
+      await asBot.channels.join({ channelId: room.id });
+      const ui = {
+        catalog: 'opencompany/1' as const,
+        spec: {
+          root: 'root',
+          elements: { root: { type: 'Text', props: { text: 'secret card' } } },
+        },
+      };
+      const card = await asBot.messages.send({ channelId: room.id, body: 'card', ui });
+
+      await asBot.messages.delete({ messageId: card.id });
+      expect(await alice.rpc.messages.get({ messageId: card.id })).toMatchObject({
+        body: '',
+        ui: null,
+        app: null,
+        deletedAt: expect.any(Date),
+      });
+    });
+
     it('lets bots take part once they join', async () => {
       const bot = await owner.rpc.bots.create({ workspaceId, name: 'Helper' });
       const { token } = await owner.rpc.bots.keys.create({ botId: bot.id, name: 'default' });
@@ -274,6 +321,33 @@ describe('chat', () => {
       const events = await alice.rpc.events.list({ workspaceId, after });
       expect(events.map(({ type }) => type)).toEqual(['message.created', 'message.deleted']);
       expect(JSON.stringify(events)).not.toContain('secret');
+    });
+
+    it('never replays the text of a deleted message, edits included', async () => {
+      const log = await channel('edit-log');
+      const after = await head(alice);
+      const message = await alice.rpc.messages.send({ channelId: log.id, body: 'first secret' });
+      await alice.rpc.messages.edit({ messageId: message.id, body: 'second secret' });
+      await alice.rpc.messages.delete({ messageId: message.id });
+
+      const events = await alice.rpc.events.list({ workspaceId, after });
+      expect(events.map(({ type }) => type)).toEqual([
+        'message.created',
+        'message.updated',
+        'message.deleted',
+      ]);
+      expect(JSON.stringify(events)).not.toContain('secret');
+    });
+
+    it('tells the person who left a private channel', async () => {
+      const room = await channel('exit', 'private');
+      await alice.rpc.channels.addMember({ channelId: room.id, userId: bob.id });
+      const after = await head(bob);
+      await bob.rpc.channels.leave({ channelId: room.id });
+
+      expect(await bob.rpc.events.list({ workspaceId, after })).toMatchObject([
+        { type: 'channel.member_left', data: { channelId: room.id, userId: bob.id } },
+      ]);
     });
 
     it('drops channel access when someone leaves the workspace', async () => {

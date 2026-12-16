@@ -241,8 +241,32 @@ export function createLive(db: Database, channel: Channel, logger: Logger) {
       const key = `${workspaceId}:${userId}`;
       const count = (connections.get(key) ?? 0) + 1;
       connections.set(key, count);
-      if (count === 1) await arrive(workspaceId, userId);
-      sink.push({ type: 'presence', data: { online: await online(workspaceId) } });
+
+      const release = () => {
+        local.delete(sink);
+        if (local.size === 0) {
+          sinks.delete(workspaceId);
+          snapshots.delete(workspaceId);
+        }
+        const remaining = (connections.get(key) ?? 1) - 1;
+        if (remaining > 0) connections.set(key, remaining);
+        else connections.delete(key);
+        return remaining === 0;
+      };
+
+      const close = async () => {
+        if (release()) await leave(workspaceId, userId);
+      };
+
+      try {
+        if (count === 1) await arrive(workspaceId, userId);
+        sink.push({ type: 'presence', data: { online: await online(workspaceId) } });
+      } catch (error) {
+        await close().catch((cleanup: unknown) =>
+          logger.warn({ err: cleanup }, 'failed to clear presence'),
+        );
+        throw error;
+      }
 
       const signals: Signals = {
         take: () => queue.splice(0),
@@ -250,18 +274,6 @@ export function createLive(db: Database, channel: Channel, logger: Logger) {
           listeners.add(listener);
           return () => listeners.delete(listener);
         },
-      };
-
-      const close = async () => {
-        local.delete(sink);
-        if (local.size === 0) {
-          sinks.delete(workspaceId);
-          snapshots.delete(workspaceId);
-        }
-        const remaining = (connections.get(key) ?? 1) - 1;
-        if (remaining > 0) return void connections.set(key, remaining);
-        connections.delete(key);
-        await leave(workspaceId, userId);
       };
 
       return { signals, close };

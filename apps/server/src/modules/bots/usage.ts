@@ -2,7 +2,7 @@ import { and, eq, gte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { botUsage, callParticipants, runs } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
-import { today } from '../../bots/usage.ts';
+import { today } from '../../lib/dates.ts';
 
 export const DailyUsage = z.object({
   day: z.string(),

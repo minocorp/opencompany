@@ -17,20 +17,19 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@opencompany/ui/components/empty';
-import { Spinner } from '@opencompany/ui/components/spinner';
 import {
   issuesQuery,
   labelsQuery,
   priorities,
   priorityLabel,
   PriorityIcon,
-  StatusIcon,
-  teamsQuery,
+  statusGroups,
+  useTeam,
 } from '@/entities/issue';
 import { MemberPicker } from '@/entities/member';
 import type { Workspace } from '@/entities/workspace';
 import { openCreateIssue } from '@/features/create-issue';
-import { OptionPicker } from '@/shared/ui';
+import { Loading, LoadError, NotFound, OptionPicker } from '@/shared/ui';
 import { IssueList } from '@/widgets/issue-list';
 import { CreateAction, PageHeader, PageTab, ViewBar } from '@/widgets/page-header';
 import { storedView, storeView } from '../model/view.ts';
@@ -55,8 +54,7 @@ export function TeamPage({
   search: TeamView;
   onSearchChange: (changes: TeamView) => void;
 }) {
-  const teams = useQuery(teamsQuery(workspace.id));
-  const team = teams.data?.find(({ key }) => key === teamKey);
+  const { team, isPending } = useTeam(workspace.id, teamKey);
   useDocumentTitle(team?.name, workspace.name);
   const { data: labels = [] } = useQuery(labelsQuery(workspace.id));
   const issues = useQuery({
@@ -70,21 +68,9 @@ export function TeamPage({
   });
   const labelsById = new Map(labels.map((label) => [label.id, label]));
 
-  if (teams.isPending)
-    return (
-      <div className="flex h-full items-center justify-center">
-        <Spinner />
-      </div>
-    );
+  if (isPending) return <Loading />;
   if (!team)
-    return (
-      <Empty className="h-full">
-        <EmptyHeader>
-          <EmptyTitle>Team not found</EmptyTitle>
-          <EmptyDescription>There is no team with the key {teamKey}.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
+    return <NotFound title="Team not found">There is no team with the key {teamKey}.</NotFound>;
 
   const view = search.view ?? storedView(team.id);
   const create = (statusId?: string) =>
@@ -196,9 +182,9 @@ export function TeamPage({
       </ViewBar>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {issues.isPending ? (
-          <div className="flex h-full items-center justify-center">
-            <Spinner />
-          </div>
+          <Loading />
+        ) : issues.isLoadingError ? (
+          <LoadError onRetry={() => void issues.refetch()} />
         ) : view === 'list' && list.length === 0 ? (
           <Empty className="h-full">
             <EmptyHeader>
@@ -241,14 +227,10 @@ export function TeamPage({
         ) : (
           <IssueList
             workspace={workspace}
-            groups={team.statuses.map((status) => ({
-              key: status.id,
-              title: status.name,
-              icon: <StatusIcon status={status} />,
-              issues: list.filter((issue) => issue.statusId === status.id),
-              onCreate: () => create(status.id),
-              collapsed: status.category === 'completed' || status.category === 'canceled',
-            }))}
+            groups={statusGroups(team, list, {
+              collapse: ['completed', 'canceled'],
+              onCreate: create,
+            })}
           />
         )}
       </div>

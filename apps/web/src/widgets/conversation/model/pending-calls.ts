@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { createStore } from '@/shared/lib';
 
 export type PendingCall = {
   id: string;
@@ -13,34 +14,35 @@ export type PendingCall = {
 const answerWindow = 15 * 60_000;
 
 const none: readonly PendingCall[] = [];
-let pending: PendingCall[] = [];
+const pending = createStore<PendingCall[]>([]);
 const cache = new Map<string, readonly PendingCall[]>();
-const listeners = new Set<() => void>();
 
 function publish(next: PendingCall[]) {
-  pending = next;
   cache.clear();
-  for (const listener of listeners) listener();
+  pending.set(next);
 }
 
 export function addPendingCall(call: PendingCall) {
-  publish([...pending, call]);
+  publish([...pending.get(), call]);
   window.setTimeout(() => {
-    if (pending.some(({ id, state }) => id === call.id && state === 'working'))
-      publish(pending.map((item) => (item.id === call.id ? { ...item, state: 'silent' } : item)));
+    if (pending.get().some(({ id, state }) => id === call.id && state === 'working'))
+      publish(
+        pending.get().map((item) => (item.id === call.id ? { ...item, state: 'silent' } : item)),
+      );
   }, answerWindow);
 }
 
 export function dismissPendingCall(callId: string) {
-  if (pending.some(({ id }) => id === callId)) publish(pending.filter(({ id }) => id !== callId));
+  if (pending.get().some(({ id }) => id === callId))
+    publish(pending.get().filter(({ id }) => id !== callId));
 }
 
 function snapshot(place: string) {
   let found = cache.get(place);
   if (!found) {
-    const matching = pending.filter(
-      ({ channelId, threadId }) => `${channelId}:${threadId ?? ''}` === place,
-    );
+    const matching = pending
+      .get()
+      .filter(({ channelId, threadId }) => `${channelId}:${threadId ?? ''}` === place);
     found = matching.length > 0 ? matching : none;
     cache.set(place, found);
   }
@@ -49,11 +51,5 @@ function snapshot(place: string) {
 
 export function usePendingCalls(channelId: string, threadId: string | null) {
   const place = `${channelId}:${threadId ?? ''}`;
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => snapshot(place),
-  );
+  return useSyncExternalStore(pending.subscribe, () => snapshot(place));
 }

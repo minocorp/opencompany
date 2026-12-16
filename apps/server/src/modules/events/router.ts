@@ -47,16 +47,19 @@ export const events = {
         requireMember(context.db, input.workspaceId, context.actor.id).then(() => {});
       await authorize();
       const connection = await context.live.connect(input.workspaceId, context.actor.id);
+      const access = context.revocations.watch(context.actor, signal, input.workspaceId);
       try {
         yield* context.events.follow({
           workspaceId: input.workspaceId,
           viewerId: context.actor.id,
           after: input.after,
-          signal,
+          signal: access.signal,
           authorize,
           signals: connection.signals,
         });
+        access.check();
       } finally {
+        access.release();
         await connection.close();
       }
     }),

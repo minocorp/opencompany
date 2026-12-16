@@ -7,12 +7,12 @@ const supported = () =>
   !desktop && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
 export function registerServiceWorker() {
-  if (supported()) void navigator.serviceWorker.register('/sw.js');
+  if (supported()) navigator.serviceWorker.register('/sw.js').catch(() => undefined);
 }
 
 async function currentSubscription() {
-  const registration = await navigator.serviceWorker.ready;
-  return registration.pushManager.getSubscription();
+  const registration = await navigator.serviceWorker.getRegistration();
+  return (await registration?.pushManager.getSubscription()) ?? null;
 }
 
 async function save(subscription: PushSubscription) {

@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
+import { useOpenChannel } from '@/entities/channel';
 import { PageChip } from '@/entities/document';
 import { IssueChip } from '@/entities/issue';
 import { MemberChip } from '@/entities/member';
+import { MessageBody } from '@/entities/message';
 
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 
@@ -18,9 +20,15 @@ function internalPath(href: string) {
 export function useMessageRenderers(workspace: { id: string; slug: string }, viewerId: string) {
   const page = new RegExp(`^/${workspace.slug}/doc/(${uuid})$`, 'i');
   const issue = new RegExp(`^/${workspace.slug}/issue/([A-Z][A-Z0-9]*-\\d+)$`, 'i');
+  const openChannel = useOpenChannel(workspace.slug);
   return {
     mention: (userId: string) => (
-      <MemberChip workspace={workspace} userId={userId} viewerId={viewerId} />
+      <MemberChip
+        workspace={workspace}
+        userId={userId}
+        viewerId={viewerId}
+        onOpen={(channelId) => void openChannel(channelId)}
+      />
     ),
     reference: (identifier: string) => <IssueChip workspace={workspace} identifier={identifier} />,
     link: (href: string, children: ReactNode) => {
@@ -40,4 +48,9 @@ export function useMessageRenderers(workspace: { id: string; slug: string }, vie
       return undefined;
     },
   };
+}
+
+export function useBotMarkdown(workspace: { id: string; slug: string }, viewerId: string) {
+  const renderers = useMessageRenderers(workspace, viewerId);
+  return (text: string) => <MessageBody body={text} {...renderers} />;
 }

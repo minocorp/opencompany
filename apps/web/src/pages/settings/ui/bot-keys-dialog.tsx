@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import {
   Dialog,
@@ -9,16 +8,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@opencompany/ui/components/dialog';
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemTitle,
-} from '@opencompany/ui/components/item';
-import { errorMessage, orpc, type Outputs } from '@/shared/api';
-import { formatDate } from '@/shared/lib';
+import { orpc, toastError, type Outputs } from '@/shared/api';
 import { CopyField } from '@/shared/ui';
+import { ConfirmButton } from './confirm-button.tsx';
+import { KeyRows } from './key-rows.tsx';
 
 type Bot = Outputs['bots']['create'];
 
@@ -36,10 +29,9 @@ function BotKeys({ bot }: { bot: Bot }) {
   const list = orpc.bots.keys.list.queryOptions({ input: { botId: bot.id } });
   const { data: keys = [] } = useQuery(list);
   const refresh = () => queryClient.invalidateQueries({ queryKey: list.queryKey });
-  const onError = (error: unknown) => toast.error(errorMessage(error));
   const create = useMutation(
     orpc.bots.keys.create.mutationOptions({
-      onError,
+      onError: toastError,
       onSuccess: async (created) => {
         setToken(created.token);
         await refresh();
@@ -47,7 +39,7 @@ function BotKeys({ bot }: { bot: Bot }) {
     }),
   );
   const revoke = useMutation(
-    orpc.bots.keys.revoke.mutationOptions({ onSuccess: refresh, onError }),
+    orpc.bots.keys.revoke.mutationOptions({ onSuccess: refresh, onError: toastError }),
   );
 
   return (
@@ -66,27 +58,18 @@ function BotKeys({ bot }: { bot: Bot }) {
         </div>
       )}
       <div className="-mx-4 grid">
-        {keys.length === 0 && <p className="p-4 text-sm text-muted-foreground">No keys yet.</p>}
-        {keys.map((key) => (
-          <Item key={key.id} size="sm">
-            <ItemContent>
-              <ItemTitle>{key.name}</ItemTitle>
-              <ItemDescription>
-                <span className="font-mono">{key.preview}</span> · created{' '}
-                {formatDate(key.createdAt)}
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => revoke.mutate({ botId: bot.id, keyId: key.id })}
-              >
-                Revoke
-              </Button>
-            </ItemActions>
-          </Item>
-        ))}
+        <KeyRows
+          keys={keys}
+          action={(key) => (
+            <ConfirmButton
+              label="Revoke"
+              title={`Revoke ${key.name}?`}
+              description="Anything using this key stops working immediately."
+              confirm="Revoke"
+              onConfirm={() => revoke.mutate({ botId: bot.id, keyId: key.id })}
+            />
+          )}
+        />
       </div>
       <Button
         disabled={create.isPending}

@@ -1,18 +1,15 @@
-import { index, primaryKey, snakeCase, timestamp, uuid } from 'drizzle-orm/pg-core';
-import { users } from './identity.ts';
-import { workspaces } from './workspaces.ts';
+import { index, primaryKey, snakeCase, uuid } from 'drizzle-orm/pg-core';
+import { timestamptz } from './columns.ts';
+import { userRef } from './identity.ts';
+import { workspaceRef } from './workspaces.ts';
 
 export const presences = snakeCase.table(
   'presences',
   {
     instanceId: uuid().notNull(),
-    workspaceId: uuid()
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    workspaceId: workspaceRef(),
+    userId: userRef(),
+    expiresAt: timestamptz().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.instanceId, table.workspaceId, table.userId] }),

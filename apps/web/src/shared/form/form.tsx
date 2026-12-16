@@ -42,6 +42,21 @@ function TextField({ label, description, multiline, ...input }: TextFieldProps) 
   );
 }
 
+function Form({ className, children }: { className?: string; children: ReactNode }) {
+  const form = useFormContext();
+  return (
+    <form
+      className={className}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      {children}
+    </form>
+  );
+}
+
 function SubmitButton({ children, className }: { children: ReactNode; className?: string }) {
   const form = useFormContext();
   return (
@@ -60,5 +75,5 @@ export const { useAppForm } = createFormHook({
   fieldContext,
   formContext,
   fieldComponents: { TextField },
-  formComponents: { SubmitButton },
+  formComponents: { Form, SubmitButton },
 });

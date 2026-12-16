@@ -32,6 +32,12 @@ export default defineConfig({
       'jsx-a11y/prefer-tag-over-role': 'off',
       'jsx-a11y/media-has-caption': 'off',
       'import/default': 'off',
+      'react/rules-of-hooks': 'error',
+      'typescript/no-misused-promises': 'error',
+      'typescript/switch-exhaustiveness-check': [
+        'error',
+        { considerDefaultExhaustiveForUnions: true },
+      ],
     },
     overrides: [
       ...layers.map((layer) => ({

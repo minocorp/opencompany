@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Command as CommandPrimitive, useCommandState } from 'cmdk';
-import { cn } from 'cn';
+import { cn } from '@opencompany/ui/lib/utils';
 
 import {
   Dialog,
@@ -86,7 +86,7 @@ function CommandInput({
           ref={node}
           data-slot="command-input"
           className={cn(
-            'w-full text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50',
+            'w-full text-sm disabled:cursor-not-allowed disabled:opacity-50',
             className,
           )}
           {...props}

@@ -10,23 +10,20 @@ import {
   smallint,
   snakeCase,
   text,
-  timestamp,
   uniqueIndex,
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { channels } from './chat.ts';
-import { createdAt, id, updatedAt } from './columns.ts';
+import { createdAt, id, timestamptz, updatedAt } from './columns.ts';
 import { users } from './identity.ts';
-import { workspaces } from './workspaces.ts';
+import { workspaceRef } from './workspaces.ts';
 
 export const teams = snakeCase.table(
   'teams',
   {
     id: id(),
-    workspaceId: uuid()
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    workspaceId: workspaceRef(),
     name: text().notNull(),
     key: text().notNull(),
     lastIssueNumber: integer().notNull().default(0),
@@ -56,7 +53,7 @@ export const cycles = snakeCase.table(
     number: integer().notNull(),
     startsOn: date({ mode: 'string' }).notNull(),
     endsOn: date({ mode: 'string' }).notNull(),
-    closedAt: timestamp({ withTimezone: true }),
+    closedAt: timestamptz(),
     history: jsonb().$type<CycleProgress[]>().notNull().default([]),
     createdAt: createdAt(),
   },
@@ -78,9 +75,7 @@ export const projects = snakeCase.table(
   'projects',
   {
     id: id(),
-    workspaceId: uuid()
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    workspaceId: workspaceRef(),
     name: text().notNull(),
     description: text().notNull().default(''),
     status: projectStatus().notNull().default('planned'),
@@ -138,9 +133,7 @@ export const labels = snakeCase.table(
   'labels',
   {
     id: id(),
-    workspaceId: uuid()
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    workspaceId: workspaceRef(),
     name: text().notNull(),
     color: text().notNull(),
     createdAt: createdAt(),
@@ -172,8 +165,8 @@ export const issues = snakeCase.table(
       .notNull()
       .unique()
       .references(() => channels.id),
-    completedAt: timestamp({ withTimezone: true }),
-    canceledAt: timestamp({ withTimezone: true }),
+    completedAt: timestamptz(),
+    canceledAt: timestamptz(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

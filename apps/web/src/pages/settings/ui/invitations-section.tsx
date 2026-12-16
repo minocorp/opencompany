@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import {
   Item,
@@ -9,35 +8,34 @@ import {
   ItemTitle,
 } from '@opencompany/ui/components/item';
 import { useState } from 'react';
-import type { Workspace } from '@/entities/workspace';
-import { errorMessage, orpc } from '@/shared/api';
+import { inviteLink, type Workspace } from '@/entities/workspace';
+import { orpc, toastError } from '@/shared/api';
 import { formatDate } from '@/shared/lib';
 import { ConfirmButton } from './confirm-button.tsx';
-import { Section } from './section.tsx';
+import { SettingsSection } from './section.tsx';
 import { SecretDialog } from './secret-dialog.tsx';
 
 export function InvitationsSection({ workspace }: { workspace: Workspace }) {
   const queryClient = useQueryClient();
   const [link, setLink] = useState<string | null>(null);
   const list = orpc.invitations.list.queryOptions({ input: { workspaceId: workspace.id } });
-  const { data: invitations = [] } = useQuery(list);
+  const { data: invitations = [] } = useQuery({ ...list, refetchOnMount: 'always' });
   const refresh = () => queryClient.invalidateQueries({ queryKey: list.queryKey });
-  const onError = (error: unknown) => toast.error(errorMessage(error));
   const create = useMutation(
     orpc.invitations.create.mutationOptions({
-      onError,
+      onError: toastError,
       onSuccess: async ({ token }) => {
-        setLink(`${location.origin}/invite/${token}`);
+        setLink(inviteLink(token));
         await refresh();
       },
     }),
   );
   const revoke = useMutation(
-    orpc.invitations.revoke.mutationOptions({ onSuccess: refresh, onError }),
+    orpc.invitations.revoke.mutationOptions({ onSuccess: refresh, onError: toastError }),
   );
 
   return (
-    <Section
+    <SettingsSection
       title="Invitations"
       description="Anyone with an invitation link can join once."
       action={
@@ -82,6 +80,6 @@ export function InvitationsSection({ workspace }: { workspace: Workspace }) {
         description="Share this link. It is shown only once and works for one person."
         onClose={() => setLink(null)}
       />
-    </Section>
+    </SettingsSection>
   );
 }

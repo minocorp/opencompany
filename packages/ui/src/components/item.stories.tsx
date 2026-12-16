@@ -10,7 +10,6 @@ import {
   ItemDescription,
   ItemGroup,
   ItemMedia,
-  ItemSeparator,
   ItemTitle,
 } from './item.tsx';
 
@@ -26,7 +25,7 @@ type Story = StoryObj<typeof meta>;
 export const Variants: Story = {
   render: () => (
     <div className="grid w-96 gap-3">
-      {(['default', 'outline', 'muted'] as const).map((variant) => (
+      {(['default', 'muted'] as const).map((variant) => (
         <Item key={variant} variant={variant}>
           <ItemMedia variant="icon">
             <BotIcon />
@@ -53,9 +52,8 @@ export const List: Story = {
         { name: 'Ada Lovelace', role: 'Owner' },
         { name: 'Grace Hopper', role: 'Member' },
         { name: 'Alan Turing', role: 'Guest' },
-      ].map(({ name, role }, index) => (
+      ].map(({ name, role }) => (
         <div key={name} role="listitem">
-          {index > 0 && <ItemSeparator />}
           <Item size="sm">
             <ItemMedia>
               <Avatar size="sm">

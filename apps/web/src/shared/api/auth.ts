@@ -7,15 +7,26 @@ export class AuthError extends Error {
   }
 }
 
-async function post(path: string, body?: unknown) {
-  const response = await fetch(`/auth/${path}`, {
+export async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body ?? {}),
+    body: JSON.stringify(body),
   });
-  if (response.ok) return;
-  const { error } = (await response.json().catch(() => ({}))) as { error?: string };
-  throw new AuthError(error ?? 'unknown');
+  const result = (await response.json().catch(() => ({}))) as T & { error?: string };
+  if (!response.ok) throw new AuthError(result.error ?? 'unknown');
+  return result;
+}
+
+async function post(path: string, body?: unknown) {
+  await postJson(`/auth/${path}`, body ?? {});
+}
+
+const localPrefix = 'opencompany:';
+
+function forgetLocalData() {
+  for (const key of Object.keys(localStorage))
+    if (key.startsWith(localPrefix)) localStorage.removeItem(key);
 }
 
 export type AuthOptions = { signUp: 'open' | 'invite'; passwordReset: boolean; google: boolean };
@@ -51,6 +62,9 @@ export const auth = {
   resetPassword: (input: { token: string; password: string }) =>
     post('password-reset/confirm', input),
   signIn: (input: { email: string; password: string }) => post('sign-in', input),
-  signOut: () => post('sign-out'),
+  signOut: async () => {
+    await post('sign-out');
+    forgetLocalData();
+  },
   guest: (input: { name: string }) => post('guest', input),
 };

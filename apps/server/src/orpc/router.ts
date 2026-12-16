@@ -23,7 +23,7 @@ import { labels } from '../modules/labels/router.ts';
 import { members } from '../modules/members/router.ts';
 import { mentions } from '../modules/mentions/router.ts';
 import { messages } from '../modules/messages/router.ts';
-import { notifications } from '../modules/notifications/router.ts';
+import { notifications } from '../modules/push/router.ts';
 import { projects, projectUpdates } from '../modules/projects/router.ts';
 import { reactions } from '../modules/reactions/router.ts';
 import { search } from '../modules/search/router.ts';

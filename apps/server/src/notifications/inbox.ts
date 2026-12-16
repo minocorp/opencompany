@@ -1,15 +1,10 @@
 import { eq } from 'drizzle-orm';
-import {
-  documents,
-  issues,
-  notifications,
-  teams,
-  type NotificationReason,
-} from '@opencompany/db/schema';
+import { documents, notifications, type NotificationReason } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import type { EventLog } from '../events/log.ts';
 import type { Logger } from '../lib/logger.ts';
-import { audienceOf } from './recipients.ts';
+import { createTracker } from '../lib/tracker.ts';
+import { assignedIssue, audienceOf } from './recipients.ts';
 
 export type Inbox = ReturnType<typeof createInbox>;
 
@@ -22,16 +17,9 @@ type Entry = {
 };
 
 export function createInbox(db: Database, events: EventLog, logger: Logger) {
-  const pending = new Set<Promise<unknown>>();
-
-  function track(work: Promise<void>, context: Record<string, string>) {
-    const guarded = work.catch((error: unknown) =>
-      logger.error({ err: error, ...context }, 'inbox notification failed'),
-    );
-    pending.add(guarded);
-    void guarded.finally(() => pending.delete(guarded));
-    return guarded;
-  }
+  const tracker = createTracker(logger);
+  const track = (work: Promise<void>, context: Record<string, string>) =>
+    tracker.safely(work, 'inbox notification failed', context);
 
   async function deliver(workspaceId: string, actorId: string | null, entries: Entry[]) {
     if (entries.length === 0) return;
@@ -72,12 +60,8 @@ export function createInbox(db: Database, events: EventLog, logger: Logger) {
   }
 
   async function announceAssignment(issueId: string, actorId: string) {
-    const [issue] = await db
-      .select({ workspaceId: teams.workspaceId, assigneeId: issues.assigneeId })
-      .from(issues)
-      .innerJoin(teams, eq(teams.id, issues.teamId))
-      .where(eq(issues.id, issueId));
-    if (!issue?.assigneeId || issue.assigneeId === actorId) return;
+    const issue = await assignedIssue(db, issueId, actorId);
+    if (!issue) return;
     await deliver(issue.workspaceId, actorId, [
       { userId: issue.assigneeId, reason: 'assigned', issueId },
     ]);
@@ -108,8 +92,6 @@ export function createInbox(db: Database, events: EventLog, logger: Logger) {
       track(announceAssignment(issueId, actorId), { issueId }),
     documentMentions: (documentId: string, userIds: string[], editorId: string | null) =>
       track(announceDocumentMentions(documentId, userIds, editorId), { documentId }),
-    async idle() {
-      while (pending.size > 0) await Promise.all(pending);
-    },
+    idle: tracker.idle,
   };
 }

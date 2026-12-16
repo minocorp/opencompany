@@ -6,22 +6,19 @@ import {
   primaryKey,
   snakeCase,
   text,
-  timestamp,
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { channels } from './chat.ts';
-import { createdAt, id } from './columns.ts';
-import { users } from './identity.ts';
-import { workspaces } from './workspaces.ts';
+import { createdAt, id, timestamptz } from './columns.ts';
+import { userRef, users } from './identity.ts';
+import { workspaceRef } from './workspaces.ts';
 
 export const documents = snakeCase.table(
   'documents',
   {
     id: id(),
-    workspaceId: uuid()
-      .notNull()
-      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    workspaceId: workspaceRef(),
     parentId: uuid().references((): AnyPgColumn => documents.id, { onDelete: 'cascade' }),
     position: text().notNull(),
     title: text().notNull().default(''),
@@ -35,7 +32,7 @@ export const documents = snakeCase.table(
     creatorId: uuid().references(() => users.id, { onDelete: 'set null' }),
     editorId: uuid().references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamptz().notNull().defaultNow(),
   },
   (table) => [
     index().on(table.workspaceId, table.parentId, table.position),
@@ -81,9 +78,7 @@ export const documentMentions = snakeCase.table(
     documentId: uuid()
       .notNull()
       .references(() => documents.id, { onDelete: 'cascade' }),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    userId: userRef(),
   },
   (table) => [primaryKey({ columns: [table.documentId, table.userId] })],
 );

@@ -1,6 +1,6 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
-import { botDeliveries, runs } from '@opencompany/db/schema';
+import { botConnections, botDeliveries, runs } from '@opencompany/db/schema';
 import { serve, type Event, type EventContext, type Tools } from './bot.ts';
 import { createClient, streamMessage, type Ui } from './index.ts';
 import { createHarness } from '@opencompany/server/testing';
@@ -43,6 +43,7 @@ describe('bot gateway', () => {
     setup: {
       tools?: Tools;
       manifest?: Record<string, unknown>;
+      types?: string[];
       handle?: (event: Event, context: EventContext) => Promise<void> | void;
     } = {},
   ) {
@@ -70,6 +71,7 @@ describe('bot gateway', () => {
       signal: stop.signal,
       concurrency: 4,
       tools: setup.tools ?? {},
+      ...(setup.types && { types: setup.types }),
       onStatus: (status) => {
         if (status === 'ready') ready = true;
       },
@@ -82,6 +84,68 @@ describe('bot gateway', () => {
     await until(() => ready);
     await until(async () => (await owner.rpc.bots.get({ botId: bot.id })).online);
     return { id: bot.id, token, client, received, stop, serving };
+  }
+
+  async function connectAgain(
+    token: string,
+    { types, at = url }: { types?: string[]; at?: string } = {},
+  ) {
+    const received: Received[] = [];
+    const stop = new AbortController();
+    stops.push(stop);
+    let ready = false;
+    serve(
+      { url: at, token },
+      {
+        signal: stop.signal,
+        ...(types && { types }),
+        onStatus: (status) => {
+          if (status === 'ready') ready = true;
+        },
+        onError: () => {},
+        handle(event, context) {
+          received.push({ event, context });
+        },
+      },
+    ).catch(() => {});
+    await until(() => ready);
+    return { received, stop };
+  }
+
+  async function connectionsUp(botId: string, count: number) {
+    await until(async () => {
+      const up = await t.db
+        .select({ id: botConnections.id })
+        .from(botConnections)
+        .where(eq(botConnections.botId, botId));
+      return up.length === count || undefined;
+    });
+  }
+
+  async function mentionedDeliveries(botId: string) {
+    return t.db
+      .select()
+      .from(botDeliveries)
+      .where(and(eq(botDeliveries.botId, botId), eq(botDeliveries.type, 'message.created')));
+  }
+
+  async function unapprovedBot(name: string) {
+    const bot = await owner.rpc.bots.create({ workspaceId, name });
+    const { token } = await owner.rpc.bots.keys.create({ botId: bot.id, name: 'default' });
+    const client = createClient({ url, token });
+    const subscribe = async (subscriptions: { type: string; scope: string }[]) => {
+      const submitted = await client.bots.manifest.submit({
+        botId: bot.id,
+        manifest: { version: 1, subscriptions } as never,
+      });
+      if (submitted.status === 'pending')
+        await owner.rpc.bots.manifest.review({
+          botId: bot.id,
+          manifestId: submitted.id,
+          decision: 'approve',
+        });
+    };
+    return { id: bot.id, token, subscribe };
   }
 
   async function room(name: string, ...memberIds: string[]) {
@@ -517,6 +581,242 @@ describe('bot gateway', () => {
       watcher.received.find(({ event }) => event.type === 'unknown' || event.seq !== null),
     );
     expect(seen.event).toMatchObject({ seq: expect.any(Number) });
+  });
+
+  it('hands subscribed events to another connection when the first one goes', async () => {
+    const first = await startBot('Relay', {
+      manifest: { subscriptions: [{ type: 'channel.created', scope: 'workspace' }] },
+    });
+    const second = await connectAgain(first.token);
+    first.stop.abort();
+    await until(() => {
+      const open = t.bots.connectionsOf(first.id);
+      return (open.length === 1 && open[0]!.observing) || undefined;
+    });
+    await owner.rpc.channels.create({ workspaceId, name: 'relayed' });
+    await until(() => second.received.find(({ event }) => event.seq !== null));
+  });
+
+  it('gives events a connection does not take to one that does', async () => {
+    const picky = await startBot('Picky', { types: ['issue.assigned'] });
+    const other = await connectAgain(picky.token);
+    await connectionsUp(picky.id, 2);
+    const channel = await room('picky', alice.id, picky.id);
+    const question = await alice.rpc.messages.send({
+      channelId: channel.id,
+      body: `<@${picky.id}> are you there?`,
+    });
+    const delivered = await until(() =>
+      other.received.find(({ event }) => event.type === 'message.created'),
+    );
+    expect(delivered.event).toMatchObject({ data: { message: { id: question.id } } });
+    expect(picky.received).toEqual([]);
+  });
+
+  it('drops events no connection takes, and keeps them while none is up', async () => {
+    const picky = await startBot('Choosy', { types: ['issue.assigned'] });
+    await connectionsUp(picky.id, 1);
+    const channel = await room('choosy', alice.id, picky.id);
+    await alice.rpc.messages.send({ channelId: channel.id, body: `<@${picky.id}> hello?` });
+    await until(async () => (await mentionedDeliveries(picky.id)).length === 1 || undefined);
+    await t.bots.sweep();
+    expect(await mentionedDeliveries(picky.id)).toEqual([]);
+    expect(picky.received).toEqual([]);
+
+    picky.stop.abort();
+    await connectionsUp(picky.id, 0);
+    await alice.rpc.messages.send({ channelId: channel.id, body: `<@${picky.id}> later then` });
+    await until(async () => (await mentionedDeliveries(picky.id)).length === 1 || undefined);
+    await t.bots.sweep();
+    expect(await mentionedDeliveries(picky.id)).toMatchObject([{ status: 'pending' }]);
+  });
+
+  it('hands an observed event it does not take to a connection that does', async () => {
+    const picky = await startBot('Sharer', {
+      types: ['issue.assigned'],
+      manifest: { subscriptions: [{ type: 'channel.created', scope: 'workspace' }] },
+    });
+    await until(() => t.bots.connectionsOf(picky.id)[0]?.observing);
+    const other = await connectAgain(picky.token);
+    await connectionsUp(picky.id, 2);
+    await owner.rpc.channels.create({ workspaceId, name: 'handed-over' });
+    const observed = await until(() => other.received.find(({ event }) => event.seq !== null));
+    expect(observed.event).toMatchObject({ seq: expect.any(Number) });
+    expect(picky.received).toEqual([]);
+  });
+
+  it('passes an observed event over connections that skip it to one on another server', async () => {
+    const elsewhere = await t.startInstance();
+    const elsewhereUrl = await elsewhere.listen();
+    const first = await startBot('Router', {
+      types: ['issue.assigned'],
+      manifest: { subscriptions: [{ type: 'channel.created', scope: 'workspace' }] },
+    });
+    await until(() => t.bots.connectionsOf(first.id)[0]?.observing);
+    const second = await connectAgain(first.token, { types: ['issue.assigned'] });
+    const taker = await connectAgain(first.token, { at: elsewhereUrl });
+    try {
+      await connectionsUp(first.id, 3);
+      await owner.rpc.channels.create({ workspaceId, name: 'far-away' });
+      const observed = await until(() => taker.received.find(({ event }) => event.seq !== null));
+      expect(observed.event).toMatchObject({ seq: expect.any(Number) });
+      expect([...first.received, ...second.received]).toEqual([]);
+    } finally {
+      taker.stop.abort();
+      await elsewhere.lifecycle.shutdown();
+    }
+  });
+
+  it('observes on connections that started before their subscriptions were approved', async () => {
+    const late = await unapprovedBot('Late');
+    const channels = await connectAgain(late.token, { types: ['channel.created'] });
+    await connectionsUp(late.id, 1);
+    await late.subscribe([
+      { type: 'channel.created', scope: 'workspace' },
+      { type: 'document.created', scope: 'workspace' },
+    ]);
+    const documents = await connectAgain(late.token, { types: ['document.created'] });
+    await connectionsUp(late.id, 2);
+    await owner.rpc.channels.create({ workspaceId, name: 'approved-late' });
+    await owner.rpc.documents.create({ workspaceId, title: 'Approved late', markdown: 'Hi' });
+    await until(() => channels.received.find(({ event }) => event.seq !== null));
+    await until(() => documents.received.find(({ event }) => event.seq !== null));
+    expect(channels.received).toHaveLength(1);
+    expect(documents.received).toHaveLength(1);
+  });
+
+  it('starts observing on a live connection once its subscriptions are approved', async () => {
+    const waiting = await unapprovedBot('Waiting');
+    const connection = await connectAgain(waiting.token);
+    await connectionsUp(waiting.id, 1);
+    await waiting.subscribe([{ type: 'channel.created', scope: 'workspace' }]);
+    await owner.rpc.channels.create({ workspaceId, name: 'now-watched' });
+    await until(() => connection.received.find(({ event }) => event.seq !== null));
+  });
+
+  it('keeps observing after a round fails', async () => {
+    const steady = await startBot('Steady', {
+      manifest: { subscriptions: [{ type: 'channel.created', scope: 'workspace' }] },
+    });
+    await until(() => t.bots.connectionsOf(steady.id)[0]?.observing);
+    await t.db.execute(
+      sql`alter table bot_cursors add constraint refuse_cursor check (seq < 0) not valid`,
+    );
+    try {
+      await owner.rpc.channels.create({ workspaceId, name: 'while-broken' });
+      await until(() => !t.bots.connectionsOf(steady.id)[0]?.observing || undefined);
+    } finally {
+      await t.db.execute(sql`alter table bot_cursors drop constraint refuse_cursor`);
+    }
+    await t.bots.subscriptionsChanged(steady.id);
+    await owner.rpc.channels.create({ workspaceId, name: 'after-repair' });
+    await until(
+      () => new Set(steady.received.map(({ event }) => event.seq)).size >= 2 || undefined,
+    );
+  });
+
+  it('observes on a connection whose registration failed', async () => {
+    const holder = await startBot('Registrar', {
+      types: ['issue.assigned'],
+      manifest: { subscriptions: [{ type: 'channel.created', scope: 'workspace' }] },
+    });
+    await until(() => t.bots.connectionsOf(holder.id)[0]?.observing);
+    await t.db.execute(
+      sql`alter table bot_connections add constraint refuse_connections check (bot_id is null) not valid`,
+    );
+    let taker: Awaited<ReturnType<typeof connectAgain>>;
+    try {
+      taker = await connectAgain(holder.token);
+      await until(
+        () =>
+          t.bots.connectionsOf(holder.id).filter(({ started }) => started).length === 2 ||
+          undefined,
+      );
+    } finally {
+      await t.db.execute(sql`alter table bot_connections drop constraint refuse_connections`);
+    }
+    await owner.rpc.channels.create({ workspaceId, name: 'unregistered' });
+    await until(() => taker.received.find(({ event }) => event.seq !== null));
+  });
+
+  it('hands an observed event to another taker when the chosen one leaves first', async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const holder = await startBot('Holder', {
+      types: ['document.created'],
+      manifest: {
+        subscriptions: [
+          { type: 'channel.created', scope: 'workspace' },
+          { type: 'document.created', scope: 'workspace' },
+        ],
+      },
+      handle: async (event) => {
+        if (event.seq !== null) await held;
+      },
+    });
+    await until(() => t.bots.connectionsOf(holder.id)[0]?.observing);
+    const leaving = await connectAgain(holder.token, { types: ['channel.created'] });
+    const staying = await connectAgain(holder.token, { types: ['channel.created'] });
+    await connectionsUp(holder.id, 3);
+    await owner.rpc.documents.create({ workspaceId, title: 'Hold on', markdown: 'Wait' });
+    await until(() => holder.received.find(({ event }) => event.seq !== null));
+    await owner.rpc.channels.create({ workspaceId, name: 'handed-late' });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    leaving.stop.abort();
+    await until(() => t.bots.connectionsOf(holder.id).length === 2 || undefined);
+    release();
+    await until(() => staying.received.find(({ event }) => event.seq !== null));
+    expect(leaving.received).toEqual([]);
+  });
+
+  it('does not replay what happened while a bot had no subscriptions', async () => {
+    const returning = await unapprovedBot('Returning');
+    await returning.subscribe([{ type: 'channel.created', scope: 'workspace' }]);
+    const connection = await connectAgain(returning.token);
+    await until(() => t.bots.connectionsOf(returning.id)[0]?.observing);
+    await returning.subscribe([]);
+    await owner.rpc.channels.create({ workspaceId, name: 'while-away' });
+    await returning.subscribe([{ type: 'channel.created', scope: 'workspace' }]);
+    await owner.rpc.channels.create({ workspaceId, name: 'back-again' });
+    await until(() => connection.received.find(({ event }) => event.seq !== null));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(connection.received).toHaveLength(1);
+  });
+
+  it('puts back a connection the registry lost', async () => {
+    const kept = await startBot('Kept', { types: ['issue.assigned'] });
+    await connectionsUp(kept.id, 1);
+    await t.db.delete(botConnections).where(eq(botConnections.botId, kept.id));
+    await t.bots.sweep();
+    expect(
+      await t.db
+        .select({ types: botConnections.types })
+        .from(botConnections)
+        .where(eq(botConnections.botId, kept.id)),
+    ).toEqual([{ types: ['issue.assigned'] }]);
+  });
+
+  it('sends streamed text again after a failed flush', async () => {
+    const writer = await startBot('Writer');
+    const channel = await room('retried', writer.id);
+    let failures = 1;
+    const flaky = createClient({
+      url,
+      token: writer.token,
+      fetch: async (input, init) => {
+        const request = new Request(input, init);
+        if (request.url.includes('append') && failures-- > 0) throw new Error('Network down');
+        return fetch(request);
+      },
+    });
+    const stream = await streamMessage(flaky, { channelId: channel.id }, { interval: 5 });
+    stream.write('Hello');
+    await until(() => failures === 0 || undefined);
+    stream.write(' world');
+    await stream.finish();
+    expect(await owner.rpc.messages.get({ messageId: stream.message.id })).toMatchObject({
+      body: 'Hello world',
+    });
   });
 
   it('closes the connection when its key is revoked', async () => {

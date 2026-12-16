@@ -11,7 +11,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@opencompany/ui/components/empty';
-import { Spinner } from '@opencompany/ui/components/spinner';
 import {
   CycleIcon,
   cycleName,
@@ -22,11 +21,11 @@ import {
   type Cycle,
   type CyclePhase,
 } from '@/entities/cycle';
-import { teamsQuery, type Team } from '@/entities/issue';
+import { useTeam, type Team } from '@/entities/issue';
 import type { Workspace } from '@/entities/workspace';
 import { CycleSettingsDialog } from './cycle-settings-dialog.tsx';
 import { useDocumentTitle } from '@/shared/lib';
-import { GroupHeading } from '@/shared/ui';
+import { GroupHeading, Loading, LoadError, NotFound } from '@/shared/ui';
 import { PageHeader, PageTab } from '@/widgets/page-header';
 
 const sections: { phase: CyclePhase; title: string }[] = [
@@ -36,27 +35,14 @@ const sections: { phase: CyclePhase; title: string }[] = [
 ];
 
 export function CyclesPage({ workspace, teamKey }: { workspace: Workspace; teamKey: string }) {
-  const teams = useQuery(teamsQuery(workspace.id));
-  const team = teams.data?.find(({ key }) => key === teamKey);
+  const { team, isPending } = useTeam(workspace.id, teamKey);
   useDocumentTitle(team && `${team.name} cycles`, workspace.name);
   const [configuring, setConfiguring] = useState(false);
   const cycles = useQuery({ ...cyclesQuery(team?.id ?? ''), enabled: Boolean(team) });
 
-  if (teams.isPending)
-    return (
-      <div className="flex h-full items-center justify-center">
-        <Spinner />
-      </div>
-    );
+  if (isPending) return <Loading />;
   if (!team)
-    return (
-      <Empty className="h-full">
-        <EmptyHeader>
-          <EmptyTitle>Team not found</EmptyTitle>
-          <EmptyDescription>There is no team with the key {teamKey}.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
+    return <NotFound title="Team not found">There is no team with the key {teamKey}.</NotFound>;
 
   const list = cycles.data ?? [];
   const byPhase = Map.groupBy(list, (cycle) => phaseOf(cycle));
@@ -89,9 +75,9 @@ export function CyclesPage({ workspace, teamKey }: { workspace: Workspace; teamK
       </PageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {cycles.isPending ? (
-          <div className="flex h-full items-center justify-center">
-            <Spinner />
-          </div>
+          <Loading />
+        ) : cycles.isLoadingError ? (
+          <LoadError onRetry={() => void cycles.refetch()} />
         ) : list.length === 0 ? (
           <Empty className="h-full">
             <EmptyHeader>

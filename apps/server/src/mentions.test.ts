@@ -1,22 +1,16 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
-import { createHarness } from './testing/harness.ts';
+import { createHarness, type Harness, type Member } from './testing/harness.ts';
 
 describe('mentions', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
+  let t: Harness;
   let owner: Awaited<ReturnType<typeof t.signUp>>;
-  let alice: Awaited<ReturnType<typeof join>>;
-  let bob: Awaited<ReturnType<typeof join>>;
-  let carol: Awaited<ReturnType<typeof join>>;
+  let alice: Member;
+  let bob: Member;
+  let carol: Member;
   let workspaceId: string;
   let general: string;
-  let accounts = 0;
 
-  async function join() {
-    const person = await t.signUp(`person${++accounts}@example.com`);
-    const { token } = await owner.rpc.invitations.create({ workspaceId });
-    await person.rpc.invitations.accept({ token });
-    return { ...person, id: (await person.rpc.users.me()).id };
-  }
+  const join = () => t.join(owner, workspaceId);
 
   const at = (id: string) => `<@${id}>`;
   const inbox = async (person: typeof bob, status: 'unread' | 'all' = 'unread') =>
@@ -95,6 +89,34 @@ describe('mentions', () => {
 
     await carol.rpc.channels.leave({ channelId: room.id });
     expect(await inbox(carol, 'all')).not.toContain(message.id);
+  });
+
+  it('drops mentions in the comments of a deleted issue', async () => {
+    const [team] = await alice.rpc.teams.list({ workspaceId });
+    const issue = await alice.rpc.issues.create({ teamId: team!.id, title: 'Short-lived' });
+    const comment = await alice.rpc.messages.send({
+      channelId: issue.channelId,
+      body: `${at(bob.id)} have a look`,
+    });
+    expect(await inbox(bob)).toContain(comment.id);
+
+    await alice.rpc.issues.delete({ issueId: issue.id });
+    expect(await inbox(bob, 'all')).not.toContain(comment.id);
+  });
+
+  it('clears the channel mention count once the channel is read', async () => {
+    const room = (await alice.rpc.channels.create({ workspaceId, name: 'threaded' })).id;
+    await bob.rpc.channels.join({ channelId: room });
+    const root = await alice.rpc.messages.send({ channelId: room, body: 'plan' });
+    await alice.rpc.messages.send({
+      channelId: room,
+      threadId: root.id,
+      body: `${at(bob.id)} in the thread`,
+    });
+
+    await bob.rpc.channels.markRead({ channelId: room });
+    const [listed] = (await bob.rpc.channels.list({ workspaceId })).filter(({ id }) => id === room);
+    expect(listed).toMatchObject({ unreadCount: 0, mentionCount: 0 });
   });
 
   it('includes mentions in realtime events', async () => {

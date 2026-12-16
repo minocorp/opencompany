@@ -1,27 +1,17 @@
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
-import { createHarness } from './testing/harness.ts';
+import { createHarness, openRoom, type Harness, type Member } from './testing/harness.ts';
 
 describe('chat essentials', () => {
-  let t: Awaited<ReturnType<typeof createHarness>>;
+  let t: Harness;
   let owner: Awaited<ReturnType<typeof t.signUp>>;
-  let alice: Awaited<ReturnType<typeof join>>;
-  let bob: Awaited<ReturnType<typeof join>>;
+  let alice: Member;
+  let bob: Member;
   let workspaceId: string;
-  let accounts = 0;
 
-  async function join() {
-    const person = await t.signUp(`member${++accounts}@example.com`);
-    const { token } = await owner.rpc.invitations.create({ workspaceId });
-    await person.rpc.invitations.accept({ token });
-    const { id, name } = await person.rpc.users.me();
-    return { ...person, id, name };
-  }
+  const join = () => t.join(owner, workspaceId);
 
-  async function room(name: string, kind: 'public' | 'private' = 'public') {
-    const created = await alice.rpc.channels.create({ workspaceId, name, kind });
-    if (kind === 'public') await bob.rpc.channels.join({ channelId: created.id });
-    return created.id;
-  }
+  const room = (name: string, kind?: 'public' | 'private') =>
+    openRoom({ workspaceId, creator: alice, joiner: bob }, name, kind);
 
   const upload = (person: typeof alice, file: File) =>
     person.rpc.files.upload({ workspaceId, file });

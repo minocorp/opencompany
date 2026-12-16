@@ -1,4 +1,4 @@
-import type { ScreenSource } from '../main/channels.ts';
+import type { ScreenChoice, ScreenSource } from '../main/channels.ts';
 
 /** What the preload gives the app's own pages. */
 export type PageBridge = {
@@ -7,7 +7,7 @@ export type PageBridge = {
   retry(): void;
   changeServer(): void;
   sources(): Promise<ScreenSource[]>;
-  choose(choice: { id: string; audio: boolean } | null): void;
+  choose(choice: ScreenChoice | null): void;
 };
 
 export const page = (window as unknown as { opencompanyPage: PageBridge }).opencompanyPage;

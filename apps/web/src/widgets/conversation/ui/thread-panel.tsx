@@ -4,13 +4,14 @@ import { Checkbox } from '@opencompany/ui/components/checkbox';
 import { Spinner } from '@opencompany/ui/components/spinner';
 import { cn } from '@opencompany/ui/lib/utils';
 import type { Channel } from '@/entities/channel';
+import { nameLookup } from '@/entities/member';
 import { messageQuery, repliesQuery } from '@/entities/message';
 import { SidePanel } from '@/shared/ui';
 import { draftKey } from '../model/drafts.ts';
 import { useOutgoing, useSendMessage } from '../model/send.ts';
 import { useTypingNotice } from '../model/typing.ts';
 import { useUploads } from '../model/uploads.ts';
-import { buildRows } from '../lib/rows.ts';
+import { buildRows, editLastOwn, mergeOutgoing } from '../lib/rows.ts';
 import { Composer } from './composer.tsx';
 import { MessageRow, type RowContext } from './message-row.tsx';
 import { RunStrip } from './run-strip.tsx';
@@ -38,7 +39,7 @@ export function ThreadPanel({
   const root = useQuery(messageQuery(threadId));
   const replies = useInfiniteQuery(repliesQuery(threadId));
   const { send } = useSendMessage();
-  const uploads = useUploads(context.workspaceId);
+  const uploads = useUploads(context.workspace.id);
   const notifyTyping = useTypingNotice(root.data?.channelId ?? '', threadId);
   const outgoing = useOutgoing(root.data?.channelId ?? '', threadId, context.viewerId);
   const scroller = useRef<HTMLDivElement>(null);
@@ -46,16 +47,15 @@ export function ThreadPanel({
   const alsoInChannel = broadcastIn === threadId;
   const broadcastable = channel.kind !== 'issue' && channel.kind !== 'document';
   const loaded = useMemo(() => replies.data?.pages.flat() ?? [], [replies.data]);
-  const workspace = { id: context.workspaceId, slug: context.workspaceSlug };
   const slash = useSlashAssist({
-    workspaceId: context.workspaceId,
+    workspaceId: context.workspace.id,
     channel,
     threadId,
     members: context.members,
     send: (body) => send(channel.id, threadId, body, []),
   });
   const privateRows = usePrivateRows({
-    workspace,
+    workspace: context.workspace,
     viewerId: context.viewerId,
     channelId: channel.id,
     threadId,
@@ -63,18 +63,7 @@ export function ThreadPanel({
     messages: loaded,
     enabled: commandable,
   });
-  const known = new Set(loaded.map((message) => message.id));
-  const rows = buildRows(
-    [
-      ...loaded.map((message) => ({ message, delivery: 'sent' as const })),
-      ...outgoing
-        .filter(({ message }) => !known.has(message.id))
-        .map(({ message, state }) => ({ message, delivery: state })),
-    ],
-    false,
-    undefined,
-    privateRows,
-  );
+  const rows = buildRows(mergeOutgoing(loaded, outgoing), false, undefined, privateRows);
 
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = replies;
   useEffect(() => {
@@ -151,31 +140,21 @@ export function ThreadPanel({
             <Composer
               key={threadId}
               placeholder="Reply…"
-              workspace={workspace}
+              workspace={context.workspace}
               viewerId={context.viewerId}
               uploads={uploads}
               focusOnMount
-              draft={draftKey(root.data.channelId, threadId)}
+              draft={draftKey(context.viewerId, root.data.channelId, threadId)}
               onCancel={onClose}
               onTyping={notifyTyping}
-              onEditLast={() => {
-                const last = loaded.findLast(
-                  (message) => message.authorId === context.viewerId && !message.deletedAt,
-                );
-                if (!last) return false;
-                context.setEditingId(last.id);
-                return true;
-              }}
+              onEditLast={() => editLastOwn(loaded, context.viewerId, context.setEditingId)}
               {...(commandable && { assist: slash.assist, ref: slash.controls })}
-              onSubmit={(body, attachments, text) => {
-                if (commandable && attachments.length === 0) {
-                  const outcome = slash.intercept(text);
-                  if (outcome === 'keep') return false;
-                  if (outcome === 'handled') return;
-                }
-                send(root.data.channelId, threadId, body, attachments, alsoInChannel);
-                setBroadcastIn(null);
-              }}
+              onSubmit={(body, attachments, text) =>
+                slash.submit(commandable, text, attachments, () => {
+                  send(root.data.channelId, threadId, body, attachments, alsoInChannel);
+                  setBroadcastIn(null);
+                })
+              }
             />
           </div>
           <div className="flex items-center gap-3">
@@ -192,7 +171,7 @@ export function ThreadPanel({
               <TypingIndicator
                 channelId={root.data.channelId}
                 threadId={threadId}
-                nameOf={(userId) => context.members.get(userId)?.name ?? 'Someone'}
+                nameOf={nameLookup(context.members)}
               />
             </div>
           </div>

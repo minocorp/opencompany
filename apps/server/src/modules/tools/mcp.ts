@@ -4,7 +4,8 @@ import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { members, workspaces, type JsonObject } from '@opencompany/db/schema';
 import type { MemberActor } from '../../auth/actor.ts';
 import type { Context } from '../../orpc/base.ts';
-import { allowedFor, botsWithManifests, callTool, workspaceBots } from './router.ts';
+import { allowedFor, botsWithManifests, workspaceBots } from './available.ts';
+import { callTool } from './router.ts';
 
 const nameOf = (text: string) =>
   text

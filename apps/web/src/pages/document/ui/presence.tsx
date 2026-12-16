@@ -1,5 +1,5 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
-import type { Peer } from '../model/session.ts';
+import type { Peer } from '../lib/peers.ts';
 
 const visible = 4;
 
