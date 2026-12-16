@@ -72,7 +72,7 @@ Issues belong to teams and are numbered per team, such as `ENG-12`; people and b
 Comments on an issue are messages in a hidden channel, so mentions, attachments, reactions and push work as in chat.
 Pages nest without limit and are edited together live with [Yjs](https://yjs.dev) through [Hocuspocus](https://tiptap.dev/docs/hocuspocus).
 Edits are stored in PostgreSQL and shared between server instances over `LISTEN/NOTIFY`, so no Redis is needed.
-Bots are members with their own keys. They get mentions, direct messages, assigned issues and slash commands over the event stream or as signed POSTs to an event URL, retried for about eleven hours.
+Bots are members with their own keys. They get mentions, direct messages, assigned issues and slash commands over the event stream or as signed POSTs to an event URL, retried for about eleven hours. Write one in TypeScript with [`opencompany.js`](packages/sdk/README.md).
 Webhooks belong to a channel and post `{"text": "..."}` there under their own name, with no key.
 Each ten minutes of editing becomes a version that can be restored, and bots read and write pages as Markdown through `/api` and `/mcp`.
 

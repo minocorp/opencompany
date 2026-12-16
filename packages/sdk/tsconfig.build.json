@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["src", "../protocol/src", "../editor/src"],
+  "exclude": ["**/*.test.ts"]
+}

@@ -1,19 +1,27 @@
-# @opencompany/sdk
+# opencompany.js
 
 Use opencompany from code. People and bots use the same API: a token from a person's API key acts as that person, and a token from a bot's key acts as the bot, limited to the scopes its manifest asks for and an admin approves.
 
-| Import                     | For                 | What it has                                                              |
-| -------------------------- | ------------------- | ------------------------------------------------------------------------ |
-| `@opencompany/sdk`         | Anyone with a token | `createClient`, `openDocument`, `streamMessage`                          |
-| `@opencompany/sdk/bot`     | Bots                | `serve`, `handleWebhook`, and the types of events, tools and invitations |
-| `@opencompany/sdk/testing` | Bot tests           | `fakeEvent`, `fakeCall`, `fakeClient`                                    |
+| Import                   | For                 | What it has                                                              |
+| ------------------------ | ------------------- | ------------------------------------------------------------------------ |
+| `opencompany.js`         | Anyone with a token | `createClient`, `openDocument`, `streamMessage`                          |
+| `opencompany.js/bot`     | Bots                | `serve`, `handleWebhook`, and the types of events, tools and invitations |
+| `opencompany.js/testing` | Bot tests           | `fakeEvent`, `fakeCall`, `fakeClient`                                    |
+
+## Install
+
+```sh
+npm install opencompany.js
+```
+
+It runs on Node.js 22 or later. Each version is published from the opencompany release with the same number, so pick the one that matches your server.
 
 Every method on `createClient(...)` maps one to one to an API procedure (`client.messages.send` is `POST /channels/{channelId}/messages`). The SDK keeps no hidden state: what you send is what the server sees.
 
 ## Call the API
 
 ```ts
-import { createClient } from '@opencompany/sdk';
+import { createClient } from 'opencompany.js';
 
 const client = createClient({
   url: 'https://company.example.com',
@@ -25,8 +33,8 @@ await client.messages.send({ channelId, body: 'Build 1432 passed' });
 ## Run a bot
 
 ```ts
-import { createClient } from '@opencompany/sdk';
-import { serve } from '@opencompany/sdk/bot';
+import { createClient } from 'opencompany.js';
+import { serve } from 'opencompany.js/bot';
 
 const connection = { url: 'https://company.example.com', token: process.env.BOT_TOKEN! };
 const client = createClient(connection);
@@ -112,7 +120,7 @@ Show work in progress with `client.runs.start`, then add steps and update its st
 ## Documents
 
 ```ts
-import { openDocument } from '@opencompany/sdk';
+import { openDocument } from 'opencompany.js';
 
 const page = await openDocument(connection, documentId);
 page.read();
@@ -167,4 +175,4 @@ await client.messages.send({
 
 ## Testing
 
-`@opencompany/sdk/testing` has `fakeEvent`, `fakeCall` and `fakeClient`, for testing bot handlers without a server.
+`opencompany.js/testing` has `fakeEvent`, `fakeCall` and `fakeClient`, for testing bot handlers without a server.
