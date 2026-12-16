@@ -1,7 +1,6 @@
 import { app, session } from 'electron';
 import { finishGoogleSignIn, startGoogleSignIn } from './auth.ts';
 import { watchAway } from './away.ts';
-import { channels } from './channels.ts';
 import { attachContextMenu } from './context-menu.ts';
 import { registerIpc } from './ipc.ts';
 import { buildMenu } from './menu.ts';
@@ -9,15 +8,7 @@ import { deepLinkIn, parseDeepLink } from './rules.ts';
 import { configureSession } from './session.ts';
 import { createTray } from './tray.ts';
 import { startUpdates } from './updater.ts';
-import {
-  createMainWindow,
-  guard,
-  isOnServer,
-  mainWindow,
-  reveal,
-  setQuitting,
-  showServer,
-} from './window.ts';
+import { createMainWindow, guard, mainWindow, openPath, reveal, setQuitting } from './window.ts';
 
 const scheme = 'opencompany';
 
@@ -31,10 +22,7 @@ function openDeepLink(value: string | null) {
   const link = value ? parseDeepLink(value) : null;
   if (!link) return reveal();
   if (link.kind === 'auth') return void finishGoogleSignIn(link);
-  reveal();
-  const contents = mainWindow()?.webContents;
-  if (contents && isOnServer(contents.getURL())) contents.send(channels.navigate, link.path);
-  else showServer(link.path);
+  openPath(link.path);
 }
 
 const openMainWindow = () => createMainWindow({ onGoogleSignIn: startGoogleSignIn });

@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { BrowserWindow, nativeTheme, screen, shell, type WebContents } from 'electron';
+import { channels } from './channels.ts';
 import { openedAtLogin } from './login.ts';
 import { googleSignIn, isExternal, isInside } from './rules.ts';
 import { store } from './store.ts';
@@ -10,6 +11,8 @@ const pages = ['setup', 'offline', 'picker'] as const;
 export type Page = (typeof pages)[number];
 
 const pagesDir = join(__dirname, 'pages');
+/** A renderer that crashes again within this time is not reloaded, so a page that crashes on load can't loop. */
+const crashBackoff = 30_000;
 export const preloadPath = join(__dirname, 'preload.cjs');
 
 export function pageUrl(name: Page, query: Record<string, string> = {}) {
@@ -57,7 +60,16 @@ export function showServer(path = '/') {
   const origin = store.server();
   if (!main) return;
   if (!origin) return void main.loadURL(pageUrl('setup'));
-  void main.loadURL(new URL(path, origin).href);
+  const target = new URL(path, origin).href;
+  void main.loadURL(isInside(target, origin) ? target : origin);
+}
+
+/** Opens a path of the server: the page navigates itself when it shows the server. */
+export function openPath(path: string) {
+  reveal();
+  const contents = main?.webContents;
+  if (contents && isOnServer(contents.getURL())) contents.send(channels.navigate, path);
+  else showServer(path);
 }
 
 export function showSetup() {
@@ -169,10 +181,21 @@ export function createMainWindow(options: { onGoogleSignIn: (redirect: string) =
     main = null;
   });
 
-  window.webContents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
+  const showOffline = () =>
+    void window.loadURL(pageUrl('offline', { server: store.server() ?? '' }));
+  window.webContents.on('did-fail-load', (_event, code, _description, url, isMainFrame) => {
     // -3 is a navigation the app itself cancelled.
     if (!isMainFrame || code === -3 || isPage(url)) return;
-    void window.loadURL(pageUrl('offline', { server: store.server() ?? '', error: description }));
+    showOffline();
+  });
+  let lastCrash = -Infinity;
+  window.webContents.on('render-process-gone', (_event, { reason }) => {
+    if (reason === 'clean-exit' || reason === 'launch-failed' || reason === 'integrity-failure')
+      return;
+    const crashedRecently = Date.now() - lastCrash < crashBackoff;
+    lastCrash = Date.now();
+    if (!crashedRecently) window.webContents.reload();
+    else if (!isPage(window.webContents.getURL())) showOffline();
   });
 
   showServer();

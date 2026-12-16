@@ -93,15 +93,16 @@ async function pick(): Promise<Streams> {
   picker.setMenuBarVisibility(false);
 
   const choice = await new Promise<ScreenChoice | null>((resolve) => {
-    picking = {
+    const current = {
       sources,
-      done: (value) => {
-        picking = null;
+      done: (value: ScreenChoice | null) => {
+        if (picking === current) picking = null;
         resolve(value);
         if (!picker.isDestroyed()) picker.close();
       },
     };
-    picker.on('closed', () => picking?.done(null));
+    picking = current;
+    picker.on('closed', () => current.done(null));
     picker.once('ready-to-show', () => picker.show());
     void picker.loadURL(
       pageUrl('picker', { audio: process.platform === 'win32' ? 'available' : 'unavailable' }),
@@ -131,7 +132,7 @@ function handleDownloads(session: Session) {
 }
 
 export function configureSession(session: Session) {
-  session.setPermissionRequestHandler((contents, permission, callback, details) => {
+  session.setPermissionRequestHandler((_contents, permission, callback, details) => {
     if (!allowed.has(permission) || !isOnServer(details.requestingUrl)) return callback(false);
     if (permission !== 'media') return callback(true);
     void askForDevices('mediaTypes' in details ? details.mediaTypes : []).then(callback);

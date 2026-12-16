@@ -1,4 +1,4 @@
-import { app, ipcMain, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
+import { app, ipcMain, net, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
 import { isAway, onAway } from './away.ts';
 import { setBadge } from './badge.ts';
 import { channels, type ScreenChoice } from './channels.ts';
@@ -18,7 +18,7 @@ async function connect(input: unknown) {
   const origin = typeof input === 'string' ? serverOrigin(input) : null;
   if (!origin) return { error: 'Enter the address of your opencompany server.' };
   try {
-    const response = await fetch(new URL('/auth/options', origin), {
+    const response = await net.fetch(new URL('/auth/options', origin).href, {
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok || !isOpencompany(await response.json().catch(() => null)))

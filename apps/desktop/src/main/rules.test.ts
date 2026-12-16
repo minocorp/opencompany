@@ -61,6 +61,13 @@ describe('navigation', () => {
     expect(safePath('https://evil.test')).toBeNull();
     expect(safePath(null)).toBeNull();
   });
+
+  it('refuses paths that the URL parser turns into another host', () => {
+    expect(safePath('/\t/evil.test')).toBeNull();
+    expect(safePath('/\n/evil.test')).toBeNull();
+    expect(parseDeepLink('opencompany://open?path=%2F%09%2Fevil.test')).toBeNull();
+    expect(googleSignIn(`${origin}/auth/google?redirect=%2F%09%2Fevil.test`, origin)).toBe('/');
+  });
 });
 
 describe('deep links', () => {

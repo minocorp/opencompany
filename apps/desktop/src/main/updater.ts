@@ -1,5 +1,5 @@
 import { app, dialog } from 'electron';
-import electronUpdater from 'electron-updater';
+import electronUpdater, { type UpdateCheckResult } from 'electron-updater';
 
 const { autoUpdater } = electronUpdater;
 const every = 6 * 60 * 60 * 1000;
@@ -18,8 +18,24 @@ export async function checkForUpdates() {
     await dialog.showMessageBox({ message: 'Updates work in installed builds only.' });
     return;
   }
-  const result = await autoUpdater.checkForUpdates().catch(() => null);
-  if (!result?.isUpdateAvailable)
+  let result: UpdateCheckResult | null;
+  try {
+    result = await autoUpdater.checkForUpdates();
+  } catch {
+    await dialog.showMessageBox({
+      type: 'warning',
+      message: 'Couldn’t check for updates',
+      detail: 'Check your connection, then try again.',
+    });
+    return;
+  }
+  if (!result) await dialog.showMessageBox({ message: 'Updates work in installed builds only.' });
+  else if (result.isUpdateAvailable)
+    await dialog.showMessageBox({
+      message: `Downloading opencompany ${result.updateInfo.version}`,
+      detail: 'It installs when you quit opencompany.',
+    });
+  else
     await dialog.showMessageBox({
       message: 'opencompany is up to date',
       detail: `Version ${app.getVersion()}`,

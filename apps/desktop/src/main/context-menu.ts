@@ -28,7 +28,7 @@ export function attachContextMenu(contents: WebContents) {
     if (params.linkURL && isExternal(params.linkURL)) {
       items.push(
         { label: 'Open Link in Browser', click: () => void shell.openExternal(params.linkURL) },
-        { label: 'Copy Link', click: () => clipboard.writeText(params.linkURL) },
+        { label: 'Copy Link', click: () => void clipboard.writeText(params.linkURL) },
       );
       separate();
     }

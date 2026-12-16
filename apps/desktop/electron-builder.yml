@@ -9,6 +9,11 @@ files:
   - '!dist/**/*.map'
   - package.json
 asar: true
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  onlyLoadAppFromAsar: true
 protocols:
   - name: opencompany
     schemes: [opencompany]
