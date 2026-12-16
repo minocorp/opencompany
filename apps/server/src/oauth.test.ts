@@ -10,7 +10,7 @@ import {
 } from '@modelcontextprotocol/client';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import { oauthTokens } from '@opencompany/db/schema';
-import { fetchClientDocument } from './auth/client-documents.ts';
+import { fetchClientDocument, isPublicAddress } from './auth/client-documents.ts';
 import { purgeExpiredTokens } from './auth/oauth.ts';
 import { createHarness, origin } from './testing/harness.ts';
 
@@ -237,6 +237,21 @@ describe('mcp oauth', () => {
 
     const signedOut = await post('/oauth/authorize/check', params);
     expect(signedOut.status).toBe(401);
+  });
+
+  it('tells public addresses from private ones', () => {
+    for (const address of ['160.79.104.10', '1.1.1.1', '2607:6bc0::10'])
+      expect(isPublicAddress(address)).toBe(true);
+    for (const address of [
+      '127.0.0.1',
+      '10.0.0.1',
+      '169.254.169.254',
+      '::1',
+      'fe80::1',
+      '::ffff:127.0.0.1',
+      '::ffff:a00:1',
+    ])
+      expect(isPublicAddress(address)).toBe(false);
   });
 
   it('fetches metadata documents only over https from public addresses', async () => {
