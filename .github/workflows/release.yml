@@ -51,6 +51,32 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  # The SDK, published to npm as opencompany.js with the release's version.
+  # npm trusts this workflow (trusted publishing), so it needs no token, and attaches provenance to each version.
+  sdk:
+    needs: github-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+        with:
+          node-version: '26'
+          # npm advises against restoring caches in a job that publishes.
+          cache: false
+      - run: pnpm --filter opencompany.js build
+      # The devDependencies name workspace packages that are not on npm, so they stay out of the published manifest.
+      - working-directory: packages/sdk
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          npm pkg set "version=$version"
+          npm pkg delete devDependencies
+          cp ../../LICENSE .
+          pnpm pack --pack-destination "$RUNNER_TEMP"
+          npm publish "$RUNNER_TEMP/opencompany.js-$version.tgz"
+
   # Installers for the desktop app, attached to the same release. The app updates itself from it.
   desktop:
     needs: github-release
