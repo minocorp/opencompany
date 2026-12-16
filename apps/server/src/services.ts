@@ -1,4 +1,5 @@
 import type { Database } from '@opencompany/db';
+import type { FetchClientDocument } from './auth/client-documents.ts';
 import type { IdentityProvider } from './auth/google.ts';
 import type { Collaboration } from './collaboration/collaboration.ts';
 import type { EventLog } from './events/log.ts';
@@ -34,4 +35,5 @@ export type Services = {
   mailer: Mailer | null;
   signUpMode: 'open' | 'invite';
   google: IdentityProvider | null;
+  fetchClientDocument: FetchClientDocument;
 };

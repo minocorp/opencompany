@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { and, eq, gt, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { passwordResets, sessions, users } from '@opencompany/db/schema';
+import { oauthConnections, passwordResets, sessions, users } from '@opencompany/db/schema';
 import { sessionCookie } from '../auth/cookie.ts';
 import { DesktopRedemption, redeemDesktopCode } from '../auth/desktop.ts';
 import { hashPassword, verifyPassword } from '../auth/password.ts';
@@ -134,6 +134,7 @@ export function auth(services: Services) {
           .where(eq(users.id, reset.userId));
         await tx.delete(passwordResets).where(eq(passwordResets.userId, reset.userId));
         await tx.delete(sessions).where(eq(sessions.userId, reset.userId));
+        await tx.delete(oauthConnections).where(eq(oauthConnections.userId, reset.userId));
         return reset.userId;
       });
       if (!userId) return c.json({ error: 'invalid_token' }, 400);

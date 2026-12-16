@@ -12,8 +12,6 @@ import {
   type JsonObject,
 } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
-import { botGrant } from '../../auth/actor.ts';
-import { createDelegatedToken } from '../../auth/delegated.ts';
 import { authenticated, type Context } from '../../orpc/base.ts';
 import { requireChannel, requireJoined } from '../channels/access.ts';
 import { requireIssue } from '../issues/access.ts';
@@ -227,15 +225,6 @@ export async function callTool(
     workspaceId: request.place.workspaceId,
     userId: context.actor.id,
   });
-  const grant = await botGrant(db, request.botId);
-  const userToken =
-    context.actor.kind === 'human' && grant
-      ? await createDelegatedToken(db, {
-          botId: request.botId,
-          userId: context.actor.id,
-          scopes: grant.scopes,
-        })
-      : null;
   const outcome = await context.bots.invoke({
     botId: request.botId,
     workspaceId: request.place.workspaceId,
@@ -247,7 +236,6 @@ export async function callTool(
     context: {
       ...request.place.context,
       user: { id: context.actor.id, name: context.actor.name, kind: context.actor.kind },
-      userToken,
     },
     anchor: request.place.anchor,
     onceKey: request.place.onceKey ?? null,

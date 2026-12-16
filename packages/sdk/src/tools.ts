@@ -1,5 +1,4 @@
 import type { Ui } from '@opencompany/protocol/catalog';
-import type { Client } from './client.ts';
 import type { Person } from './events.ts';
 
 export type Surface = 'slash' | 'message_action' | 'issue_action' | 'ui' | 'app' | 'voice' | 'mcp';
@@ -40,7 +39,6 @@ export type ToolCall<Arguments = Record<string, unknown>> = {
   run: { id: string } | null;
   expiresAt: Date;
   signal: AbortSignal;
-  client: Client | null;
   defer(): Promise<void>;
 };
 
@@ -63,5 +61,5 @@ export type CallData = {
   tool?: string;
   surface?: Surface;
   arguments?: Record<string, unknown>;
-  context?: ToolContext & { user?: Person | null; userToken?: string | null };
+  context?: ToolContext & { user?: Person | null };
 };

@@ -98,7 +98,7 @@ Throw from `handle` to retry an addressed event. Pass `idempotencyKey(label)` as
 
 ## Tools
 
-A tool runs when someone uses it: a slash command, a message or issue menu, a button in your message UI, an app, the call menu, or an outside MCP client. The handler gets `call.arguments`, `call.context` (where it ran), `call.user`, and `call.client`, which acts as that person when the tool needs their permissions.
+A tool runs when someone uses it: a slash command, a message or issue menu, a button in your message UI, an app, the call menu, or an outside MCP client. The handler gets `call.arguments`, `call.context` (where it ran), and `call.user`, the person who used it. The bot answers as itself, with its own permissions.
 
 Return text, or a result with `_meta.opencompany`:
 

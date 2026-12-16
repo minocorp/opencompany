@@ -62,7 +62,7 @@ export async function handleWebhook(request: Request, options: WebhookOptions): 
       return new Response('The bot failed to handle the event', { status: 500 });
     }
   }
-  const outcome = await runCall(options, frame, options.connection, signal);
+  const outcome = await runCall(options, frame, signal);
   if (!outcome.deferred) return Response.json({ result: outcome.result });
   const work = answerDeferred(createClient(options.connection), frame.id, outcome.done);
   options.waitUntil?.(work);

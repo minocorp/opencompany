@@ -2,6 +2,7 @@ import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { ApiKeysSection } from './api-keys-section.tsx';
 import { BotsSection } from './bots-section.tsx';
+import { ConnectedAppsSection } from './connected-apps-section.tsx';
 import { GeneralSection } from './general-section.tsx';
 import { InvitationsSection } from './invitations-section.tsx';
 import { MembersSection } from './members-section.tsx';
@@ -71,6 +72,7 @@ export function SecuritySettings({
   return (
     <SettingsPage title="Security" workspace={workspace}>
       <SecuritySection error={error} />
+      <ConnectedAppsSection />
     </SettingsPage>
   );
 }

@@ -146,7 +146,7 @@ export async function serve(connection: ClientOptions, options: ServeOptions): P
         const controller = new AbortController();
         work.set(key, controller);
         try {
-          const outcome = await runCall(options, frame, connection, controller.signal);
+          const outcome = await runCall(options, frame, controller.signal);
           if (!outcome.deferred) {
             send({ op: 'respond', id: frame.id, result: outcome.result });
             return;

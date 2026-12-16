@@ -13,6 +13,7 @@ const areas: Record<string, Area> = {
   members: { kind: 'scoped', read: 'members:read', write: 'members:read' },
   account: { kind: 'open' },
   apiKeys: { kind: 'humans' },
+  connections: { kind: 'humans' },
   workspaces: { kind: 'open' },
   invitations: { kind: 'humans' },
   bots: { kind: 'open' },
@@ -67,4 +68,18 @@ export function requirementOf(path: readonly string[], method: string | undefine
 
 export function isRead(method: string | undefined) {
   return method === undefined || method === 'GET';
+}
+
+/**
+ * An app connected with OAuth may do what its person can, or only read, but never manage how
+ * people get in: sign-in, keys and connections. Disconnecting an app must not leave behind a key
+ * or password it set.
+ */
+export function connectionMay(path: readonly string[], method: string | undefined, write: boolean) {
+  const managesAccess =
+    path[0] === 'account' ||
+    path[0] === 'apiKeys' ||
+    path[0] === 'connections' ||
+    (path[0] === 'bots' && path[1] === 'keys');
+  return !managesAccess && (write || method === 'GET');
 }

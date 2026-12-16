@@ -32,6 +32,7 @@ import { createCallKeeper } from '../modules/calls/keeper.ts';
 import { createFakeMedia } from './media.ts';
 import type { ExternalIdentity, IdentityProvider } from '../auth/google.ts';
 import { generateToken } from '../auth/token.ts';
+import type { FetchClientDocument } from '../auth/client-documents.ts';
 
 export const origin = 'http://localhost';
 
@@ -51,6 +52,11 @@ export async function createHarness() {
   const mails: Sent[] = [];
   const mailer = { send: async (mail: Sent) => void mails.push(mail) };
   const googleAccounts = new Map<string, ExternalIdentity>();
+  const clientDocuments = new Map<string, unknown>();
+  const fetchClientDocument: FetchClientDocument = async (url) => {
+    if (!clientDocuments.has(url)) throw new Error('not found');
+    return { document: clientDocuments.get(url), maxAge: null };
+  };
   const google: IdentityProvider = {
     async start() {
       const checks = { state: generateToken(), nonce: generateToken(), verifier: generateToken() };
@@ -159,6 +165,7 @@ export async function createHarness() {
       mailer,
       signUpMode,
       google: offersGoogle ? google : null,
+      fetchClientDocument,
     };
     bots.onInterrupted(createStreamCloser(services));
     const { app, injectWebSocket } = createApp(services, lifecycle, publicOrigin, webRoot);
@@ -239,6 +246,7 @@ export async function createHarness() {
     responders,
     mails,
     googleAccounts,
+    clientDocuments,
     janitor,
     startInstance,
     ...(await startInstance()),

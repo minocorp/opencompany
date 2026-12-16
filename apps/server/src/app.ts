@@ -11,6 +11,7 @@ import { hooks } from './http/hooks.ts';
 import { livekit } from './http/livekit.ts';
 import { rtc } from './http/rtc.ts';
 import { mcp } from './http/mcp.ts';
+import { oauth } from './http/oauth.ts';
 import { openApi, rpc } from './http/orpc.ts';
 import { sameOrigin } from './http/same-origin.ts';
 import { web } from './http/web.ts';
@@ -26,6 +27,7 @@ export function createApp(
   const root = new Hono();
   const sockets = createNodeWebSocket({ app: root });
   const { media, callKeeper } = services;
+  const authorization = oauth(services);
   const withCalls =
     media && callKeeper
       ? rtc(root, sockets.upgradeWebSocket, media, origin).route(
@@ -39,10 +41,13 @@ export function createApp(
     services,
   )
     .route('/hooks', hooks(services))
+    .route('/.well-known', authorization.wellKnown)
+    .route('/oauth', authorization.endpoints)
     .use(sameOrigin(origin))
     .route('/health', health(services, lifecycle))
     .route('/auth/google', googleAuth(services))
     .route('/auth', auth(services))
+    .route('/oauth/authorize', authorization.consent)
     .route('/files', files(services))
     .route('/avatars', avatars(services))
     .use('/rpc/*', rpc(services))

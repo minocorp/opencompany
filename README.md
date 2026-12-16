@@ -22,6 +22,8 @@ Open `http://localhost:5173`. Vite serves the web app with hot reload and forwar
 | `/rpc`           | the web client                   |
 | `/api`           | REST, docs at `/api`             |
 | `/mcp`           | bots and AI tools                |
+| `/oauth`         | tokens for AI apps on `/mcp`     |
+| `/.well-known`   | OAuth metadata for `/mcp`        |
 | `/auth`          | sign-up, sign-in, sign-out       |
 | `/collaboration` | live page editing (WebSocket)    |
 | `/files`         | attachments, checked per viewer  |
@@ -73,6 +75,7 @@ Comments on an issue are messages in a hidden channel, so mentions, attachments,
 Pages nest without limit and are edited together live with [Yjs](https://yjs.dev) through [Hocuspocus](https://tiptap.dev/docs/hocuspocus).
 Edits are stored in PostgreSQL and shared between server instances over `LISTEN/NOTIFY`, so no Redis is needed.
 Bots are members with their own keys. They get mentions, direct messages, assigned issues and slash commands over the event stream or as signed POSTs to an event URL, retried for about eleven hours. Write one in TypeScript with [`opencompany.js`](packages/sdk/README.md).
+To connect Claude, ChatGPT or another MCP client, add `<PUBLIC_URL>/mcp` as a connector: the app signs you in with OAuth, acts as you (read only if you choose), and shows up under Settings → Security → Connected apps, where you can disconnect it. Scripts can use a personal API key as a bearer token instead.
 Webhooks belong to a channel and post `{"text": "..."}` there under their own name, with no key.
 Each ten minutes of editing becomes a version that can be restored, and bots read and write pages as Markdown through `/api` and `/mcp`.
 
