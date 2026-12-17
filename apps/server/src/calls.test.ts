@@ -214,6 +214,13 @@ describe('calls', () => {
 
       const call = await bob.rpc.callLinks.enter({ code: link.code });
       expect(call).toMatchObject({ linkId: link.id, title: 'Customer demo', channelId: null });
+      expect(await alice.rpc.callLinks.list({ workspaceId })).toContainEqual(
+        expect.objectContaining({ id: link.id, activeCallId: call.id }),
+      );
+      expect(await alice.rpc.callLinks.lookup({ code: link.code })).toMatchObject({
+        access: 'member',
+        activeCallId: call.id,
+      });
       expect(await alice.rpc.callLinks.enter({ code: link.code })).toMatchObject({ id: call.id });
       expect(await bob.rpc.calls.requests({ callId: call.id })).toMatchObject([
         { id: request.id, name: 'Dana from Globex' },

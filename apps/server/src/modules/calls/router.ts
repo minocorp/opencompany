@@ -69,7 +69,7 @@ const linkColumns = {
   createdBy: links.createdBy,
   createdAt: links.createdAt,
   activeCallId: sql<string | null>`(
-    select calls.id from calls where calls.link_id = ${links.id} and calls.ended_at is null
+    select calls.id from calls where calls.link_id = call_links.id and calls.ended_at is null
   )`,
 };
 
