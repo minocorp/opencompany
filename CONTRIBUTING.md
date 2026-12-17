@@ -60,7 +60,7 @@ Tokens live in `packages/ui/src/styles/tokens.css`, and the Storybook pages unde
   - Object (issue, project, page): `PageHeader` with `parents` as the breadcrumb, the body in `contentColumn`, properties in `PropertiesPanel`.
   - Conversation (channel, DM): header, timeline, composer. Threads and comments open in a `SidePanel`.
   - Settings: `SettingsPage` sections in `contentColumn`.
-- A new screen picks its shape instead of laying out its own header, breadcrumb, tabs, side panel or reading width.
+- A new screen picks its shape instead of laying out its own header, breadcrumb, tabs, side panel or reading width. While its data loads, fails or doesn't exist, it renders `PageStatus`.
 - Everything sits on a few vertical lines per surface: an icon line, a text line and a right edge. Check with a ruler, not by eye.
   - Leading glyphs in rows and properties are 16px, avatars included. A wider mark, like the workspace logo, centers on the icon line with a negative margin so its text still lands on the text line.
   - In rows and text flow the glyph sits on the line, not the button around it: give a ghost button at the edge a negative margin equal to its padding (`-m-1.5` for `icon-sm`, `-mr-2` for `xs`).
@@ -78,7 +78,9 @@ Tokens live in `packages/ui/src/styles/tokens.css`, and the Storybook pages unde
 - Everything else that takes focus uses the one rule in `globals.css`: a 2px `ring` outline on `:focus-visible`. Don't add `outline-none` or `ring-*` focus styles to controls; show an open menu or a drop target with a fill, not a ring.
 - Group with space and type, not lines, bands or boxes: no borders, dividers, separator lines or tinted bands inside a surface. A tinted box is only for something you act on (a field, an attachment, a draggable card). A side panel that has to stand apart floats with `shadow-popover`.
 - Floating layers use `shadow-popover` (menus, popovers, toolbars) or `shadow-dialog` (dialogs, sheets). Never add `border` or another shadow on top.
-- Avatars: people are circles with a gradient from their id (`AvatarFallback seed`), bots and workspaces are rounded squares (`rounded-[28%]`). No letters, no borders.
+- Avatars: people are circles with a gradient from their id (`AvatarFallback seed`), bots and workspaces are rounded squares (`shape="square"`). Sizes come from the `size` prop. No letters, no borders.
+- A button that shows only an icon is `IconButton`: its `label` names it for screen readers and in its tooltip.
+- A choice between a few options shown side by side (list or board, light or dark) is a `ToggleGroup`.
 - Badges have `success`, `warning`, `info` and `destructive` tones, and buttons have a solid `success` variant, for joining a call and the like.
 
 Write a `*.stories.tsx` next to a component when you add or change it. Stories are tests: their `play` functions run and every story is checked by axe, so an accessibility violation fails the build.
