@@ -6,8 +6,16 @@ export type PushState = 'unsupported' | 'blocked' | 'off' | 'on';
 const supported = () =>
   !desktop && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
-export function registerServiceWorker() {
-  if (supported()) navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+/** A notification click asks the open app to `navigate` rather than reloading it. */
+export function registerServiceWorker(navigate: (path: string) => void) {
+  if (!supported()) return;
+  navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  navigator.serviceWorker.addEventListener(
+    'message',
+    ({ data }: MessageEvent<{ type?: string; path?: string } | null>) => {
+      if (data?.type === 'navigate' && data.path) navigate(data.path);
+    },
+  );
 }
 
 async function currentSubscription() {

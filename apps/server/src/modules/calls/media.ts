@@ -31,7 +31,7 @@ export type Media = {
 
 export type MediaConfig = { url: string; apiKey: string; apiSecret: string };
 
-const roomSettings = { emptyTimeout: 30, departureTimeout: 30, maxParticipants: 100 };
+const roomSettings = { emptyTimeout: 30, departureTimeout: 10, maxParticipants: 100 };
 
 const publishedSources = [
   TrackSource.MICROPHONE,

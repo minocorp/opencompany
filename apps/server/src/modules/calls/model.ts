@@ -41,6 +41,8 @@ export const Call = z.object({
   startedBy: z.uuid().nullable(),
   startedAt: z.date(),
   endedAt: z.date().nullable(),
+  cardMessageId: z.uuid().nullable(),
+  messageCount: z.number().int(),
   participants: z.array(CallParticipant),
   bots: z.array(CallBot),
   transcribing: z.boolean(),
@@ -89,6 +91,11 @@ const seatedBots = sql<z.infer<typeof CallBot>[]>`coalesce(
   '[]'
 )`;
 
+const messageCount = sql<number>`(
+  select count(*)::int from messages as chat
+  where chat.channel_id = calls.chat_channel_id and chat.deleted_at is null
+)`;
+
 const transcribing = sql<boolean>`exists (
   select 1 from call_transcripts where call_transcripts.call_id = calls.id
 )`;
@@ -102,6 +109,8 @@ export const callColumns = {
   startedBy: calls.startedBy,
   startedAt: calls.startedAt,
   endedAt: calls.endedAt,
+  cardMessageId: calls.cardMessageId,
+  messageCount,
   participants,
   bots: seatedBots,
   transcribing,

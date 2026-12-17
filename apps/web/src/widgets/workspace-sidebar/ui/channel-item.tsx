@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { BellOffIcon, SettingsIcon, StarIcon, StarOffIcon } from 'lucide-react';
+import { BellOffIcon, HeadphonesIcon, SettingsIcon, StarIcon, StarOffIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import {
   ContextMenu,
@@ -13,6 +13,7 @@ import {
   SidebarMenuItem,
 } from '@opencompany/ui/components/sidebar';
 import { cn } from '@opencompany/ui/lib/utils';
+import type { Call } from '@/entities/call';
 import { ChannelIcon, type Channel } from '@/entities/channel';
 import { avatarUrl, StatusEmoji, UserAvatar, type Member } from '@/entities/member';
 import type { Workspace } from '@/entities/workspace';
@@ -26,6 +27,7 @@ export function ChannelItem({
   peer,
   online,
   active,
+  call,
   workspace,
   viewerId,
   onNavigate,
@@ -36,6 +38,8 @@ export function ChannelItem({
   peer: Member | undefined;
   online: boolean;
   active: boolean;
+  /** The call going on here, if any. */
+  call?: Call | undefined;
   workspace: Workspace;
   viewerId: string;
   onNavigate: () => void;
@@ -87,6 +91,7 @@ export function ChannelItem({
           )}
           <span className="truncate">{label}</span>
           {peer && <StatusEmoji status={peer.status} />}
+          {call && <LiveCall call={call} />}
           {channel.muted && (
             <BellOffIcon
               className={cn('ml-auto size-3.5 opacity-70', yieldsToSettings)}
@@ -115,5 +120,20 @@ export function ChannelItem({
       </ContextMenuContent>
       {dialogs}
     </ContextMenu>
+  );
+}
+
+function LiveCall({ call }: { call: Call }) {
+  const present = call.participants.filter(({ present }) => present).length;
+  if (present === 0) return null;
+  return (
+    <span
+      role="img"
+      aria-label={`Call going on, ${present} in it`}
+      className="flex shrink-0 items-center gap-0.5 text-xs font-medium text-success tabular-nums"
+    >
+      <HeadphonesIcon className="size-3.5" />
+      {present}
+    </span>
   );
 }

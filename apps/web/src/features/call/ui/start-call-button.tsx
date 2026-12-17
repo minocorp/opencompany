@@ -1,9 +1,8 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { HeadphonesIcon } from 'lucide-react';
 import { Button } from '@opencompany/ui/components/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { activeCallsQuery, callsAvailableQuery } from '@/entities/call';
-import { orpc, toastError } from '@/shared/api';
 import { useCallSession } from '../model/call-session.tsx';
 
 export function StartCallButton({
@@ -19,15 +18,12 @@ export function StartCallButton({
     ...activeCallsQuery(workspaceId),
     enabled: availability?.available === true,
   });
-  const start = useMutation(
-    orpc.calls.start.mutationOptions({
-      onSuccess: (call) => void session.join(call.id),
-      onError: toastError,
-    }),
-  );
   if (!availability?.available) return null;
 
-  const live = active.find((call) => call.channelId === channelId);
+  // A call everyone has left is over, even in the seconds before the server closes it.
+  const live = active.find(
+    (call) => call.channelId === channelId && call.participants.some(({ present }) => present),
+  );
   const inside = live !== undefined && session.callId === live.id;
   const count = live?.participants.filter(({ present }) => present).length ?? 0;
   const label = inside ? 'Open call' : live ? 'Join call' : 'Start a call';
@@ -40,13 +36,9 @@ export function StartCallButton({
             size={live ? 'sm' : 'icon-sm'}
             variant={live ? 'secondary' : 'ghost'}
             aria-label={label}
-            disabled={start.isPending || session.connecting}
+            disabled={session.connecting}
             className={live ? 'text-success' : undefined}
-            onClick={() => {
-              if (inside) session.setExpanded(true);
-              else if (live) void session.join(live.id);
-              else start.mutate({ channelId });
-            }}
+            onClick={() => void (live ? session.join(live.id) : session.start(channelId))}
           />
         }
       >

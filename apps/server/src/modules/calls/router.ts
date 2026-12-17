@@ -6,6 +6,7 @@ import { z } from 'zod';
 import {
   callJoinRequests as requests,
   callLinks as links,
+  callParticipants,
   calls as table,
   channelMembers,
   channels,
@@ -37,6 +38,7 @@ const LinkId = z.object({ linkId: z.uuid() });
 const Code = z.object({ code: z.string().regex(/^[a-z]{3}-[a-z]{4}-[a-z]{3}$/) });
 const Title = z.string().trim().min(1).max(120);
 const callableKinds = new Set(['public', 'private', 'direct']);
+const recentLimit = 30;
 
 const CallLink = z.object({
   id: z.uuid(),
@@ -69,7 +71,7 @@ const linkColumns = {
   createdBy: links.createdBy,
   createdAt: links.createdAt,
   activeCallId: sql<string | null>`(
-    select calls.id from calls where calls.link_id = ${links.id} and calls.ended_at is null
+    select calls.id from calls where calls.link_id = call_links.id and calls.ended_at is null
   )`,
 };
 
@@ -159,6 +161,49 @@ export const calls = {
           ),
         )
         .orderBy(asc(table.startedAt));
+    }),
+
+  recent: authenticated
+    .meta(
+      openapi({
+        method: 'GET',
+        path: '/workspaces/{workspaceId}/calls/recent',
+        summary: 'List ended calls you were in or missed, newest first',
+      }),
+    )
+    .input(z.object({ workspaceId: z.uuid() }))
+    .output(z.array(Call))
+    .handler(async ({ input, context }) => {
+      await requireMember(context.db, input.workspaceId, context.actor.id);
+      const attended = context.db
+        .select({ userId: callParticipants.userId })
+        .from(callParticipants)
+        .where(
+          and(eq(callParticipants.callId, table.id), eq(callParticipants.userId, context.actor.id)),
+        );
+      const inConversation = context.db
+        .select({ userId: channelMembers.userId })
+        .from(channelMembers)
+        .where(
+          and(
+            eq(channelMembers.channelId, table.channelId),
+            eq(channelMembers.userId, context.actor.id),
+          ),
+        );
+      return context.db
+        .select(callColumns)
+        .from(table)
+        .leftJoin(links, eq(links.id, table.linkId))
+        .leftJoin(channels, eq(channels.id, table.channelId))
+        .where(
+          and(
+            eq(table.workspaceId, input.workspaceId),
+            isNotNull(table.endedAt),
+            or(exists(attended), and(eq(channels.kind, 'direct'), exists(inConversation))),
+          ),
+        )
+        .orderBy(desc(table.startedAt))
+        .limit(recentLimit);
     }),
 
   get: attendee

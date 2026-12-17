@@ -10,7 +10,7 @@ import { reloadOnStaleChunks } from './stale-chunks.ts';
 
 const queryClient = createQueryClient();
 const router = createAppRouter(queryClient);
-registerServiceWorker();
+registerServiceWorker((path) => void router.navigate({ href: path }));
 reloadOnStaleChunks();
 desktop?.onNavigate?.((path) => void router.navigate({ href: path }));
 

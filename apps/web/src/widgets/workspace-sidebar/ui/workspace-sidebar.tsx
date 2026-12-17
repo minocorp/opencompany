@@ -68,6 +68,9 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
     enabled: callsAvailable?.available === true,
   });
   const liveCalls = activeCalls.length;
+  const callIn = new Map(
+    activeCalls.flatMap((call) => (call.channelId ? [[call.channelId, call]] : [])),
+  );
   const { data: { count: unread } = { count: 0 } } = useQuery(inboxUnreadQuery(workspace.id));
   const members = useMembers(workspace.id);
   const online = useOnline(workspace.id);
@@ -113,6 +116,7 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
         peer={peer}
         online={peer ? online.has(peer.userId) : false}
         active={channel.id === channelId}
+        call={callIn.get(channel.id)}
         workspace={workspace}
         viewerId={viewer.id}
         onNavigate={closeMobile}

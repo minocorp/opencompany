@@ -106,7 +106,36 @@ describe('calls', () => {
         { authorId: alice.id, body: 'Can you hear me?' },
       ]);
       expect(t.media.notifications).toContainEqual({ callId: call.id, topic: 'chat' });
-      expect(await alice.rpc.messages.list({ channelId: channel.id })).toHaveLength(1);
+      const [card] = await alice.rpc.messages.list({ channelId: channel.id });
+      expect(card!.call).toMatchObject({ messageCount: 1 });
+      expect(await alice.rpc.calls.get({ callId: call.id })).toMatchObject({
+        cardMessageId: card!.id,
+        messageCount: 1,
+      });
+    });
+
+    it('lists the calls you were in and the ones you missed', async () => {
+      const direct = await alice.rpc.channels.openDirect({ workspaceId, userIds: [bob.id] });
+      const missed = await alice.rpc.calls.start({ channelId: direct.id });
+      await webhook({ type: 'joined', callId: missed.id, userId: alice.id });
+      await webhook({ type: 'finished', callId: missed.id });
+
+      const channel = await alice.rpc.channels.create({ workspaceId, name: 'recent' });
+      await carol.rpc.channels.join({ channelId: channel.id });
+      const attended = await alice.rpc.calls.start({ channelId: channel.id });
+      await webhook({ type: 'joined', callId: attended.id, userId: carol.id });
+      const live = await alice.rpc.calls.start({
+        channelId: (await alice.rpc.channels.create({ workspaceId, name: 'still-on' })).id,
+      });
+      await webhook({ type: 'finished', callId: attended.id });
+
+      const ids = async (member: Member) =>
+        (await member.rpc.calls.recent({ workspaceId })).map(({ id }) => id);
+      expect(await ids(bob)).toContain(missed.id);
+      expect(await ids(bob)).not.toContain(attended.id);
+      expect(await ids(carol)).toContain(attended.id);
+      expect(await ids(carol)).not.toContain(missed.id);
+      expect(await ids(alice)).not.toContain(live.id);
     });
 
     it('hides calls in private conversations from outsiders', async () => {
@@ -214,6 +243,13 @@ describe('calls', () => {
 
       const call = await bob.rpc.callLinks.enter({ code: link.code });
       expect(call).toMatchObject({ linkId: link.id, title: 'Customer demo', channelId: null });
+      expect(await alice.rpc.callLinks.list({ workspaceId })).toContainEqual(
+        expect.objectContaining({ id: link.id, activeCallId: call.id }),
+      );
+      expect(await alice.rpc.callLinks.lookup({ code: link.code })).toMatchObject({
+        access: 'member',
+        activeCallId: call.id,
+      });
       expect(await alice.rpc.callLinks.enter({ code: link.code })).toMatchObject({ id: call.id });
       expect(await bob.rpc.calls.requests({ callId: call.id })).toMatchObject([
         { id: request.id, name: 'Dana from Globex' },

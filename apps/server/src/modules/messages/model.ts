@@ -39,6 +39,7 @@ const CallCard = z.object({
   endedAt: z.coerce.date().nullable(),
   participantIds: z.array(z.uuid()),
   presentIds: z.array(z.uuid()),
+  messageCount: z.number().int(),
 });
 
 export const Message = z.object({
@@ -149,6 +150,7 @@ type StoredCallCard = {
   endedAt: string | null;
   participantIds: string[];
   presentIds: string[];
+  messageCount: number;
 };
 
 const call = sql<StoredCallCard | null>`(
@@ -166,6 +168,10 @@ const call = sql<StoredCallCard | null>`(
         where call_id = calls.id and left_at is null
       ),
       '[]'
+    ),
+    'messageCount', (
+      select count(*) from messages as chat
+      where chat.channel_id = calls.chat_channel_id and chat.deleted_at is null
     )
   )
   from calls where calls.card_message_id = messages.id

@@ -11,6 +11,9 @@ export const callsAvailableQuery = () =>
 export const activeCallsQuery = (workspaceId: string) =>
   orpc.calls.active.queryOptions({ input: { workspaceId } });
 
+export const recentCallsQuery = (workspaceId: string) =>
+  orpc.calls.recent.queryOptions({ input: { workspaceId } });
+
 export const callQuery = (callId: string) => orpc.calls.get.queryOptions({ input: { callId } });
 
 export const callMessagesQuery = (callId: string) =>

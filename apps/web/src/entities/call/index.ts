@@ -6,11 +6,18 @@ export {
   callQuery,
   callsAvailableQuery,
   joinRequestsQuery,
+  recentCallsQuery,
   type Call,
   type CallLink,
   type CallLinkLookup,
   type CallParticipant,
 } from './api/calls.ts';
-export { callDuration, callLinkUrl } from './lib/call.ts';
+export {
+  callDuration,
+  callLinkUrl,
+  callOutcome,
+  formatElapsed,
+  type CallOutcome,
+} from './lib/call.ts';
 export { devicePreference } from './model/devices.ts';
-export { handleCallEvent, onCallSignal } from './model/events.ts';
+export { declinedBy, handleCallEvent, onCallSignal } from './model/events.ts';

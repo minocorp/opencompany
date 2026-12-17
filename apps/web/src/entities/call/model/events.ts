@@ -6,6 +6,12 @@ type CallSignal =
 
 const listeners = new Set<(signal: CallSignal) => void>();
 
+/** Who declined each call, kept so a caller who is still connecting doesn't miss it. */
+const declines = new Map<string, Set<string>>();
+
+export const declinedBy = (callId: string): ReadonlySet<string> =>
+  declines.get(callId) ?? new Set();
+
 export function onCallSignal(listener: (signal: CallSignal) => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
@@ -25,12 +31,16 @@ export const handleCallEvent: EventHandler = (event, { queryClient }) => {
       queryKey: orpc.calls.requests.key({ input: { callId: event.data.callId } }),
     });
   }
+  if (event.type === 'call.ended')
+    void queryClient.invalidateQueries({ queryKey: orpc.calls.recent.key() });
   if (event.type === 'call.started')
     for (const listener of listeners)
       listener({ type: 'started', callId: event.data.callId, actorId: event.actorId });
-  if (event.type === 'call.declined')
-    for (const listener of listeners)
-      listener({ type: 'declined', callId: event.data.callId, userId: event.data.userId });
+  if (event.type === 'call.declined') {
+    const { callId, userId } = event.data;
+    declines.set(callId, (declines.get(callId) ?? new Set()).add(userId));
+    for (const listener of listeners) listener({ type: 'declined', callId, userId });
+  }
   if (event.type === 'call.knocked')
     void queryClient.invalidateQueries({ queryKey: orpc.calls.requests.key() });
   if (
