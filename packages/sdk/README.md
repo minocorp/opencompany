@@ -90,11 +90,11 @@ Events reach the bot in three ways:
 
 | Lane      | What comes                                                                 | Delivery                                                                |
 | --------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Addressed | Mentions, direct messages, assigned issues, `call.ended`, `schedule.fired` | Retried until handled                                                   |
+| Addressed | Mentions, direct messages, assigned issues, `call.ended`, `schedule.fired` | Tried up to five times over about 13 minutes                            |
 | Observed  | Everything the manifest subscribes to                                      | In order, from a cursor                                                 |
 | Calls     | Tools and call invitations                                                 | Answer within 3 seconds, or `call.defer()` and answer within 15 minutes |
 
-Throw from `handle` to retry an addressed event. Pass `idempotencyKey(label)` as the `idempotencyKey` call option so a retried handler does not post twice.
+Throw from `handle` to have an addressed event sent again. Pass `idempotencyKey(label)` as the `idempotencyKey` call option so a retried handler does not post twice.
 
 ## Tools
 

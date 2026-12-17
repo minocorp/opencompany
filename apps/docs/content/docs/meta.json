@@ -1,0 +1,27 @@
+{
+  "pages": [
+    "---Start here---",
+    "index",
+    "getting-started",
+    "desktop-app",
+    "---Use opencompany---",
+    "channels",
+    "issues",
+    "projects",
+    "pages",
+    "calls",
+    "inbox",
+    "search",
+    "---Run a workspace---",
+    "members",
+    "bots",
+    "webhooks",
+    "ai-apps",
+    "api",
+    "---Host it yourself---",
+    "kubernetes",
+    "configuration",
+    "call-server",
+    "backups"
+  ]
+}

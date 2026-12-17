@@ -104,6 +104,16 @@ pnpm --filter @opencompany/web build && pnpm --filter @opencompany/desktop e2e
 
 The e2e tests open real windows, so run them in a VM or a spare desktop session. Set `OPENCOMPANY_DESKTOP_EXECUTABLE` to test a packaged build instead of the dev one.
 
+## Docs site
+
+`apps/docs` is the site for people who use or host opencompany. Pages are MDX files in `content/docs`, ordered by `meta.json`. A change people notice in the app, a new setting or a chart value changes its page in the same PR.
+
+```sh
+pnpm --filter @opencompany/docs dev
+```
+
+The build writes plain files, so the site needs no server, and it fails on a dead link.
+
 ## Before you open a PR
 
 ```sh
