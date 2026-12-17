@@ -3,7 +3,6 @@ import type { UpgradeWebSocket } from 'hono/ws';
 import type { WebSocket } from 'ws';
 import { RPCHandler } from '@orpc/server/fetch';
 import { RPCHandler as SocketHandler } from '@orpc/server/websocket';
-import { OpenAPIGenerator } from '@orpc/openapi';
 import { OpenAPIHandler } from '@orpc/openapi/fetch';
 import { OpenAPIReferenceHandlerPlugin } from '@orpc/openapi/plugins';
 import {
@@ -16,6 +15,7 @@ import { sessionCookie } from '../auth/cookie.ts';
 import { router } from '../orpc/router.ts';
 import type { Context } from '../orpc/base.ts';
 import type { Services } from '../services.ts';
+import { describeApi } from './openapi.ts';
 
 type Handler = Pick<RPCHandler<Context>, 'handle'>;
 
@@ -45,10 +45,8 @@ export function rpc(services: Services) {
 }
 
 export function openApi(services: Services) {
-  const spec = () =>
-    new OpenAPIGenerator().generate(router, {
-      base: { info: { title: 'opencompany', version: '0.0.0' } },
-    });
+  let document: ReturnType<typeof describeApi> | undefined;
+  const spec = () => (document ??= describeApi());
   const handler = new OpenAPIHandler(router, {
     plugins: [
       ...plugins(jsonLimit),

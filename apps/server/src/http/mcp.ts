@@ -13,6 +13,7 @@ import { isAccessToken } from '../auth/oauth.ts';
 import { connectionMay } from '../auth/scopes.ts';
 import { registerBotTools } from '../modules/tools/mcp.ts';
 import { methodOf } from '../orpc/base.ts';
+import { inputConverter } from '../orpc/json-schema.ts';
 import { router } from '../orpc/router.ts';
 import type { Services } from '../services.ts';
 import { protectedResourceMetadataUrl } from './oauth.ts';
@@ -26,6 +27,7 @@ function registrar(
   allowed: (procedure: Parameters<typeof methodOf>[0], path: string[]) => boolean,
 ) {
   return new McpRegistrar(router, {
+    converters: [inputConverter],
     filter: (procedure, path) =>
       !getAsyncIteratorObjectSchemasDetails(procedure['~orpc'].outputSchemas) &&
       !multipartOnly.has(path.join('.')) &&

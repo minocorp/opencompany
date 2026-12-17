@@ -213,6 +213,9 @@ catalogs:
     '@orpc/tanstack-query':
       specifier: 2.0.0-beta.55
       version: 2.0.0-beta.55
+    '@orpc/zod':
+      specifier: 2.0.0-beta.55
+      version: 2.0.0-beta.55
     '@storybook/addon-a11y':
       specifier: 11.0.5
       version: 11.0.5
@@ -475,6 +478,9 @@ importers:
       '@orpc/server':
         specifier: 'catalog:'
         version: 2.0.0-beta.55(crossws@0.4.17(srvx@1.0.10))
+      '@orpc/zod':
+        specifier: 'catalog:'
+        version: 2.0.0-beta.55(crossws@0.4.17(srvx@1.0.10))(zod@4.6.7)
       croner:
         specifier: 11.1.0
         version: 11.1.0
@@ -1762,6 +1768,11 @@ packages:
     resolution: {integrity: sha512-SVtmshmbfgkbEu6icytnFxiajJf9oSVypOAuj+35FBnH6rGIakc+uGi88PlTboFA28oWwL9yX8VY02sguUxiww==}
     peerDependencies:
       '@tanstack/query-core': '>=5.105.0'
+
+  '@orpc/zod@2.0.0-beta.55':
+    resolution: {integrity: sha512-lNrIQiZ2T2XLOcdvRA1wCEAPgfU7bTPl/Vhhdku/7tuJpUofUaHx7uLV7+AOjpT0dwUQJgk7fSKiXbP8sKkbnA==}
+    peerDependencies:
+      zod: '>=4.5.0'
 
   '@oxc-parser/binding-android-arm-eabi@0.155.0':
     resolution: {integrity: sha512-A6xv7hDtnTm+xlZ7utn6rRQpRMJHRhVr3gjRGqlx0RUX84mNk0pAsy6YN/wWhuOTkaZhRrrzaLxf0NfbH77j2w==}
@@ -8236,6 +8247,14 @@ snapshots:
       - crossws
       - fastify
       - swagger-ui
+
+  '@orpc/zod@2.0.0-beta.55(crossws@0.4.17(srvx@1.0.10))(zod@4.6.7)':
+    dependencies:
+      '@orpc/json-schema': 2.0.0-beta.55(crossws@0.4.17(srvx@1.0.10))
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - crossws
+      - fastify
 
   '@oxc-parser/binding-android-arm-eabi@0.155.0':
     optional: true
