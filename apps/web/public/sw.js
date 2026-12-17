@@ -24,11 +24,12 @@ self.addEventListener('notificationclick', (event) => {
   const url = new URL(event.notification.data?.url ?? '/', self.location.origin).href;
   event.waitUntil(
     (async () => {
-      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
+      const [open] = await self.clients.matchAll({ type: 'window' });
       if (!open) return self.clients.openWindow(url);
       await open.focus();
-      return open.navigate(url);
+      // The open app moves itself instead of reloading, so a call it's in keeps going.
+      const { pathname, search, hash } = new URL(url);
+      open.postMessage({ type: 'navigate', path: pathname + search + hash });
     })(),
   );
 });
