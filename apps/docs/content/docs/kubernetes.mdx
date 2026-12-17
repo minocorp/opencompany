@@ -1,0 +1,92 @@
+---
+title: Deploy on Kubernetes
+description: Run opencompany on your own cluster with the Helm chart.
+---
+
+The chart runs the server, PostgreSQL and, if you want calls, LiveKit. You need a cluster with an ingress controller, and a domain that points to it.
+
+<Steps>
+<Step>
+
+### Get the chart
+
+The chart is in the repository. Replace `vX.Y.Z` with the [latest release](https://github.com/minocorp/opencompany/releases/latest).
+
+```sh
+git clone --branch vX.Y.Z --depth 1 https://github.com/minocorp/opencompany
+cd opencompany
+kubectl create namespace opencompany
+```
+
+</Step>
+<Step>
+
+### Create the secret
+
+```sh
+kubectl create secret generic opencompany --namespace opencompany \
+  --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 24)" \
+  --from-literal=LIVEKIT_API_SECRET="$(openssl rand -hex 24)" \
+  --from-literal=SMTP_URL='smtps://user:password@smtp.example.com:465'
+```
+
+Every value in this secret becomes an environment variable of the server, so you can add anything from [Configuration](/docs/configuration) to it. Leave out `SMTP_URL` if you have no mail server.
+
+</Step>
+<Step>
+
+### Install
+
+```sh
+helm install opencompany charts/opencompany --namespace opencompany \
+  --set publicUrl=https://company.example.com \
+  --set ingress.host=company.example.com \
+  --set livekit.enabled=true
+```
+
+Set `ingress.className`, `ingress.annotations` and `ingress.tls` to match your ingress controller. Browsers allow microphones and notifications only over HTTPS.
+
+</Step>
+<Step>
+
+### Open the call ports
+
+Skip this without calls. Let UDP `30782` and TCP `30781` reach the node from the internet.
+
+</Step>
+<Step>
+
+### Sign up
+
+Open your address and create the first account, then [set up a workspace](/docs/getting-started).
+
+</Step>
+</Steps>
+
+## Chart values
+
+| Value                     | Default | Meaning                                                           |
+| ------------------------- | ------- | ----------------------------------------------------------------- |
+| `publicUrl`               | none    | The address people open. Required                                 |
+| `signUp`                  | `open`  | `invite` limits sign-up to invited people                         |
+| `maxUploadMb`             | `50`    | Largest attachment, in megabytes                                  |
+| `env`                     | `{}`    | More [environment variables](/docs/configuration)                 |
+| `storage.s3.enabled`      | `false` | Keep files in S3 instead of on a volume                           |
+| `storage.disk.size`       | `10Gi`  | Volume for files, when not using S3                               |
+| `postgres.enabled`        | `true`  | `false` uses your own database, with `DATABASE_URL` in the secret |
+| `postgres.storage`        | `20Gi`  | Volume for the database                                           |
+| `postgres.backup.enabled` | `false` | [Daily backups](/docs/backups) to S3                              |
+| `livekit.enabled`         | `false` | Run a [call server](/docs/call-server)                            |
+
+See [`values.yaml`](https://github.com/minocorp/opencompany/blob/main/charts/opencompany/values.yaml) for the rest.
+
+On slow disks, set `postgres.synchronousCommit` to `off`. A crash then loses at most the last second of writes, and the data stays consistent.
+
+## Upgrade
+
+Check out the new tag, [back up the database](/docs/backups), and run `helm upgrade` with the same values. The server updates the database when it starts.
+
+```sh
+git fetch --depth 1 origin tag vX.Y.Z && git checkout vX.Y.Z
+helm upgrade opencompany charts/opencompany --namespace opencompany --reuse-values
+```

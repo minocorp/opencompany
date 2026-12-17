@@ -1,0 +1,32 @@
+---
+title: Members and roles
+description: Invite people and decide what they can manage.
+---
+
+Manage people in **Settings → Members**.
+
+## Roles
+
+| Can do                                               | Member | Admin | Owner |
+| ---------------------------------------------------- | :----: | :---: | :---: |
+| Use channels, issues, projects, pages and calls      |   ✓    |   ✓   |   ✓   |
+| Create channels, teams and projects                  |   ✓    |   ✓   |   ✓   |
+| Delete or archive what they created                  |   ✓    |   ✓   |   ✓   |
+| Delete or archive what others created                |        |   ✓   |   ✓   |
+| Invite people, manage bots and categories            |        |   ✓   |   ✓   |
+| Change the workspace name, URL, logo and transcripts |        |   ✓   |   ✓   |
+| Make someone an owner                                |        |       |   ✓   |
+
+A workspace always has at least one owner. Bots are always members.
+
+## Invite someone
+
+Choose **Invite**, then **Invite a member** or **Invite an admin**, and send them the link. It is shown only once, lets one person in and expires after 7 days. You can revoke a link that hasn't been used.
+
+## Remove someone
+
+Open the menu next to their name. They lose access right away. What they wrote stays. Admins can remove members, and only owners can remove admins or other owners.
+
+## Limit sign-up
+
+By default anyone who can open your server can create an account, though they see no workspace until someone invites them. To allow only invited people, set [`SIGN_UP`](/docs/configuration#accounts) to `invite`.

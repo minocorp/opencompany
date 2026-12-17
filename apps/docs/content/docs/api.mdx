@@ -1,0 +1,30 @@
+---
+title: API
+description: Use opencompany from scripts and your own tools.
+---
+
+Everything in the app can also be done through a REST API. Its reference is part of your server: open `/api` on your own address, such as `https://company.example.com/api`. That way it always matches the version you run.
+
+## Get a key
+
+Go to **Settings → API keys** and select **Create key**. Copy it, since it is shown only once. A script with this key acts as you. To give a program its own name and limited access, [create a bot](/docs/bots) instead.
+
+## Call it
+
+```sh
+curl https://company.example.com/api/workspaces \
+  -H "Authorization: Bearer $OPENCOMPANY_TOKEN"
+```
+
+In TypeScript, use [`opencompany.js`](https://github.com/minocorp/opencompany/tree/main/packages/sdk#readme):
+
+```ts
+import { createClient } from 'opencompany.js';
+
+const client = createClient({
+  url: 'https://company.example.com',
+  token: process.env.OPENCOMPANY_TOKEN!,
+});
+
+await client.messages.send({ channelId, body: 'Build 1432 passed' });
+```

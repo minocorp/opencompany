@@ -1,0 +1,27 @@
+---
+title: AI apps
+description: Let Claude, ChatGPT and other AI apps work in opencompany as you.
+---
+
+opencompany speaks [MCP](https://modelcontextprotocol.io), so an AI app can read your channels, create issues or write pages for you.
+
+## Connect
+
+1. In the AI app, add a custom connector. Claude calls this **Add custom connector**.
+2. Enter your server's address followed by `/mcp`, such as `https://company.example.com/mcp`.
+3. Sign in to opencompany and approve the app. Choose **Read only** if it should only look things up.
+
+The app acts as you. It sees what you can see, and what it posts appears under your name.
+
+<Callout>
+  Apps that run in the cloud, such as Claude on the web, can only reach servers that are open to the
+  internet.
+</Callout>
+
+## Disconnect
+
+Go to **Settings → Security → Connected apps** and disconnect it. The app loses access right away.
+
+## Apps without sign-in
+
+Some tools ask for a token instead. Create a [personal key](/docs/api) and send it to `/mcp` as a bearer token.

@@ -1,0 +1,48 @@
+---
+title: Backups
+description: Back up the database every day, and restore it.
+---
+
+The database holds everything except attached files. Files are on a volume or in S3, so back those up separately.
+
+## Turn on daily backups
+
+The chart can dump PostgreSQL to an S3 bucket every day at 03:17 in the cluster's time zone.
+
+1. Add `BACKUP_ACCESS_KEY_ID` and `BACKUP_SECRET_ACCESS_KEY` to the secret.
+2. Set these values:
+
+```yaml title="values.yaml"
+postgres:
+  backup:
+    enabled: true
+    bucket: my-backups
+    endpoint: https://s3.eu-central-1.amazonaws.com
+    region: eu-central-1
+```
+
+Each backup is saved as `postgres/<time>.dump`. The chart never deletes old ones, so add a lifecycle rule to the bucket.
+
+To back up right now, for example before an upgrade:
+
+```sh
+kubectl create job backup-now --namespace opencompany --from=cronjob/postgres-backup
+```
+
+## Restore
+
+<Callout type="warn">This replaces the current database with the backup.</Callout>
+
+Download the `.dump` file, stop the server, restore and start it again:
+
+```sh
+kubectl scale deployment/opencompany --replicas=0 --namespace opencompany
+
+kubectl exec -i statefulset/postgres --namespace opencompany -- \
+  pg_restore --clean --if-exists --single-transaction -U opencompany -d opencompany \
+  < backup.dump
+
+kubectl scale deployment/opencompany --replicas=1 --namespace opencompany
+```
+
+Try this once on a test installation before you need it.

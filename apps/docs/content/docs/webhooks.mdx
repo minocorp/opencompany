@@ -1,0 +1,33 @@
+---
+title: Webhooks
+description: Let other services post in a channel with one URL.
+---
+
+A webhook is a URL that posts a message in one channel. Use it for build results, alerts or form submissions. It needs no key, so treat the URL as a secret.
+
+## Create one
+
+Open the channel's settings and select **New webhook** under **Webhooks**. Copy the URL, since it is shown only once. The person who created the channel, owners and admins can manage its webhooks.
+
+## Send a message
+
+```sh
+curl -X POST -H 'content-type: application/json' \
+  -d '{"text": "Build 1432 passed"}' \
+  https://company.example.com/hooks/…
+```
+
+| Field       | Required | Meaning                              |
+| ----------- | :------: | ------------------------------------ |
+| `text`      |    ✓     | The message, up to 40,000 characters |
+| `name`      |          | Show another name on this message    |
+| `avatarUrl` |          | Show another picture on this message |
+
+| Answer | Meaning                                          |
+| ------ | ------------------------------------------------ |
+| `201`  | Posted. The body has the message's `id`          |
+| `400`  | The JSON is wrong. The body says which field     |
+| `404`  | The webhook was deleted, or its URL was replaced |
+| `410`  | The channel is archived                          |
+
+If a URL leaks, choose **New URL** from the webhook's menu. The old one stops working right away.
