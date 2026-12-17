@@ -254,6 +254,9 @@ describe('app', () => {
     };
     const operations = Object.values(paths).flatMap((item) => Object.values(item));
     expect(operations.length).toBeGreaterThan(150);
+    expect(operations.find(({ operationId }) => operationId === 'messages.send')).toMatchObject({
+      tags: ['messages'],
+    });
     expect(paths['/runs/{runId}']!.patch).toMatchObject({
       requestBody: {
         content: {
