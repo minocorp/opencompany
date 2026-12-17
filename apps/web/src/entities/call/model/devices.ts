@@ -1,3 +1,5 @@
+import { createStore } from '@/shared/lib';
+
 const key = 'opencompany:call-devices';
 
 type DevicePreference = {
@@ -9,21 +11,37 @@ type DevicePreference = {
 
 const fallback: DevicePreference = { microphone: true, camera: false, deviceIds: {} };
 
+function read(): DevicePreference {
+  try {
+    const stored = JSON.parse(
+      localStorage.getItem(key) ?? 'null',
+    ) as Partial<DevicePreference> | null;
+    return { ...fallback, ...stored };
+  } catch {
+    return fallback;
+  }
+}
+
+const store = createStore(read());
+
+// Settings changed in another tab apply here too.
+globalThis.addEventListener?.('storage', (event) => {
+  if (event.key === key) store.set(read());
+});
+
+/** How calls start on this device. A change reaches every screen and the call at once. */
 export const devicePreference = {
-  get(): DevicePreference {
-    try {
-      const stored = JSON.parse(
-        localStorage.getItem(key) ?? 'null',
-      ) as Partial<DevicePreference> | null;
-      return { ...fallback, ...stored };
-    } catch {
-      return fallback;
-    }
-  },
+  get: store.get,
+  subscribe: store.subscribe,
   set(change: Partial<DevicePreference>) {
-    localStorage.setItem(key, JSON.stringify({ ...devicePreference.get(), ...change }));
+    const next = { ...store.get(), ...change };
+    localStorage.setItem(key, JSON.stringify(next));
+    store.set(next);
   },
   choose(kind: MediaDeviceKind, deviceId: string) {
-    devicePreference.set({ deviceIds: { ...devicePreference.get().deviceIds, [kind]: deviceId } });
+    devicePreference.set({ deviceIds: { ...store.get().deviceIds, [kind]: deviceId } });
   },
 };
+
+/** The device preference in a component, which renders again when it changes. */
+export const useDevicePreference = store.useValue;
