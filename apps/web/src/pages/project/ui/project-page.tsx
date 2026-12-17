@@ -1,12 +1,14 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { cn } from '@opencompany/ui/lib/utils';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { LinkIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
+import { useIsMobile } from '@opencompany/ui/hooks/use-mobile';
+import { cn } from '@opencompany/ui/lib/utils';
 import { projectLink, projectQuery, useUpdateProject, type Project } from '@/entities/project';
 import type { Viewer } from '@/entities/session';
 import { canManage, type Workspace } from '@/entities/workspace';
+import { useIssueDefaults } from '@/features/create-issue';
 import { AutosaveRichText } from '@/features/rich-text';
 import { orpc, toastError } from '@/shared/api';
 import { copyText, useDocumentTitle } from '@/shared/lib';
@@ -14,13 +16,11 @@ import {
   ActionsMenu,
   contentColumn,
   EditableTitle,
-  Loading,
   menuActions,
-  NotFound,
   objectBody,
   PropertiesPanel,
 } from '@/shared/ui';
-import { PageHeader } from '@/widgets/page-header';
+import { PageHeader, PageStatus } from '@/widgets/page-header';
 import { ProjectIssues } from './project-issues.tsx';
 import { ProjectProgress } from './project-progress.tsx';
 import { ProjectProperties } from './project-properties.tsx';
@@ -37,13 +37,19 @@ export function ProjectPage({
 }) {
   const project = useQuery(projectQuery(projectId));
   const update = useUpdateProject();
+  const isMobile = useIsMobile();
   useDocumentTitle(project.data?.name, workspace.name);
-
-  if (project.isError || (project.data && project.data.workspaceId !== workspace.id))
-    return <NotFound title="Project not found">It may have been deleted.</NotFound>;
-  if (!project.data) return <Loading />;
+  useIssueDefaults({ projectId: project.data?.id });
 
   const current = project.data;
+  if (!current || current.workspaceId !== workspace.id)
+    return (
+      <PageStatus
+        {...(!current && { query: project })}
+        notFound={{ title: 'Project not found', description: 'It may have been deleted.' }}
+      />
+    );
+
   return (
     <div className="flex h-full min-h-0">
       <section className="flex min-w-0 flex-1 flex-col">
@@ -68,18 +74,18 @@ export function ProjectPage({
                 placeholder="What is this project about?"
               />
             </div>
-            <div className="md:hidden">
-              <ProjectProperties project={current} workspace={workspace} />
-            </div>
+            {isMobile && <ProjectProperties project={current} workspace={workspace} />}
             <ProjectProgress project={current} />
             <ProjectIssues project={current} workspace={workspace} />
             <ProjectUpdates project={current} workspace={workspace} viewer={viewer} />
           </div>
         </div>
       </section>
-      <PropertiesPanel>
-        <ProjectProperties project={current} workspace={workspace} />
-      </PropertiesPanel>
+      {!isMobile && (
+        <PropertiesPanel>
+          <ProjectProperties project={current} workspace={workspace} />
+        </PropertiesPanel>
+      )}
     </div>
   );
 }
@@ -116,23 +122,25 @@ function ProjectHeader({
     },
   );
   return (
-    <PageHeader
-      parents={[
-        <Link key="projects" to="/$workspace/projects" params={{ workspace: workspace.slug }}>
-          Projects
-        </Link>,
-      ]}
-      title={project.name}
-    >
-      <ActionsMenu label="Project options" className="min-w-44" actions={actions} />
+    <>
+      <PageHeader
+        parents={[
+          <Link key="projects" to="/$workspace/projects" params={{ workspace: workspace.slug }}>
+            Projects
+          </Link>,
+        ]}
+        title={project.name}
+      >
+        <ActionsMenu label="Project options" actions={actions} />
+      </PageHeader>
       <ConfirmDialog
         open={deleting}
         onOpenChange={setDeleting}
         title={`Delete ${project.name}?`}
         description="The project and its updates are removed. Its issues stay, without a project."
         confirm="Delete"
-        onConfirm={() => remove.mutate({ projectId: project.id })}
+        onConfirm={() => remove.mutateAsync({ projectId: project.id })}
       />
-    </PageHeader>
+    </>
   );
 }

@@ -26,6 +26,12 @@ function describe(run: Run) {
   return run.title ?? 'Working…';
 }
 
+function StepIcon({ status }: { status: Run['steps'][number]['status'] }) {
+  if (status === 'done') return <CheckIcon className="size-3" />;
+  if (status === 'failed') return <CircleAlertIcon className="size-3 text-destructive" />;
+  return <Spinner className="size-3" />;
+}
+
 export function RunCard({
   run,
   botName,
@@ -46,7 +52,7 @@ export function RunCard({
   const current = run.steps.at(-1);
   return (
     <div role="status" aria-live="polite" className="flex items-start gap-2 py-1 text-sm">
-      <Spinner className="mt-0.5 size-3.5 shrink-0" />
+      <Spinner className="mt-0.5 shrink-0" />
       <div className="min-w-0 flex-1">
         <p className="truncate">
           <span className="font-medium">{botName}</span>{' '}
@@ -59,13 +65,7 @@ export function RunCard({
                 key={step.id}
                 className={cn('flex items-center gap-1.5', step === current && 'text-foreground')}
               >
-                {step.status === 'done' ? (
-                  <CheckIcon className="size-3" />
-                ) : step.status === 'failed' ? (
-                  <CircleAlertIcon className="size-3 text-destructive" />
-                ) : (
-                  <Spinner className="size-3" />
-                )}
+                <StepIcon status={step.status} />
                 <span className="truncate">{step.label}</span>
               </li>
             ))}
@@ -77,11 +77,11 @@ export function RunCard({
           type="button"
           size="sm"
           variant="ghost"
-          className="h-7 gap-1"
+          className="-mr-2.5"
           disabled={cancel.isPending}
           onClick={() => cancel.mutate({ runId: run.id })}
         >
-          <SquareIcon className="size-3" />
+          <SquareIcon />
           Stop
         </Button>
       )}

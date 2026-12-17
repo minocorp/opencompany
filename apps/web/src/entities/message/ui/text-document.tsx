@@ -9,6 +9,7 @@ import { fileTextQuery } from '../api/file-text.ts';
 import { useCodeLanguage } from '../model/code-language.ts';
 import { highlightCode } from '../lib/highlight.ts';
 import { CodeText } from './code-text.tsx';
+import { ViewerBackdrop } from './viewer-backdrop.tsx';
 
 const previewBytes = 512 * 1024;
 
@@ -56,7 +57,7 @@ function CsvView({ text }: { text: string }) {
       <thead className="sticky top-0 bg-muted">
         <tr>
           {header.map((cell, index) => (
-            <th key={index} className="border-b px-3 py-2 text-left font-medium whitespace-nowrap">
+            <th key={index} className="px-3 py-2 text-left font-medium whitespace-nowrap">
               {cell}
             </th>
           ))}
@@ -64,7 +65,7 @@ function CsvView({ text }: { text: string }) {
       </thead>
       <tbody>
         {rows.map((row, rowIndex) => (
-          <tr key={rowIndex} className="border-b last:border-0">
+          <tr key={rowIndex} className="even:bg-muted/40">
             {row.map((cell, index) => (
               <td key={index} className="px-3 py-1.5 align-top whitespace-pre-wrap">
                 {cell}
@@ -79,10 +80,24 @@ function CsvView({ text }: { text: string }) {
 
 function MarkdownView({ text }: { text: string }) {
   return (
-    <article className="px-10 py-8 text-md [&_a]:text-primary [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_h1]:mt-2 [&_h1]:mb-3 [&_h1]:text-2xl [&_h1]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:font-semibold [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-3 [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_table]:my-3 [&_td]:border [&_td]:px-2 [&_th]:border [&_th]:px-2 [&_ul]:list-disc [&_ul]:pl-6">
+    <article className="px-10 py-8 text-md [&_a]:text-primary [&_a]:underline [&_blockquote]:pl-4 [&_blockquote]:text-muted-foreground [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_h1]:mt-2 [&_h1]:mb-3 [&_h1]:text-2xl [&_h1]:font-semibold [&_h2]:mt-5 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:font-semibold [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-3 [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_table]:my-3 [&_td]:px-2 [&_td]:py-1 [&_th]:bg-muted [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_ul]:list-disc [&_ul]:pl-6">
       <Markdown remarkPlugins={[remarkGfm]}>{text}</Markdown>
     </article>
   );
+}
+
+function DocumentView({
+  kind,
+  text,
+  language,
+}: {
+  kind: 'text' | 'markdown' | 'csv';
+  text: string;
+  language: string;
+}) {
+  if (kind === 'csv') return <CsvView text={text} />;
+  if (kind === 'markdown') return <MarkdownView text={text} />;
+  return <CodeView text={text} language={language} />;
 }
 
 const sheetWidths = { csv: 'max-w-6xl', markdown: 'max-w-3xl', text: 'max-w-4xl' } as const;
@@ -99,11 +114,7 @@ export function TextDocument({
   const { data, isError } = useQuery(fileTextQuery(file, previewBytes));
   const [language] = useCodeLanguage(file);
   return (
-    <div
-      role="presentation"
-      className="flex size-full items-center justify-center pb-6"
-      onClick={(event) => event.target === event.currentTarget && onDismiss()}
-    >
+    <ViewerBackdrop onDismiss={onDismiss}>
       {isError && <p className="text-sm text-white/70">This file couldn’t be opened.</p>}
       {!isError && !data && <Spinner className="size-6 text-white/70" />}
       {data && (
@@ -120,16 +131,10 @@ export function TextDocument({
             </p>
           )}
           <div className="min-h-0 overflow-auto">
-            {kind === 'csv' ? (
-              <CsvView text={data.text} />
-            ) : kind === 'markdown' ? (
-              <MarkdownView text={data.text} />
-            ) : (
-              <CodeView text={data.text} language={language} />
-            )}
+            <DocumentView kind={kind} text={data.text} language={language} />
           </div>
         </div>
       )}
-    </div>
+    </ViewerBackdrop>
   );
 }

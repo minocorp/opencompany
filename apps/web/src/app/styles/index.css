@@ -100,7 +100,6 @@
   }
 
   & blockquote {
-    border-left: 3px solid var(--border);
     padding-left: 1em;
     color: var(--muted-foreground);
   }

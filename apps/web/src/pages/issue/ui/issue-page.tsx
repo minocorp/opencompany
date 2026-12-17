@@ -2,16 +2,16 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { HashIcon, LinkIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
-import { cn } from '@opencompany/ui/lib/utils';
 import { Button } from '@opencompany/ui/components/button';
 import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
+import { useIsMobile } from '@opencompany/ui/hooks/use-mobile';
+import { cn } from '@opencompany/ui/lib/utils';
 import { channelQuery } from '@/entities/channel';
 import {
   issueLink,
+  groupsByCategory,
   issueQuery,
   issuesQuery,
-  StatusIcon,
-  statusOf,
   teamsQuery,
   useUpdateIssue,
   type Issue,
@@ -20,7 +20,7 @@ import {
 import type { Viewer } from '@/entities/session';
 import { canManage, type Workspace } from '@/entities/workspace';
 import { useBotActions } from '@/features/bot-ui';
-import { openCreateIssue } from '@/features/create-issue';
+import { openCreateIssue, useIssueDefaults } from '@/features/create-issue';
 import { orpc, toastError } from '@/shared/api';
 import { copyText, useDocumentTitle } from '@/shared/lib';
 import {
@@ -29,14 +29,14 @@ import {
   Loading,
   LoadError,
   menuActions,
-  NotFound,
   objectBody,
   PropertiesPanel,
   Section,
   SectionHeading,
 } from '@/shared/ui';
 import { Conversation } from '@/widgets/conversation';
-import { PageHeader } from '@/widgets/page-header';
+import { IssueList } from '@/widgets/issue-list';
+import { PageHeader, PageStatus } from '@/widgets/page-header';
 import { useIssueActivity } from './issue-activity.tsx';
 import { IssueDescription } from './issue-description.tsx';
 import { IssueProperties } from './issue-properties.tsx';
@@ -65,23 +65,20 @@ export function IssuePage({
   });
   const team = teams.data?.find(({ id }) => id === issue.data?.teamId);
   const activity = useIssueActivity(issue.data, teams.data, workspace);
+  const isMobile = useIsMobile();
+  useIssueDefaults({ teamId: issue.data?.teamId });
   useDocumentTitle(
     issue.data ? `${issue.data.identifier} ${issue.data.title}` : identifier,
     workspace.name,
   );
 
-  if (issue.isError)
-    return <NotFound title="Issue not found">{identifier} may have been deleted.</NotFound>;
-  if (teams.isLoadingError || channel.isLoadingError)
-    return (
-      <LoadError
-        onRetry={() => {
-          void teams.refetch();
-          void channel.refetch();
-        }}
-      />
-    );
-  if (!issue.data || !teams.data || !team || !channel.data) return <Loading />;
+  const notFound = {
+    title: 'Issue not found',
+    description: `${identifier} may have been deleted.`,
+  };
+  if (!issue.data) return <PageStatus query={issue} notFound={notFound} />;
+  if (!teams.data || !team) return <PageStatus query={teams} notFound={notFound} />;
+  if (!channel.data) return <PageStatus query={channel} notFound={notFound} />;
 
   const current = issue.data;
   return (
@@ -92,7 +89,7 @@ export function IssuePage({
       channel={channel.data}
       header={<IssueHeader issue={current} team={team} workspace={workspace} viewer={viewer} />}
       intro={
-        <div className={cn('px-4', objectBody, 'pb-3')}>
+        <div className={cn(objectBody, 'px-4 pb-3')}>
           <div className="grid gap-3">
             <ParentLink issue={current} workspace={workspace} />
             <EditableTitle
@@ -104,9 +101,7 @@ export function IssuePage({
             />
             <IssueDescription issue={current} workspace={workspace} viewer={viewer} />
           </div>
-          <div className="md:hidden">
-            <IssueProperties issue={current} team={team} workspace={workspace} />
-          </div>
+          {isMobile && <IssueProperties issue={current} team={team} workspace={workspace} />}
           <SubIssues issue={current} teams={teams.data} workspace={workspace} />
           <SectionHeading>Activity</SectionHeading>
         </div>
@@ -125,9 +120,11 @@ export function IssuePage({
         })
       }
       aside={
-        <PropertiesPanel>
-          <IssueProperties issue={current} team={team} workspace={workspace} />
-        </PropertiesPanel>
+        isMobile ? undefined : (
+          <PropertiesPanel>
+            <IssueProperties issue={current} team={team} workspace={workspace} />
+          </PropertiesPanel>
+        )
       }
     />
   );
@@ -177,29 +174,31 @@ function IssueHeader({
     },
   );
   return (
-    <PageHeader
-      parents={[
-        <Link
-          key="team"
-          to="/$workspace/team/$teamKey"
-          params={{ workspace: workspace.slug, teamKey: team.key }}
-        >
-          {team.name}
-        </Link>,
-      ]}
-      title={issue.identifier}
-    >
-      <FavoriteButton workspaceId={workspace.id} target={{ issueId: issue.id }} />
-      <ActionsMenu label="Issue options" className="min-w-44" actions={actions} />
+    <>
+      <PageHeader
+        parents={[
+          <Link
+            key="team"
+            to="/$workspace/team/$teamKey"
+            params={{ workspace: workspace.slug, teamKey: team.key }}
+          >
+            {team.name}
+          </Link>,
+        ]}
+        title={issue.identifier}
+      >
+        <FavoriteButton workspaceId={workspace.id} target={{ issueId: issue.id }} />
+        <ActionsMenu label="Issue options" actions={actions} />
+      </PageHeader>
       <ConfirmDialog
         open={deleting}
         onOpenChange={setDeleting}
         title={`Delete ${issue.identifier}?`}
         description="The issue and its comments are removed for everyone. Sub-issues are kept."
         confirm="Delete"
-        onConfirm={() => remove.mutate({ issueId: issue.id })}
+        onConfirm={() => remove.mutateAsync({ issueId: issue.id })}
       />
-    </PageHeader>
+    </>
   );
 }
 
@@ -213,7 +212,7 @@ function ParentLink({ issue, workspace }: { issue: Issue; workspace: Workspace }
     <Link
       to="/$workspace/issue/$identifier"
       params={{ workspace: workspace.slug, identifier: parent.data.identifier }}
-      className="w-fit text-sm text-muted-foreground hover:text-foreground"
+      className="max-w-full truncate text-sm text-muted-foreground hover:text-foreground"
     >
       Sub-issue of {parent.data.identifier} {parent.data.title}
     </Link>
@@ -229,7 +228,7 @@ function SubIssues({
   teams: Team[];
   workspace: Workspace;
 }) {
-  const { data: children = [] } = useQuery({
+  const children = useQuery({
     ...issuesQuery(workspace.id, { parentId: issue.id }),
     enabled: issue.subIssueCount > 0,
   });
@@ -246,25 +245,15 @@ function SubIssues({
   if (issue.subIssueCount === 0) return <div>{add}</div>;
   return (
     <Section title="Sub-issues" count={issue.subIssueCount} action={add}>
-      <div className="-mx-2 grid">
-        {children.map((child) => {
-          const status = statusOf(teams, child);
-          return (
-            <Link
-              key={child.id}
-              to="/$workspace/issue/$identifier"
-              params={{ workspace: workspace.slug, identifier: child.identifier }}
-              className="flex h-8 items-center gap-2 rounded-md px-2 text-sm hover:bg-muted/60"
-            >
-              {status && <StatusIcon status={status} />}
-              <span className="w-14 shrink-0 text-xs text-muted-foreground tabular-nums">
-                {child.identifier}
-              </span>
-              <span className="truncate">{child.title}</span>
-            </Link>
-          );
-        })}
-      </div>
+      {children.isPending ? (
+        <Loading className="h-16" />
+      ) : children.isLoadingError ? (
+        <LoadError className="py-6" onRetry={() => void children.refetch()} />
+      ) : (
+        <div className="-mx-4">
+          <IssueList workspace={workspace} groups={groupsByCategory(teams, children.data)} />
+        </div>
+      )}
     </Section>
   );
 }

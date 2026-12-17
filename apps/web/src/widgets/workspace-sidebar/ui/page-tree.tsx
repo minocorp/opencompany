@@ -2,17 +2,9 @@ import { DndContext, DragOverlay, useDraggable, useDroppable } from '@dnd-kit/co
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronRightIcon, FilePlusIcon, PlusIcon } from 'lucide-react';
-import { useEffect } from 'react';
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuTrigger,
-} from '@opencompany/ui/components/context-menu';
-import {
-  SidebarMenuAction,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from '@opencompany/ui/components/sidebar';
+import { useEffect, type CSSProperties } from 'react';
+import { SidebarMenuAction } from '@opencompany/ui/components/sidebar';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { cn } from '@opencompany/ui/lib/utils';
 import {
   ancestorsOf,
@@ -25,12 +17,11 @@ import {
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { useCreateDocument, useDocumentActions } from '@/features/manage-document';
-import { ContextMenuActions } from '@/shared/ui';
 import { useExpandedPages } from '../model/expanded-pages.ts';
 import { usePageDrag, type DropTarget } from '../model/use-page-drag.ts';
-import { SectionAction, SidebarSection } from './sidebar-section.tsx';
-
-const indent = 16;
+import { SidebarIconButton } from './sidebar-icon-button.tsx';
+import { SidebarRow } from './sidebar-row.tsx';
+import { EmptyRow, SidebarSection } from './sidebar-section.tsx';
 
 type TreeContext = {
   workspace: Workspace;
@@ -59,16 +50,20 @@ export function PageTree({
   collapsed: boolean;
   onToggle: () => void;
 }) {
-  const { data: documents = [] } = useQuery(documentsQuery(workspace.id));
+  const { data: documents = [], isPending } = useQuery(documentsQuery(workspace.id));
   const create = useCreateDocument(workspace);
   const { expanded, toggle, reveal } = useExpandedPages(workspace.id);
   const drag = usePageDrag(workspace.id, documents, expanded, (documentId) => reveal([documentId]));
   const dragging = documents.find(({ id }) => id === drag.draggingId);
   const tree = buildTree(documents);
-  const ancestorIds =
-    activeId && documents.length > 0 ? ancestorsOf(documents, activeId).map(({ id }) => id) : [];
-  const ancestorKey = ancestorIds.join();
+  const ancestorKey =
+    activeId && documents.length > 0
+      ? ancestorsOf(documents, activeId)
+          .map(({ id }) => id)
+          .join()
+      : '';
 
+  // Reveal the open page's ancestors when it changes, not on every refetch.
   useEffect(() => {
     if (ancestorKey) reveal(ancestorKey.split(','));
   }, [activeId, ancestorKey, reveal]);
@@ -91,9 +86,9 @@ export function PageTree({
       collapsed={collapsed}
       onToggle={onToggle}
       action={
-        <SectionAction label="New page" onClick={() => create(null)}>
+        <SidebarIconButton size="icon-xs" label="New page" onClick={() => create(null)}>
           <PlusIcon />
-        </SectionAction>
+        </SidebarIconButton>
       }
     >
       <DndContext {...drag.context}>
@@ -102,19 +97,17 @@ export function PageTree({
         ))}
         <DragOverlay dropAnimation={null}>
           {dragging && (
-            <div className="flex h-8 items-center gap-2 rounded-md bg-popover px-2 text-sm shadow-popover">
+            <div className="flex h-7 items-center gap-2 rounded-md bg-popover px-2 text-sm shadow-popover">
               <DocumentIcon document={dragging} />
               <span className="truncate">{documentTitle(dragging)}</span>
             </div>
           )}
         </DragOverlay>
       </DndContext>
-      {tree.length === 0 && (
-        <SidebarMenuItem>
-          <SidebarMenuButton className="text-sidebar-foreground/70" onClick={() => create(null)}>
-            <FilePlusIcon /> New page
-          </SidebarMenuButton>
-        </SidebarMenuItem>
+      {tree.length === 0 && !isPending && (
+        <EmptyRow onClick={() => create(null)}>
+          <FilePlusIcon /> New page
+        </EmptyRow>
       )}
     </SidebarSection>
   );
@@ -138,89 +131,79 @@ function PageBranch({
   const draggable = useDraggable({ id: node.id });
   const droppable = useDroppable({ id: node.id });
   const zone = context.target?.documentId === node.id ? context.target.zone : null;
-  const lineStyle = { left: 8 + depth * indent };
+  const dropLine =
+    'pointer-events-none absolute right-1 left-[calc(0.5rem+var(--depth)*1rem)] h-0.5 rounded-full bg-info';
 
   return (
     <>
-      <ContextMenu>
-        <ContextMenuTrigger
-          render={
-            <SidebarMenuItem
-              ref={(element: HTMLLIElement | null) => {
-                draggable.setNodeRef(element);
-                droppable.setNodeRef(element);
-              }}
-              className={cn(
-                'group/page',
-                context.draggingId === node.id && 'opacity-40',
-                zone === 'inside' && 'rounded-md bg-sidebar-accent',
-              )}
-              {...draggable.listeners}
-            />
-          }
-        >
-          {zone === 'before' && (
-            <span
-              aria-hidden
-              style={lineStyle}
-              className="pointer-events-none absolute -top-px right-1 h-0.5 rounded-full bg-info"
-            />
-          )}
-          {zone === 'after' && (
-            <span
-              aria-hidden
-              style={lineStyle}
-              className="pointer-events-none absolute -bottom-px right-1 h-0.5 rounded-full bg-info"
-            />
-          )}
-          <SidebarMenuButton
-            isActive={node.id === context.activeId}
-            style={{ paddingLeft: 8 + depth * indent }}
-            className="in-data-popup-open:bg-sidebar-accent"
-            render={
-              <Link
-                to="/$workspace/doc/$documentId"
-                params={{ workspace: context.workspace.slug, documentId: node.id }}
-              />
-            }
-            onClick={context.onNavigate}
-          >
-            <DocumentIcon
-              document={node}
-              className={cn(hasChildren && 'pointer-coarse:invisible group-hover/page:invisible')}
-            />
-            <span className="truncate">{label}</span>
-          </SidebarMenuButton>
-          {hasChildren && (
-            <button
-              type="button"
-              aria-label={open ? `Collapse ${label}` : `Expand ${label}`}
-              aria-expanded={open}
-              style={{ left: 6 + depth * indent }}
-              className="absolute top-1.5 flex size-5 items-center justify-center rounded text-sidebar-foreground/70 opacity-0 pointer-coarse:opacity-100 group-hover/page:opacity-100 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:opacity-100"
-              onClick={() => context.toggle(node.id)}
-            >
-              <ChevronRightIcon
-                className={cn('size-3.5 transition-transform', open && 'rotate-90')}
-              />
-            </button>
-          )}
-          <SidebarMenuAction
-            showOnHover
-            title="Add subpage"
-            onClick={() => {
-              if (!open) context.toggle(node.id);
-              context.create(node.id);
-            }}
-          >
-            <PlusIcon />
-          </SidebarMenuAction>
-        </ContextMenuTrigger>
-        <ContextMenuContent className="min-w-44">
-          <ContextMenuActions actions={actions} />
-        </ContextMenuContent>
-        {dialogs}
-      </ContextMenu>
+      <SidebarRow
+        itemProps={{
+          ref: (element: HTMLLIElement | null) => {
+            draggable.setNodeRef(element);
+            droppable.setNodeRef(element);
+          },
+          style: { '--depth': depth } as CSSProperties,
+          className: cn(
+            'group/page',
+            context.draggingId === node.id && 'opacity-40',
+            zone === 'inside' && 'rounded-md bg-sidebar-accent',
+          ),
+          ...draggable.listeners,
+        }}
+        active={node.id === context.activeId}
+        link={
+          <Link
+            to="/$workspace/doc/$documentId"
+            params={{ workspace: context.workspace.slug, documentId: node.id }}
+          />
+        }
+        onNavigate={context.onNavigate}
+        actions={actions}
+        dialogs={dialogs}
+        className="pl-[calc(0.5rem+var(--depth)*1rem)]"
+        after={
+          <>
+            {zone === 'before' && <span aria-hidden className={cn(dropLine, '-top-px')} />}
+            {zone === 'after' && <span aria-hidden className={cn(dropLine, '-bottom-px')} />}
+            {hasChildren && (
+              <button
+                type="button"
+                aria-label={open ? `Collapse ${label}` : `Expand ${label}`}
+                aria-expanded={open}
+                className="absolute inset-y-0 left-[calc(0.375rem+var(--depth)*1rem)] my-auto flex size-5 items-center justify-center rounded text-sidebar-foreground/70 opacity-0 group-hover/page:opacity-100 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:opacity-100 pointer-coarse:opacity-100"
+                onClick={() => context.toggle(node.id)}
+              >
+                <ChevronRightIcon
+                  className={cn('size-3.5 transition-transform', open && 'rotate-90')}
+                />
+              </button>
+            )}
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <SidebarMenuAction
+                    showOnHover
+                    aria-label={`Add subpage to ${label}`}
+                    onClick={() => {
+                      if (!open) context.toggle(node.id);
+                      context.create(node.id);
+                    }}
+                  />
+                }
+              >
+                <PlusIcon />
+              </TooltipTrigger>
+              <TooltipContent>Add subpage</TooltipContent>
+            </Tooltip>
+          </>
+        }
+      >
+        <DocumentIcon
+          document={node}
+          className={cn(hasChildren && 'pointer-coarse:invisible group-hover/page:invisible')}
+        />
+        <span className="truncate">{label}</span>
+      </SidebarRow>
       {open &&
         node.children.map((child) => (
           <PageBranch key={child.id} node={child} depth={depth + 1} context={context} />

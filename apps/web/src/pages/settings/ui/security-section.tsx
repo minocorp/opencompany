@@ -1,63 +1,68 @@
-import { useEffect } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocation, useNavigate } from '@tanstack/react-router';
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useLocation } from '@tanstack/react-router';
 import { LaptopIcon, SmartphoneIcon } from 'lucide-react';
 import { toast } from 'sonner';
-import { z } from 'zod';
-import { Button, buttonVariants } from '@opencompany/ui/components/button';
-import { authOptionsQuery, googleSignInHref, orpc, toastError } from '@/shared/api';
-import { NewPassword, useAppForm } from '@/shared/form';
+import { Button } from '@opencompany/ui/components/button';
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from '@opencompany/ui/components/item';
+import { authOptionsQuery, googleSignInHref, orpc, toastError, type Outputs } from '@/shared/api';
+import {
+  passwordHint,
+  passwordMismatch,
+  passwordPair,
+  passwordsMatch,
+  useAppForm,
+} from '@/shared/form';
 import { formatRelative } from '@/shared/lib';
-import { GoogleMark } from '@/shared/ui';
+import { GoogleMark, Loading, LoadError, Section } from '@/shared/ui';
+import { z } from 'zod';
 import { describeDevice } from '../lib/device.ts';
-import { SettingsSection } from './section.tsx';
+import { ConfirmButton } from './confirm-button.tsx';
+import { RowActions, RowsState, SettingsSection } from './section.tsx';
+
+type Methods = Outputs['account']['signInMethods'];
 
 const ChangeSchema = z
-  .object({
-    currentPassword: z.string().min(1, 'Enter your current password'),
-    newPassword: NewPassword,
-    confirmPassword: z.string(),
-  })
-  .refine((value) => value.newPassword === value.confirmPassword, {
-    message: 'The passwords don’t match',
-    path: ['confirmPassword'],
-  });
+  .object({ currentPassword: z.string().min(1, 'Enter your current password'), ...passwordPair })
+  .refine(passwordsMatch, passwordMismatch);
 
 const SetSchema = z
-  .object({
-    currentPassword: z.string(),
-    newPassword: NewPassword,
-    confirmPassword: z.string(),
-  })
-  .refine((value) => value.newPassword === value.confirmPassword, {
-    message: 'The passwords don’t match',
-    path: ['confirmPassword'],
-  });
+  .object({ currentPassword: z.string(), ...passwordPair })
+  .refine(passwordsMatch, passwordMismatch);
 
-const linkFailures: Record<string, string> = {
-  google_failed: 'Connecting Google didn’t finish. Try again.',
-  google_unverified: 'Google hasn’t verified the email of that account.',
-  google_in_use: 'That Google account already belongs to another opencompany account.',
-  google_already_connected: 'Another Google account is connected. Disconnect it first.',
-};
-
-export function SecuritySection({ error }: { error: string | undefined }) {
-  const { data: methods } = useQuery(orpc.account.signInMethods.queryOptions());
+export function SecuritySection() {
+  const methods = useQuery(orpc.account.signInMethods.queryOptions());
   return (
     <>
-      <SignInMethods error={error} />
-      {methods && <PasswordForm key={String(methods.password)} hasPassword={methods.password} />}
+      {methods.data ? (
+        <>
+          <SignInMethods methods={methods.data} />
+          <PasswordForm hasPassword={methods.data.password} />
+        </>
+      ) : (
+        <MethodsStatus query={methods} />
+      )}
       <Devices />
     </>
   );
 }
 
-function SignInMethods({ error }: { error: string | undefined }) {
+function MethodsStatus({ query }: { query: UseQueryResult }) {
+  if (query.isLoadingError)
+    return <LoadError className="py-6" onRetry={() => void query.refetch()} />;
+  return <Loading className="h-32" />;
+}
+
+function SignInMethods({ methods }: { methods: Methods }) {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const pathname = useLocation({ select: (location) => location.pathname });
   const { data: options } = useQuery(authOptionsQuery());
-  const { data: methods } = useQuery(orpc.account.signInMethods.queryOptions());
   const disconnect = useMutation(
     orpc.account.disconnectGoogle.mutationOptions({
       onSuccess: () =>
@@ -66,43 +71,48 @@ function SignInMethods({ error }: { error: string | undefined }) {
     }),
   );
 
-  useEffect(() => {
-    if (!error) return;
-    toast.error(linkFailures[error] ?? 'Could not connect Google');
-    void navigate({ to: '.', search: {}, replace: true });
-  }, [error, navigate]);
-
-  if (!methods || (!options?.google && !methods.google)) return null;
+  if (!options?.google && !methods.google) return null;
   return (
     <SettingsSection title="Sign-in methods" description="Other ways into your account.">
-      <div className="flex items-center gap-3 p-4">
-        <GoogleMark className="size-5 shrink-0" />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">Google</p>
-          <p className="truncate text-xs text-muted-foreground">
+      <Item render={<li />}>
+        <ItemMedia variant="icon">
+          <GoogleMark />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>Google</ItemTitle>
+          <ItemDescription>
             {methods.google
               ? `Connected as ${methods.google.email}`
               : 'Sign in with your Google account.'}
-          </p>
-        </div>
+          </ItemDescription>
+        </ItemContent>
         {methods.google ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={disconnect.isPending}
-            onClick={() => disconnect.mutate()}
-          >
-            Disconnect
-          </Button>
+          <RowActions>
+            <ConfirmButton
+              label="Disconnect"
+              title="Disconnect Google?"
+              description="You will no longer be able to sign in with this Google account."
+              confirm="Disconnect"
+              onConfirm={() => disconnect.mutateAsync()}
+            />
+          </RowActions>
         ) : (
-          <a
-            href={googleSignInHref({ redirect: pathname, intent: 'link' })}
-            className={buttonVariants({ size: 'sm', variant: 'outline' })}
-          >
-            Connect
-          </a>
+          <ItemActions>
+            <Button
+              size="sm"
+              variant="outline"
+              render={
+                <a
+                  href={googleSignInHref({ redirect: pathname, intent: 'link' })}
+                  aria-label="Connect Google"
+                />
+              }
+            >
+              Connect
+            </Button>
+          </ItemActions>
         )}
-      </div>
+      </Item>
     </SettingsSection>
   );
 }
@@ -134,7 +144,7 @@ function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   });
 
   return (
-    <SettingsSection
+    <Section
       title="Password"
       description={
         hasPassword
@@ -143,7 +153,7 @@ function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
       }
     >
       <form.AppForm>
-        <form.Form className="grid gap-4 p-4">
+        <form.Form className="grid gap-4">
           {hasPassword && (
             <form.AppField name="currentPassword">
               {(field) => (
@@ -157,7 +167,12 @@ function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
           )}
           <form.AppField name="newPassword">
             {(field) => (
-              <field.TextField label="New password" type="password" autoComplete="new-password" />
+              <field.TextField
+                label="New password"
+                type="password"
+                autoComplete="new-password"
+                description={passwordHint}
+              />
             )}
           </form.AppField>
           <form.AppField name="confirmPassword">
@@ -169,20 +184,18 @@ function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
               />
             )}
           </form.AppField>
-          <div>
-            <form.SubmitButton>
-              {hasPassword ? 'Change password' : 'Set password'}
-            </form.SubmitButton>
-          </div>
+          <form.SubmitButton className="w-fit">
+            {hasPassword ? 'Change password' : 'Set password'}
+          </form.SubmitButton>
         </form.Form>
       </form.AppForm>
-    </SettingsSection>
+    </Section>
   );
 }
 
 function Devices() {
   const queryClient = useQueryClient();
-  const { data: sessions = [] } = useQuery({
+  const sessions = useQuery({
     ...orpc.account.sessions.queryOptions(),
     refetchOnMount: 'always',
   });
@@ -192,7 +205,8 @@ function Devices() {
   };
   const signOut = useMutation(orpc.account.signOutSession.mutationOptions(options));
   const signOutOthers = useMutation(orpc.account.signOutOtherSessions.mutationOptions(options));
-  const others = sessions.filter(({ current }) => !current).length;
+  const list = sessions.data ?? [];
+  const others = list.filter(({ current }) => !current).length;
 
   return (
     <SettingsSection
@@ -203,7 +217,7 @@ function Devices() {
           <Button
             size="sm"
             variant="outline"
-            disabled={signOutOthers.isPending}
+            loading={signOutOthers.isPending}
             onClick={() => signOutOthers.mutate()}
           >
             Sign out other devices
@@ -211,30 +225,35 @@ function Devices() {
         )
       }
     >
-      {sessions.map((session) => {
+      <RowsState query={sessions} count={list.length} empty="No devices." />
+      {list.map((session) => {
         const mobile = /iPhone|iPad|Android/.test(session.userAgent ?? '');
         const Icon = mobile ? SmartphoneIcon : LaptopIcon;
         return (
-          <div key={session.id} className="flex items-center gap-3 p-4">
-            <Icon className="size-5 shrink-0 text-muted-foreground" />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">{describeDevice(session.userAgent)}</p>
-              <p className="text-xs text-muted-foreground">
+          <Item key={session.id} render={<li />}>
+            <ItemMedia variant="icon">
+              <Icon />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle>{describeDevice(session.userAgent)}</ItemTitle>
+              <ItemDescription>
                 {session.current ? 'This device' : `Active ${formatRelative(session.lastSeenAt)}`}
                 {' · '}Signed in {formatRelative(session.createdAt)}
-              </p>
-            </div>
+              </ItemDescription>
+            </ItemContent>
             {!session.current && (
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={signOut.isPending}
-                onClick={() => signOut.mutate({ sessionId: session.id })}
-              >
-                Sign out
-              </Button>
+              <RowActions>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  loading={signOut.isPending && signOut.variables?.sessionId === session.id}
+                  onClick={() => signOut.mutate({ sessionId: session.id })}
+                >
+                  Sign out
+                </Button>
+              </RowActions>
             )}
-          </div>
+          </Item>
         );
       })}
     </SettingsSection>

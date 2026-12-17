@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { BotIcon } from 'lucide-react';
-import { Avatar, AvatarBadge, AvatarFallback, AvatarGroup } from './avatar.tsx';
+import { Avatar, AvatarBadge, AvatarFallback, AvatarGroup, AvatarGroupCount } from './avatar.tsx';
 
-const people = ['ada', 'grace', 'alan', 'linus'];
+const sizes = ['xs', 'sm', 'default', 'lg', 'xl', '2xl'] as const;
 
 const meta = {
   title: 'Primitives/Avatar',
@@ -16,18 +16,9 @@ type Story = StoryObj<typeof meta>;
 export const People: Story = {
   render: () => (
     <div className="flex items-end gap-3">
-      {(
-        [
-          ['size-4', 'ada'],
-          ['size-5', 'grace'],
-          ['size-6', 'alan'],
-          ['size-8', 'linus'],
-          ['size-10', 'margaret'],
-          ['size-16', 'barbara'],
-        ] as const
-      ).map(([size, seed]) => (
-        <Avatar key={size} className={size}>
-          <AvatarFallback seed={seed} />
+      {sizes.map((size) => (
+        <Avatar key={size} size={size}>
+          <AvatarFallback seed={size} />
         </Avatar>
       ))}
     </div>
@@ -37,8 +28,8 @@ export const People: Story = {
 export const Bot: Story = {
   render: () => (
     <div className="flex items-end gap-3">
-      {['size-5', 'size-8', 'size-10'].map((size) => (
-        <Avatar key={size} className={`${size} rounded-[28%]`}>
+      {sizes.map((size) => (
+        <Avatar key={size} size={size} shape="square">
           <AvatarFallback className="text-foreground/70">
             <BotIcon />
           </AvatarFallback>
@@ -51,8 +42,8 @@ export const Bot: Story = {
 export const Online: Story = {
   render: () => (
     <div className="flex items-end gap-3">
-      {['size-6', 'size-8', 'size-10'].map((size) => (
-        <Avatar key={size} className={size}>
+      {(['sm', 'default', 'lg'] as const).map((size) => (
+        <Avatar key={size} size={size}>
           <AvatarFallback seed="ada" />
           <AvatarBadge role="img" aria-label="Online" className="bg-status-done" />
         </Avatar>
@@ -64,11 +55,12 @@ export const Online: Story = {
 export const Group: Story = {
   render: () => (
     <AvatarGroup>
-      {people.map((seed) => (
+      {['ada', 'grace', 'alan'].map((seed) => (
         <Avatar key={seed} size="sm">
           <AvatarFallback seed={seed} />
         </Avatar>
       ))}
+      <AvatarGroupCount>+4</AvatarGroupCount>
     </AvatarGroup>
   ),
 };

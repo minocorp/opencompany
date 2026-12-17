@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { Button } from '@opencompany/ui/components/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@opencompany/ui/components/field';
 import { Input } from '@opencompany/ui/components/input';
-import { Spinner } from '@opencompany/ui/components/spinner';
 import { Textarea } from '@opencompany/ui/components/textarea';
 
 const { fieldContext, formContext, useFieldContext, useFormContext } = createFormHookContexts();
@@ -62,8 +61,7 @@ function SubmitButton({ children, className }: { children: ReactNode; className?
   return (
     <form.Subscribe selector={(state) => state.isSubmitting}>
       {(submitting) => (
-        <Button type="submit" disabled={submitting} className={className}>
-          {submitting && <Spinner />}
+        <Button type="submit" loading={submitting} className={className}>
           {children}
         </Button>
       )}

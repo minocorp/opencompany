@@ -11,7 +11,6 @@ import {
   XIcon,
 } from 'lucide-react';
 import { useState } from 'react';
-import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
 import { nameLookup, unknownPerson } from '@/entities/member';
 import { messageLink, plainText, type Message } from '@/entities/message';
 import { useBotActions } from '@/features/bot-ui';
@@ -42,6 +41,7 @@ export function useMessageActions(message: Message, delivery: Delivery, context:
     (!message.threadId || message.alsoInChannel) &&
     context.canPost;
   const deleteNow = () => remove.mutate({ messageId: message.id });
+  const confirmDelete = () => remove.mutateAsync({ messageId: message.id });
   const botActions = useBotActions(
     context.workspace.id,
     'message_action',
@@ -110,20 +110,13 @@ export function useMessageActions(message: Message, delivery: Delivery, context:
           )
         : [];
 
-  const dialogs = (
-    <ConfirmDialog
-      open={confirming}
-      onOpenChange={setConfirming}
-      title="Delete message?"
-      description={
-        message.replyCount > 0
-          ? 'The message is removed for everyone. Its replies stay in the thread.'
-          : 'The message is removed for everyone.'
-      }
-      confirm="Delete"
-      onConfirm={deleteNow}
-    />
-  );
-
-  return { actions, dialogs, canDelete, canEdit, canReply, deleteNow };
+  return {
+    actions,
+    deleteDialog: { open: confirming, onOpenChange: setConfirming },
+    confirmDelete,
+    canDelete,
+    canEdit,
+    canReply,
+    deleteNow,
+  };
 }

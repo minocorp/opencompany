@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@opencompany/ui/components/button';
-import { cn } from '@opencompany/ui/lib/utils';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { modifierKey } from '@/shared/lib';
 
 type Mark = 'bold' | 'italic' | 'strike' | 'code';
@@ -22,6 +22,8 @@ const marks: { mark: Mark; label: string; icon: LucideIcon; keys: string }[] = [
   { mark: 'strike', label: 'Strikethrough', icon: StrikethroughIcon, keys: '⇧S' },
   { mark: 'code', label: 'Code', icon: CodeIcon, keys: 'E' },
 ];
+
+const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
 export function FormatMenu({ editor }: { editor: Editor }) {
   const [linking, setLinking] = useState<string | null>(null);
@@ -58,26 +60,32 @@ export function FormatMenu({ editor }: { editor: Editor }) {
       {linking === null ? (
         <>
           {marks.map(({ mark, label, icon: Icon, keys }) => (
-            <Button
-              key={mark}
-              size="icon-sm"
-              variant="ghost"
-              aria-label={label}
-              aria-pressed={active[mark]}
-              title={`${label} ${modifierKey}${keys}`}
-              className={cn(active[mark] && 'bg-accent text-accent-foreground')}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => editor.chain().focus().toggleMark(mark).run()}
-            >
-              <Icon />
-            </Button>
+            <Tooltip key={mark}>
+              <TooltipTrigger
+                render={
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={label}
+                    aria-pressed={active[mark]}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => editor.chain().focus().toggleMark(mark).run()}
+                  />
+                }
+              >
+                <Icon />
+              </TooltipTrigger>
+              <TooltipContent>
+                {label} {modifierKey}
+                {keys}
+              </TooltipContent>
+            </Tooltip>
           ))}
           <Button
             size="icon-sm"
             variant="ghost"
             aria-label="Link"
             aria-pressed={active.link}
-            className={cn(active.link && 'bg-accent text-accent-foreground')}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => setLinking(active.href)}
           >
@@ -90,7 +98,7 @@ export function FormatMenu({ editor }: { editor: Editor }) {
           placeholder="Paste a link, or leave empty to remove"
           className="field-focus h-7 w-72 rounded-md bg-transparent px-2 text-sm"
           value={linking}
-          ref={(input) => input?.focus()}
+          ref={focusOnMount}
           onChange={(event) => setLinking(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {

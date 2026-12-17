@@ -1,19 +1,23 @@
+import type { ComponentProps } from 'react';
 import {
   Avatar,
   AvatarBadge,
   AvatarFallback,
   AvatarImage,
 } from '@opencompany/ui/components/avatar';
-import { cn } from '@opencompany/ui/lib/utils';
 import type { Member } from '../api/members.ts';
 import { avatarUrl } from '../lib/profile.ts';
 
+type AvatarSize = ComponentProps<typeof Avatar>['size'];
+
+/** A person as a circle, a bot as a rounded square. Use `size`, not a size class. */
 export function UserAvatar({
   name,
   kind,
   seed,
   src,
   online,
+  size,
   className,
 }: {
   name: string;
@@ -21,11 +25,11 @@ export function UserAvatar({
   seed?: string | undefined;
   src?: string | undefined;
   online?: boolean;
+  size?: AvatarSize;
   className?: string;
 }) {
-  const bot = kind === 'bot';
   return (
-    <Avatar className={cn(bot && 'rounded-[28%]', className)}>
+    <Avatar size={size} shape={kind === 'bot' ? 'square' : 'circle'} className={className}>
       {src && <AvatarImage src={src} alt="" />}
       <AvatarFallback seed={seed ?? name} />
       {online && <AvatarBadge role="img" aria-label="Online" className="bg-status-done" />}
@@ -36,10 +40,12 @@ export function UserAvatar({
 export function MemberAvatar({
   member,
   online,
+  size,
   className,
 }: {
   member: Pick<Member, 'userId' | 'name' | 'kind' | 'avatarId'>;
   online?: boolean;
+  size?: AvatarSize;
   className?: string;
 }) {
   return (
@@ -48,6 +54,7 @@ export function MemberAvatar({
       kind={member.kind}
       seed={member.userId}
       src={avatarUrl(member.userId, member.avatarId)}
+      size={size}
       {...(online !== undefined && { online })}
       {...(className !== undefined && { className })}
     />

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { useEffect } from 'react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { auth, AuthError, authOptionsQuery } from '@/shared/api';
@@ -28,6 +29,16 @@ export function SignInPage({
   error: string | undefined;
 }) {
   useDocumentTitle('Sign in');
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!error) return;
+    toast.error(googleFailures[error] ?? 'Could not sign in');
+    void navigate({
+      to: '.',
+      search: (previous) => ({ ...previous, error: undefined }),
+      replace: true,
+    });
+  }, [error, navigate]);
   const { data: options } = useQuery(authOptionsQuery());
   const form = useAppForm({
     defaultValues: { email: '', password: '' },
@@ -63,14 +74,6 @@ export function SignInPage({
         )
       }
     >
-      {error && (
-        <p
-          role="alert"
-          className="mb-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
-          {googleFailures[error] ?? 'Could not sign in'}
-        </p>
-      )}
       <GoogleOption redirect={redirect} />
       <form.AppForm>
         <form.Form className="grid gap-4">

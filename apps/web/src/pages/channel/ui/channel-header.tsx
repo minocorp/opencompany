@@ -30,7 +30,7 @@ export function ChannelHeader({
       title={label}
       icon={
         peer ? (
-          <MemberAvatar member={peer} className="size-5" />
+          <MemberAvatar member={peer} size="xs" />
         ) : (
           <ChannelIcon channel={channel} className="size-4 shrink-0 text-muted-foreground" />
         )
@@ -42,7 +42,7 @@ export function ChannelHeader({
         <StartCallButton workspaceId={workspace.id} channelId={channel.id} />
       )}
       <FavoriteButton workspaceId={workspace.id} target={{ channelId: channel.id }} />
-      <ActionsMenu label="Channel options" className="min-w-44" actions={actions} />
+      <ActionsMenu label="Channel options" actions={actions} />
       {dialogs}
     </PageHeader>
   );

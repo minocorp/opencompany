@@ -1,17 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import { BellOffIcon, HeadphonesIcon, SettingsIcon, StarIcon, StarOffIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuTrigger,
-} from '@opencompany/ui/components/context-menu';
-import {
-  SidebarMenuAction,
-  SidebarMenuBadge,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from '@opencompany/ui/components/sidebar';
+import { SidebarMenuAction, SidebarMenuBadge } from '@opencompany/ui/components/sidebar';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { cn } from '@opencompany/ui/lib/utils';
 import type { Call } from '@/entities/call';
 import { ChannelIcon, type Channel } from '@/entities/channel';
@@ -19,7 +10,8 @@ import { avatarUrl, StatusEmoji, UserAvatar, type Member } from '@/entities/memb
 import type { Workspace } from '@/entities/workspace';
 import { useFavorite } from '@/features/favorite';
 import { useChannelActions } from '@/features/manage-channel';
-import { ContextMenuActions, menuActions } from '@/shared/ui';
+import { menuActions } from '@/shared/ui';
+import { SidebarRow } from './sidebar-row.tsx';
 
 export function ChannelItem({
   channel,
@@ -59,67 +51,73 @@ export function ChannelItem({
   );
 
   return (
-    <ContextMenu>
-      <ContextMenuTrigger render={<SidebarMenuItem {...itemProps} />}>
-        <SidebarMenuButton
-          isActive={active}
-          render={
-            <Link
-              to="/$workspace/c/$channelId"
-              params={{ workspace: workspace.slug, channelId: channel.id }}
-            />
-          }
-          onClick={onNavigate}
-          className={cn(
-            'in-data-popup-open:bg-sidebar-accent',
-            channel.muted
-              ? 'text-sidebar-foreground/50'
-              : channel.unreadCount > 0 && 'font-semibold text-sidebar-foreground',
+    <SidebarRow
+      itemProps={itemProps}
+      active={active}
+      link={
+        <Link
+          to="/$workspace/c/$channelId"
+          params={{ workspace: workspace.slug, channelId: channel.id }}
+        />
+      }
+      onNavigate={onNavigate}
+      actions={allActions}
+      dialogs={dialogs}
+      className={
+        channel.muted
+          ? 'text-sidebar-foreground/50'
+          : channel.unreadCount > 0
+            ? 'font-semibold text-sidebar-foreground'
+            : undefined
+      }
+      after={
+        <>
+          {channel.mentionCount > 0 && (
+            <SidebarMenuBadge className={yieldsToSettings || undefined}>
+              {channel.mentionCount > 99 ? '99+' : channel.mentionCount}
+            </SidebarMenuBadge>
           )}
-        >
-          {peer ? (
-            <UserAvatar
-              name={peer.name}
-              seed={peer.userId}
-              kind={peer.kind}
-              src={avatarUrl(peer.userId, peer.avatarId)}
-              online={online}
-              className="size-4"
-            />
-          ) : (
-            <ChannelIcon channel={channel} />
+          {openSettings && (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <SidebarMenuAction
+                    showOnHover
+                    aria-label={`${label} settings`}
+                    onClick={openSettings}
+                  />
+                }
+              >
+                <SettingsIcon />
+              </TooltipTrigger>
+              <TooltipContent>Channel settings</TooltipContent>
+            </Tooltip>
           )}
-          <span className="truncate">{label}</span>
-          {peer && <StatusEmoji status={peer.status} />}
-          {call && <LiveCall call={call} />}
-          {channel.muted && (
-            <BellOffIcon
-              className={cn('ml-auto size-3.5 opacity-70', yieldsToSettings)}
-              aria-label="Muted"
-            />
-          )}
-        </SidebarMenuButton>
-        {channel.mentionCount > 0 && (
-          <SidebarMenuBadge className={cn(yieldsToSettings)}>
-            {channel.mentionCount > 99 ? '99+' : channel.mentionCount}
-          </SidebarMenuBadge>
-        )}
-        {openSettings && (
-          <SidebarMenuAction
-            showOnHover
-            aria-label={`${label} settings`}
-            title="Channel settings"
-            onClick={openSettings}
-          >
-            <SettingsIcon />
-          </SidebarMenuAction>
-        )}
-      </ContextMenuTrigger>
-      <ContextMenuContent className="min-w-44">
-        <ContextMenuActions actions={allActions} />
-      </ContextMenuContent>
-      {dialogs}
-    </ContextMenu>
+        </>
+      }
+    >
+      {peer ? (
+        <UserAvatar
+          name={peer.name}
+          seed={peer.userId}
+          kind={peer.kind}
+          src={avatarUrl(peer.userId, peer.avatarId)}
+          online={online}
+          size="xs"
+        />
+      ) : (
+        <ChannelIcon channel={channel} />
+      )}
+      <span className="truncate">{label}</span>
+      {peer && <StatusEmoji status={peer.status} />}
+      {call && <LiveCall call={call} />}
+      {channel.muted && (
+        <BellOffIcon
+          className={cn('ml-auto size-3.5 opacity-70', yieldsToSettings)}
+          aria-label="Muted"
+        />
+      )}
+    </SidebarRow>
   );
 }
 

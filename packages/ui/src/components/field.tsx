@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { createContext, useContext, useId, useMemo } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@opencompany/ui/lib/utils';
 
@@ -63,19 +63,31 @@ const fieldVariants = cva('group/field flex w-full gap-2 data-[invalid=true]:tex
   },
 });
 
+const FieldIdContext = createContext<string | undefined>(undefined);
+
+/**
+ * The id a Field gives its control, so FieldLabel can point at it. Input, Textarea, Checkbox and
+ * Switch use it by default; a picker button passes it as its own `id`.
+ */
+function useFieldId() {
+  return useContext(FieldIdContext);
+}
+
 function Field({
   className,
   orientation = 'vertical',
   ...props
 }: React.ComponentProps<'div'> & VariantProps<typeof fieldVariants>) {
+  const id = useId();
   return (
-    <div
-      role="group"
-      data-slot="field"
-      data-orientation={orientation}
-      className={cn(fieldVariants({ orientation }), className)}
-      {...props}
-    />
+    <FieldIdContext value={id}>
+      <div
+        data-slot="field"
+        data-orientation={orientation}
+        className={cn(fieldVariants({ orientation }), className)}
+        {...props}
+      />
+    </FieldIdContext>
   );
 }
 
@@ -89,10 +101,12 @@ function FieldContent({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
-function FieldLabel({ className, ...props }: React.ComponentProps<typeof Label>) {
+function FieldLabel({ className, htmlFor, ...props }: React.ComponentProps<typeof Label>) {
+  const fieldId = useFieldId();
   return (
     <Label
       data-slot="field-label"
+      htmlFor={htmlFor ?? fieldId}
       className={cn(
         'group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50',
         className,
@@ -202,4 +216,5 @@ export {
   FieldSeparator,
   FieldSet,
   FieldContent,
+  useFieldId,
 };

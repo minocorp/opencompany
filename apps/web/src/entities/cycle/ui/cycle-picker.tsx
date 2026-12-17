@@ -1,7 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@opencompany/ui/components/button';
-import { cn } from '@opencompany/ui/lib/utils';
-import { OptionPicker, propertyButton } from '@/shared/ui';
+import { OptionPicker } from '@/shared/ui';
 import { cyclesQuery } from '../api/cycles.ts';
 import { cycleName, cycleRange, phaseOf } from '../lib/cycle.ts';
 import { CycleIcon } from './cycle-icon.tsx';
@@ -21,14 +19,11 @@ export function CyclePicker({
   return (
     <OptionPicker<string | null>
       placeholder="Move to cycle…"
-      trigger={
-        <Button variant="ghost" size="sm" className={propertyButton}>
-          <CycleIcon phase={current ? phaseOf(current) : 'upcoming'} />
-          <span className={cn('truncate', !current && 'text-muted-foreground')}>
-            {current ? cycleName(current) : 'Cycle'}
-          </span>
-        </Button>
-      }
+      trigger={{
+        label: current ? cycleName(current) : 'Cycle',
+        icon: <CycleIcon phase={current ? phaseOf(current) : 'upcoming'} />,
+        muted: !current,
+      }}
       options={[
         { value: null, label: 'No cycle' },
         ...open.map((cycle) => ({

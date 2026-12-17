@@ -19,14 +19,7 @@ export function DateField({
     <div className="flex items-center">
       <Popover>
         <PopoverTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className={cn(propertyButton, 'flex-1')}
-            />
-          }
+          render={<Button type="button" variant="ghost" className={cn(propertyButton, 'flex-1')} />}
         >
           <CalendarIcon className="size-4 text-muted-foreground" />
           <span className={cn(!value && 'text-muted-foreground')}>

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { objectTitle } from './layout.tsx';
 
+/** A title edited in place. Enter or leaving the field saves; Escape puts the old title back. */
 export function EditableTitle({
   value,
   label,
@@ -14,14 +15,16 @@ export function EditableTitle({
 }) {
   const [draft, setDraft] = useState(value);
   const [synced, setSynced] = useState(value);
+  const cancelled = useRef(false);
   if (synced !== value) {
     setSynced(value);
     setDraft(value);
   }
   const save = () => {
     const next = draft.trim();
-    if (!next) setDraft(value);
+    if (cancelled.current || !next) setDraft(value);
     else if (next !== value) onSave(next);
+    cancelled.current = false;
   };
   return (
     <textarea
@@ -38,7 +41,8 @@ export function EditableTitle({
           event.currentTarget.blur();
         }
         if (event.key === 'Escape') {
-          setDraft(value);
+          event.preventDefault();
+          cancelled.current = true;
           event.currentTarget.blur();
         }
       }}

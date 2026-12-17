@@ -2,8 +2,10 @@ import { ArrowDownIcon } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { VList, type VListHandle } from 'virtua';
 import { Button } from '@opencompany/ui/components/button';
+import { Spinner } from '@opencompany/ui/components/spinner';
 import { cn } from '@opencompany/ui/lib/utils';
 import { formatDay } from '@/shared/lib';
+import { contentColumn } from '@/shared/ui';
 import type { Row } from '../lib/rows.ts';
 
 const bottomTolerance = 32;
@@ -27,7 +29,7 @@ export function Timeline({
   hasOlder: boolean;
   loadingOlder: boolean;
   loadOlder: () => void;
-  onBottomChange: (atBottom: boolean) => void;
+  onBottomChange?: (atBottom: boolean) => void;
   renderMessage: (row: Extract<Row, { kind: 'message' }>) => ReactNode;
   anchor?: 'bottom' | 'top';
   footer?: ReactNode;
@@ -53,7 +55,7 @@ export function Timeline({
     if (bottom === stuck.current) return;
     stuck.current = bottom;
     setAtBottom(bottom);
-    onBottomChange(bottom);
+    onBottomChange?.(bottom);
   };
 
   const unreadIndex = rows.findIndex((row) => row.kind === 'unread');
@@ -85,7 +87,7 @@ export function Timeline({
   };
 
   const frame = inset ? 'mx-auto w-full max-w-3xl md:px-4' : undefined;
-  const line = inset ? 'mx-auto w-full max-w-3xl md:px-8' : undefined;
+  const line = inset ? contentColumn : 'px-4';
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
@@ -102,59 +104,34 @@ export function Timeline({
         }}
       >
         {(row) => {
-          if (row.kind === 'intro')
-            return (
-              <div key={row.key} className={frame}>
-                {intro}
-              </div>
+          if (row.kind === 'intro') return <div className={frame}>{intro}</div>;
+          if (row.kind === 'footer') return <div className={frame}>{footer}</div>;
+          if (row.kind === 'activity')
+            return row.bare ? (
+              <div className={frame}>{row.content}</div>
+            ) : (
+              <div className={cn('py-1.5', line)}>{row.content}</div>
             );
-          if (row.kind === 'footer')
+          if (row.kind === 'unread')
             return (
-              <div key={row.key} className={frame}>
-                {footer}
-              </div>
+              <p className={cn('pt-3 pb-1 text-xs font-medium text-destructive', line)}>
+                New messages
+              </p>
             );
-          if (row.kind === 'activity') {
-            if (row.bare)
-              return (
-                <div key={row.key} className={frame}>
-                  {row.content}
-                </div>
-              );
+          if (row.kind === 'day')
             return (
-              <div key={row.key} className={cn('px-4 py-1.5', line)}>
-                {row.content}
-              </div>
+              <p className={cn('pt-4 pb-1 text-xs font-medium text-muted-foreground', line)}>
+                {formatDay(row.date)}
+              </p>
             );
-          }
-          if (row.kind === 'unread') {
-            return (
-              <div
-                key={row.key}
-                role="separator"
-                aria-label="New messages"
-                className={cn('px-4 pt-3 pb-1', line)}
-              >
-                <span className="text-xs font-medium text-destructive">New messages</span>
-              </div>
-            );
-          }
-          if (row.kind === 'day') {
-            return (
-              <div key={row.key} className={cn('flex items-center gap-3 px-4 pt-4 pb-1', line)}>
-                <span className="text-xs font-medium text-muted-foreground">
-                  {formatDay(row.date)}
-                </span>
-              </div>
-            );
-          }
-          return (
-            <div key={row.key} className={frame}>
-              {renderMessage(row)}
-            </div>
-          );
+          return <div className={frame}>{renderMessage(row)}</div>;
         }}
       </VList>
+      {loadingOlder && (
+        <div className="pointer-events-none absolute inset-x-0 top-2 flex justify-center">
+          <Spinner />
+        </div>
+      )}
       {anchor === 'bottom' && !atBottom && (
         <Button
           size="sm"

@@ -9,6 +9,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@opencompany/ui/components/dialog';
@@ -17,9 +18,11 @@ import { cn } from '@opencompany/ui/lib/utils';
 import type { DocumentSummary } from '@/entities/document';
 import { nameLookup, useMembers } from '@/entities/member';
 import { useIssueKeys } from '@/features/rich-text';
-import { orpc, toastError } from '@/shared/api';
+import { orpc, toastError, type Outputs } from '@/shared/api';
 import { formatDate, formatTime } from '@/shared/lib';
 import { Loading, LoadError } from '@/shared/ui';
+
+type Version = Outputs['documents']['versions'][number];
 
 const mentionClass = 'rounded-md bg-muted px-1.5 font-medium';
 
@@ -34,30 +37,14 @@ export function HistoryDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const members = useMembers(document.workspaceId);
-  const issueKeys = useIssueKeys(document.workspaceId);
   const versions = useQuery({
     ...orpc.documents.versions.queryOptions({ input: { documentId: document.id } }),
     enabled: open,
     staleTime: 0,
   });
-  const [chosenId, setChosenId] = useState<string | null>(null);
-  const list = versions.data ?? [];
-  const selected = list.find(({ id }) => id === chosenId) ?? list[0];
-  const restore = useMutation(
-    orpc.documents.restore.mutationOptions({
-      onSuccess: () => {
-        toast.success('Version restored');
-        onOpenChange(false);
-      },
-      onError: toastError,
-    }),
-  );
-  const nameOf = nameLookup(members.byId);
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[80vh] flex-col gap-0 p-0 sm:max-w-5xl">
+      <DialogContent className="flex h-[80dvh] flex-col gap-0 p-0 sm:max-w-5xl">
         <DialogHeader className="p-4">
           <DialogTitle>Page history</DialogTitle>
           <DialogDescription>
@@ -65,67 +52,105 @@ export function HistoryDialog({
             its own version.
           </DialogDescription>
         </DialogHeader>
-        {versions.isPending ? (
-          <Loading className="flex-1" />
-        ) : versions.isLoadingError ? (
+        {versions.isPending && <Loading className="flex-1" />}
+        {versions.isLoadingError && (
           <LoadError className="flex-1" onRetry={() => void versions.refetch()} />
-        ) : list.length === 0 || !selected ? (
-          <Empty className="flex-1">
-            <EmptyHeader>
-              <EmptyTitle>No versions yet</EmptyTitle>
-              <EmptyDescription>Versions appear once the page has been edited.</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <div className="flex min-h-0 flex-1">
-            <ul aria-label="Versions" className="w-64 shrink-0 overflow-y-auto p-2">
-              {list.map((version, index) => (
-                <li key={version.id}>
-                  <button
-                    type="button"
-                    aria-current={version.id === selected.id}
-                    className={cn(
-                      'grid w-full gap-0.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted/60',
-                      version.id === selected.id && 'bg-muted',
-                    )}
-                    onClick={() => setChosenId(version.id)}
-                  >
-                    <span className="font-medium">
-                      {index === 0 ? 'Current version' : when(version.createdAt)}
-                    </span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {index === 0 && `${when(version.createdAt)} · `}
-                      {version.editorIds.map(nameOf).join(', ') || 'Created'}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <div className="flex-1 overflow-y-auto px-8 py-6">
-                <VersionPreview
-                  key={selected.id}
-                  documentId={document.id}
-                  versionId={selected.id}
-                  nameOf={(userId) => members.byId.get(userId)?.name}
-                  issueKeys={issueKeys}
-                />
-              </div>
-              <div className="flex justify-end p-3">
-                <Button
-                  disabled={selected.id === list[0]?.id || restore.isPending}
-                  onClick={() =>
-                    restore.mutate({ documentId: document.id, versionId: selected.id })
-                  }
-                >
-                  <HistoryIcon /> Restore this version
-                </Button>
-              </div>
-            </div>
-          </div>
         )}
+        {versions.data &&
+          (versions.data.length === 0 ? (
+            <Empty className="flex-1">
+              <EmptyHeader>
+                <EmptyTitle>No versions yet</EmptyTitle>
+                <EmptyDescription>Versions appear once the page has been edited.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <VersionBrowser
+              document={document}
+              versions={versions.data}
+              onRestored={() => onOpenChange(false)}
+            />
+          ))}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** The versions beside, or above on a narrow screen, the one being previewed. */
+function VersionBrowser({
+  document,
+  versions,
+  onRestored,
+}: {
+  document: DocumentSummary;
+  versions: Version[];
+  onRestored: () => void;
+}) {
+  const members = useMembers(document.workspaceId);
+  const issueKeys = useIssueKeys(document.workspaceId);
+  const nameOf = nameLookup(members.byId);
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const current = versions[0]!;
+  const selected = versions.find(({ id }) => id === chosenId) ?? current;
+  const restore = useMutation(
+    orpc.documents.restore.mutationOptions({
+      onSuccess: () => {
+        toast.success('Version restored');
+        onRestored();
+      },
+      onError: toastError,
+    }),
+  );
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+      <ul
+        aria-label="Versions"
+        className="max-h-40 shrink-0 overflow-y-auto p-2 sm:max-h-none sm:w-64"
+      >
+        {versions.map((version) => (
+          <li key={version.id}>
+            <button
+              type="button"
+              aria-current={version.id === selected.id}
+              className={cn(
+                'grid w-full gap-0.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted',
+                version.id === selected.id && 'bg-accent',
+              )}
+              onClick={() => setChosenId(version.id)}
+            >
+              <span className="font-medium">
+                {version === current ? 'Current version' : when(version.createdAt)}
+              </span>
+              <span className="truncate text-xs text-muted-foreground">
+                {version === current && `${when(version.createdAt)} · `}
+                {version.editorIds.map(nameOf).join(', ') || 'Created'}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+          <VersionPreview
+            key={selected.id}
+            documentId={document.id}
+            versionId={selected.id}
+            nameOf={(userId) => members.byId.get(userId)?.name}
+            issueKeys={issueKeys}
+          />
+        </div>
+        <DialogFooter className="p-3">
+          <Button
+            disabled={selected === current}
+            loading={restore.isPending}
+            onClick={() => restore.mutate({ documentId: document.id, versionId: selected.id })}
+          >
+            <HistoryIcon /> Restore this version
+          </Button>
+        </DialogFooter>
+      </div>
+    </div>
   );
 }
 

@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { TagIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
 import { Button } from '@opencompany/ui/components/button';
-import { DateField, OptionPicker, propertyButton } from '@/shared/ui';
+import { OptionPicker, propertyButton } from '@/shared/ui';
 import { labelsQuery, type IssueStatus } from '../api/issues.ts';
 import { priorities, priorityLabel } from '../lib/priority.ts';
 import { LabelChip } from './label-chip.tsx';
@@ -10,19 +9,6 @@ import { PriorityIcon } from './priority-icon.tsx';
 import { StatusIcon } from './status-icon.tsx';
 
 type Variant = 'field' | 'icon';
-
-function triggerFor(variant: Variant, label: string, icon: ReactNode) {
-  return variant === 'icon' ? (
-    <Button variant="ghost" size="icon-sm" className="-m-1.5" aria-label={label} title={label}>
-      {icon}
-    </Button>
-  ) : (
-    <Button variant="ghost" size="sm" className={propertyButton}>
-      {icon}
-      <span className="truncate">{label}</span>
-    </Button>
-  );
-}
 
 export function StatusPicker({
   statuses,
@@ -39,11 +25,11 @@ export function StatusPicker({
   return (
     <OptionPicker
       placeholder="Change status…"
-      trigger={triggerFor(
+      trigger={{
         variant,
-        current?.name ?? 'Status',
-        current && <StatusIcon status={current} />,
-      )}
+        label: current?.name ?? 'Status',
+        icon: current && <StatusIcon status={current} />,
+      }}
       options={statuses.map((status) => ({
         value: status.id,
         label: status.name,
@@ -67,11 +53,11 @@ export function PriorityPicker({
   return (
     <OptionPicker
       placeholder="Set priority…"
-      trigger={triggerFor(
+      trigger={{
         variant,
-        priorityLabel(value),
-        <PriorityIcon priority={value} decorative />,
-      )}
+        label: priorityLabel(value),
+        icon: <PriorityIcon priority={value} decorative />,
+      }}
       options={priorities.map((priority) => ({
         value: priority.value,
         label: priority.label,
@@ -99,16 +85,12 @@ export function LabelPicker({
       multiple
       placeholder="Add labels…"
       trigger={
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-auto min-h-8 w-full flex-wrap justify-start gap-1 px-2 py-1 font-normal"
-        >
+        <Button variant="ghost" className={`${propertyButton} h-auto min-h-8 flex-wrap gap-1 py-1`}>
           {chosen.length > 0 ? (
             chosen.map((label) => <LabelChip key={label.id} label={label} />)
           ) : (
             <>
-              <TagIcon className="size-4 text-muted-foreground" />
+              <TagIcon className="text-muted-foreground" />
               <span className="text-muted-foreground">Labels</span>
             </>
           )}
@@ -133,14 +115,4 @@ export function LabelPicker({
       }
     />
   );
-}
-
-export function DueDatePicker({
-  value,
-  onChange,
-}: {
-  value: string | null;
-  onChange: (dueDate: string | null) => void;
-}) {
-  return <DateField label="Due date" value={value} onChange={onChange} />;
 }

@@ -1,4 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -20,7 +22,7 @@ import { MessageContent } from './message-content.tsx';
 import { MessageToolbar } from './message-toolbar.tsx';
 import { ReactionBar } from './reaction-bar.tsx';
 import { ThreadSummary } from './thread-summary.tsx';
-import { useMessageActions } from './use-message-actions.tsx';
+import { useMessageActions } from './use-message-actions.ts';
 
 export type RowContext = {
   workspace: { id: string; slug: string };
@@ -38,6 +40,34 @@ export type RowContext = {
   retry: (message: Message) => void;
   discard: (message: Message) => void;
 };
+
+/** The line above a message: which tool it answers, or where it was also sent. */
+function prefaceOf(
+  message: Message,
+  context: RowContext,
+  nameOf: (userId: string) => string,
+): ReactNode {
+  if (message.toolUse?.tool && message.toolUse.userId)
+    return (
+      <>
+        <span className="font-medium text-foreground/80">{nameOf(message.toolUse.userId)}</span>{' '}
+        used <span className="font-mono">/{message.toolUse.tool}</span>
+      </>
+    );
+  if (!message.alsoInChannel || !message.threadId) return null;
+  const { openThread } = context;
+  if (!openThread) return 'Also sent to the channel';
+  return (
+    <button
+      type="button"
+      className="max-w-full cursor-pointer truncate text-left hover:underline"
+      onClick={() => openThread(message)}
+    >
+      Replied to a thread
+      {message.threadPreview && `: ${previewText(message.threadPreview, nameOf)}`}
+    </button>
+  );
+}
 
 export function MessageRow({
   message,
@@ -57,11 +87,8 @@ export function MessageRow({
       onError: toastError,
     }),
   );
-  const { actions, dialogs, canDelete, canEdit, canReply, deleteNow } = useMessageActions(
-    message,
-    delivery,
-    context,
-  );
+  const { actions, deleteDialog, confirmDelete, canDelete, canEdit, canReply, deleteNow } =
+    useMessageActions(message, delivery, context);
   const favourites = useFrequentEmoji(5);
   const frequent = favourites.slice(0, 3);
 
@@ -69,6 +96,13 @@ export function MessageRow({
   const nameOf = nameLookup(context.members);
   const editing = context.editingId === message.id;
   const canReact = context.canPost && delivery === 'sent';
+
+  const byline = {
+    webhook: message.webhook,
+    author,
+    workspace: context.workspace,
+    viewerId: context.viewerId,
+  };
 
   const react = (emoji: string) => {
     if (!reactedBy(message, emoji, context.viewerId)) recordEmoji(emoji);
@@ -88,33 +122,9 @@ export function MessageRow({
           message={message}
           compact={compact && !editing}
           state={delivery}
-          preface={
-            message.toolUse?.tool && message.toolUse.userId ? (
-              <>
-                <span className="font-medium text-foreground/80">
-                  {nameOf(message.toolUse.userId)}
-                </span>{' '}
-                used <span className="font-mono">/{message.toolUse.tool}</span>
-              </>
-            ) : (
-              message.alsoInChannel &&
-              message.threadId &&
-              (context.openThread ? (
-                <button
-                  type="button"
-                  className="max-w-full cursor-pointer truncate text-left hover:underline"
-                  onClick={() => context.openThread!(message)}
-                >
-                  Replied to a thread
-                  {message.threadPreview && `: ${previewText(message.threadPreview, nameOf)}`}
-                </button>
-              ) : (
-                'Also sent to the channel'
-              ))
-            )
-          }
-          avatar={<MessageAvatar message={message} author={author} context={context} />}
-          author={<MessageAuthor message={message} author={author} context={context} />}
+          preface={prefaceOf(message, context, nameOf)}
+          avatar={<MessageAvatar {...byline} />}
+          author={<MessageAuthor {...byline} />}
           actions={
             editing || delivery === 'pending' ? undefined : (
               <MessageToolbar
@@ -172,7 +182,7 @@ export function MessageRow({
           }
         />
       </ContextMenuTrigger>
-      <ContextMenuContent className="min-w-48">
+      <ContextMenuContent>
         {canReact && (
           <>
             <div className="flex gap-0.5">
@@ -180,7 +190,7 @@ export function MessageRow({
                 <ContextMenuItem
                   key={emoji}
                   aria-label={`React with ${emoji}`}
-                  className="size-8 justify-center p-0 text-base"
+                  className="size-7 justify-center p-0 text-base"
                   onClick={() => react(emoji)}
                 >
                   {emoji}
@@ -192,7 +202,17 @@ export function MessageRow({
         )}
         <ContextMenuActions actions={actions} />
       </ContextMenuContent>
-      {dialogs}
+      <ConfirmDialog
+        {...deleteDialog}
+        title="Delete message?"
+        description={
+          message.replyCount > 0
+            ? 'The message is removed for everyone. Its replies stay in the thread.'
+            : 'The message is removed for everyone.'
+        }
+        confirm="Delete"
+        onConfirm={confirmDelete}
+      />
     </ContextMenu>
   );
 }

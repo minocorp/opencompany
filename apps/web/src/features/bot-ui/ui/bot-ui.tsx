@@ -101,7 +101,7 @@ export function BotFormHost({
   const form = useBotForm();
   return (
     <Dialog open={form !== null} onOpenChange={(open) => !open && closeBotForm()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         {form && (
           <>
             <DialogHeader>

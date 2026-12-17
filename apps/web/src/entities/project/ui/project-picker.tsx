@@ -1,7 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@opencompany/ui/components/button';
-import { cn } from '@opencompany/ui/lib/utils';
-import { OptionPicker, propertyButton } from '@/shared/ui';
+import { OptionPicker } from '@/shared/ui';
 import { projectsQuery } from '../api/projects.ts';
 import { ProjectIcon } from './project-icon.tsx';
 
@@ -23,14 +21,11 @@ export function ProjectPicker({
   return (
     <OptionPicker<string | null>
       placeholder="Move to project…"
-      trigger={
-        <Button variant="ghost" size="sm" className={propertyButton}>
-          <ProjectIcon status={current?.status ?? 'planned'} />
-          <span className={cn('truncate', !current && 'text-muted-foreground')}>
-            {current?.name ?? 'Project'}
-          </span>
-        </Button>
-      }
+      trigger={{
+        label: current?.name ?? 'Project',
+        icon: <ProjectIcon status={current?.status ?? 'planned'} />,
+        muted: !current,
+      }}
       options={[
         { value: null, label: 'No project' },
         ...choices.map((project) => ({

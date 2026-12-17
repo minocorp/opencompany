@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { CheckCheckIcon, InboxIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -20,7 +20,7 @@ import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { orpc, toastError } from '@/shared/api';
 import { formatRelative, useDocumentTitle } from '@/shared/lib';
-import { LoadError } from '@/shared/ui';
+import { Loading, LoadError } from '@/shared/ui';
 import { MessagePreview } from '@/widgets/message-preview';
 import { PageHeader, PageTab } from '@/widgets/page-header';
 
@@ -53,9 +53,10 @@ function SubjectRow({
     >
       <button
         type="button"
-        className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-muted/40"
+        className="flex min-h-9 w-full items-center gap-3 px-4 py-1.5 text-left text-sm hover:bg-muted"
         onClick={onOpen}
       >
+        {unread && <span className="sr-only">Unread. </span>}
         {actor}
         <span className="min-w-0 flex-1 truncate">{children}</span>
         <time dateTime={createdAt.toISOString()} className="shrink-0 text-xs text-muted-foreground">
@@ -77,9 +78,10 @@ export function InboxPage({ workspace, viewer }: { workspace: Workspace; viewer:
   const {
     data: items = [],
     isPending,
+    isPlaceholderData,
     isLoadingError,
     refetch,
-  } = useQuery(inboxQuery(workspace.id, status));
+  } = useQuery({ ...inboxQuery(workspace.id, status), placeholderData: keepPreviousData });
   const markRead = useMutation(
     orpc.inbox.markRead.mutationOptions({
       onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.inbox.key() }),
@@ -87,7 +89,6 @@ export function InboxPage({ workspace, viewer }: { workspace: Workspace; viewer:
     }),
   );
   const nameOf = nameLookup(members.byId);
-  const hasUnread = items.some((item) => !item.readAt);
 
   const actorName = (item: InboxItem) => (
     <span className="font-medium">{item.actorId ? nameOf(item.actorId) : unknownPerson}</span>
@@ -95,9 +96,9 @@ export function InboxPage({ workspace, viewer }: { workspace: Workspace; viewer:
   const actorAvatar = (item: InboxItem) => {
     const actor = item.actorId ? members.byId.get(item.actorId) : undefined;
     return actor ? (
-      <MemberAvatar member={actor} className="size-8" />
+      <MemberAvatar member={actor} size="xs" />
     ) : (
-      <UserAvatar name="?" kind="human" className="size-8" />
+      <UserAvatar name="?" kind="human" size="xs" />
     );
   };
 
@@ -165,7 +166,7 @@ export function InboxPage({ workspace, viewer }: { workspace: Workspace; viewer:
         >
           {actorName(item)} mentioned you in{' '}
           <span className="inline-flex items-center gap-1 align-bottom font-medium">
-            <DocumentIcon document={item.document} className="size-4" />
+            <DocumentIcon document={item.document} />
             {documentTitle(item.document)}
           </span>
         </SubjectRow>
@@ -173,17 +174,15 @@ export function InboxPage({ workspace, viewer }: { workspace: Workspace; viewer:
     return null;
   }
 
+  const rows = items.flatMap((item) => render(item) ?? []);
+  const hasUnread = rows.length > 0 && items.some((item) => !item.readAt);
+
   return (
     <div className="flex h-full flex-col">
       <PageHeader
         title="Inbox"
         tabs={(['unread', 'all'] as const).map((value) => (
-          <PageTab
-            key={value}
-            active={status === value}
-            aria-pressed={status === value}
-            onClick={() => setStatus(value)}
-          >
+          <PageTab key={value} active={status === value} onClick={() => setStatus(value)}>
             {value === 'unread' ? 'Unread' : 'All'}
           </PageTab>
         ))}
@@ -197,9 +196,15 @@ export function InboxPage({ workspace, viewer }: { workspace: Workspace; viewer:
           <CheckCheckIcon /> Mark all read
         </Button>
       </PageHeader>
-      <div className="flex-1 overflow-y-auto py-2">
+      <div
+        className={cn(
+          'flex flex-1 flex-col overflow-y-auto py-2',
+          isPlaceholderData && 'opacity-60 transition-opacity',
+        )}
+      >
+        {isPending && <Loading />}
         {isLoadingError && <LoadError onRetry={() => void refetch()} />}
-        {!isPending && !isLoadingError && items.length === 0 && (
+        {!isPending && !isLoadingError && rows.length === 0 && (
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -214,7 +219,7 @@ export function InboxPage({ workspace, viewer }: { workspace: Workspace; viewer:
             </EmptyHeader>
           </Empty>
         )}
-        {items.map(render)}
+        {rows}
       </div>
     </div>
   );

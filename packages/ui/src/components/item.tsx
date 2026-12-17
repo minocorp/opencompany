@@ -4,37 +4,25 @@ import { useRender } from '@base-ui/react/use-render';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@opencompany/ui/lib/utils';
 
-function ItemGroup({ className, ...props }: React.ComponentProps<'div'>) {
+/** A list of items. Render each `Item` as `<li>` with `render`, or pass `role="listitem"`. */
+function ItemGroup({ className, ...props }: React.ComponentProps<'ul'>) {
   return (
-    <div
-      role="list"
-      data-slot="item-group"
-      className={cn(
-        'group/item-group flex w-full flex-col gap-4 has-data-[size=sm]:gap-2.5 has-data-[size=xs]:gap-2',
-        className,
-      )}
-      {...props}
-    />
+    <ul data-slot="item-group" className={cn('grid grid-cols-1 gap-0.5', className)} {...props} />
   );
 }
 
+/** A 36px list row: leading media, a title that truncates, and trailing actions. */
 const itemVariants = cva(
-  'group/item flex w-full flex-wrap items-center rounded-lg text-sm transition-colors duration-100 [a]:transition-colors [a]:hover:bg-muted',
+  'group/item flex min-h-9 w-full min-w-0 items-center gap-3 rounded-lg px-4 py-1.5 text-sm transition-colors duration-100 [a]:hover:bg-muted',
   {
     variants: {
       variant: {
         default: '',
         muted: 'bg-muted/50',
       },
-      size: {
-        default: 'gap-2.5 px-4 py-2.5',
-        sm: 'gap-2.5 px-4 py-2.5',
-        xs: 'gap-2 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0 in-data-[slot=menu-content]:p-0',
-      },
     },
     defaultVariants: {
       variant: 'default',
-      size: 'default',
     },
   },
 );
@@ -42,7 +30,6 @@ const itemVariants = cva(
 function Item({
   className,
   variant = 'default',
-  size = 'default',
   render,
   ...props
 }: useRender.ComponentProps<'div'> & VariantProps<typeof itemVariants>) {
@@ -50,7 +37,7 @@ function Item({
     defaultTagName: 'div',
     props: mergeProps<'div'>(
       {
-        className: cn(itemVariants({ variant, size, className })),
+        className: cn(itemVariants({ variant }), className),
       },
       props,
     ),
@@ -58,20 +45,17 @@ function Item({
     state: {
       slot: 'item',
       variant,
-      size,
     },
   });
 }
 
 const itemMediaVariants = cva(
-  'flex shrink-0 items-center justify-center gap-2 group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start [&_svg]:pointer-events-none',
+  'flex shrink-0 items-center justify-center gap-2 group-has-data-[slot=item-description]/item:self-start [&_svg]:pointer-events-none',
   {
     variants: {
       variant: {
-        default: 'bg-transparent',
-        icon: "[&_svg:not([class*='size-'])]:size-4",
-        image:
-          'size-10 overflow-hidden rounded-sm group-data-[size=sm]/item:size-8 group-data-[size=xs]/item:size-6 [&_img]:size-full [&_img]:object-cover',
+        default: '',
+        icon: "text-muted-foreground [&_svg:not([class*='size-'])]:size-4",
       },
     },
     defaultVariants: {
@@ -89,7 +73,7 @@ function ItemMedia({
     <div
       data-slot="item-media"
       data-variant={variant}
-      className={cn(itemMediaVariants({ variant, className }))}
+      className={cn(itemMediaVariants({ variant }), className)}
       {...props}
     />
   );
@@ -99,23 +83,21 @@ function ItemContent({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="item-content"
-      className={cn(
-        'flex flex-1 flex-col gap-1 group-data-[size=xs]/item:gap-0 [&+[data-slot=item-content]]:flex-none',
-        className,
-      )}
+      className={cn('flex min-w-0 flex-1 flex-col gap-0.5', className)}
       {...props}
     />
   );
 }
 
+/**
+ * One line that truncates. To put a badge beside the name, make the title `flex` and wrap the
+ * name in `<span className="truncate">`.
+ */
 function ItemTitle({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="item-title"
-      className={cn(
-        'line-clamp-1 flex w-fit items-center gap-2 text-sm leading-snug font-medium underline-offset-4',
-        className,
-      )}
+      className={cn('min-w-0 truncate leading-snug font-medium', className)}
       {...props}
     />
   );
@@ -126,7 +108,7 @@ function ItemDescription({ className, ...props }: React.ComponentProps<'p'>) {
     <p
       data-slot="item-description"
       className={cn(
-        'line-clamp-2 text-left text-sm leading-normal font-normal text-muted-foreground group-data-[size=xs]/item:text-xs [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary',
+        'line-clamp-2 text-sm leading-snug text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-foreground',
         className,
       )}
       {...props}
@@ -136,7 +118,11 @@ function ItemDescription({ className, ...props }: React.ComponentProps<'p'>) {
 
 function ItemActions({ className, ...props }: React.ComponentProps<'div'>) {
   return (
-    <div data-slot="item-actions" className={cn('flex items-center gap-2', className)} {...props} />
+    <div
+      data-slot="item-actions"
+      className={cn('flex shrink-0 items-center gap-1', className)}
+      {...props}
+    />
   );
 }
 

@@ -1,4 +1,3 @@
-import { Button } from '@opencompany/ui/components/button';
 import { MemberPicker, unknownPerson, useMembers } from '@/entities/member';
 import {
   HealthBadge,
@@ -10,7 +9,7 @@ import {
 } from '@/entities/project';
 import type { Workspace } from '@/entities/workspace';
 import { formatDate } from '@/shared/lib';
-import { DateField, OptionPicker, Property, propertyButton } from '@/shared/ui';
+import { DateField, OptionPicker, Property } from '@/shared/ui';
 
 export function ProjectProperties({
   project,
@@ -27,12 +26,10 @@ export function ProjectProperties({
       <Property label="Status">
         <OptionPicker
           placeholder="Change status…"
-          trigger={
-            <Button variant="ghost" size="sm" className={propertyButton}>
-              <ProjectIcon status={project.status} />
-              {statusOf(project.status).label}
-            </Button>
-          }
+          trigger={{
+            label: statusOf(project.status).label,
+            icon: <ProjectIcon status={project.status} />,
+          }}
           options={projectStatuses.map(({ value, label }) => ({
             value,
             label,
@@ -44,7 +41,9 @@ export function ProjectProperties({
       </Property>
       <Property label="Health">
         {project.health ? (
-          <HealthBadge health={project.health} className="h-8 gap-2 px-2 text-sm font-normal" />
+          <div className="flex h-8 items-center px-2">
+            <HealthBadge health={project.health} />
+          </div>
         ) : (
           <p className="flex h-8 items-center px-2 text-muted-foreground">No updates yet</p>
         )}

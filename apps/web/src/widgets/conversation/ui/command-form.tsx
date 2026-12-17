@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { HashIcon } from 'lucide-react';
 import {
   useEffect,
-  useLayoutEffect,
+  useEffectEvent,
   useRef,
   useState,
   type KeyboardEvent,
@@ -44,7 +44,7 @@ function PickerField({
     <OptionPicker<string>
       placeholder={placeholder}
       trigger={
-        <Button variant="outline" size="sm" className="h-8 w-44 justify-start gap-2 font-normal">
+        <Button variant="field" className="w-44">
           {chosen?.icon}
           <span className={cn('truncate', !chosen && 'text-muted-foreground')}>
             {chosen?.label ?? placeholder}
@@ -91,12 +91,13 @@ function OptionField({
 
   if (option.type === 'boolean')
     return (
-      <Checkbox
-        aria-label={option.name}
-        checked={value === true}
-        onCheckedChange={(checked) => onChange(checked)}
-        className="my-2"
-      />
+      <div className="flex h-8 items-center">
+        <Checkbox
+          aria-label={option.name}
+          checked={value === true}
+          onCheckedChange={(checked) => onChange(checked)}
+        />
+      </div>
     );
   if (option.choices.length > 0)
     return (
@@ -115,7 +116,7 @@ function OptionField({
         choices={members.list.map((member) => ({
           value: member.userId,
           label: member.name,
-          icon: <MemberAvatar member={member} className="size-4" />,
+          icon: <MemberAvatar member={member} size="xs" />,
         }))}
         onChange={onChange}
       />
@@ -181,19 +182,16 @@ export function CommandForm({
   const [running, setRunning] = useState(false);
   const ready = isComplete(command.options, values);
   const container = useRef<HTMLDivElement>(null);
-  const cancel = useRef(onCancel);
-  useLayoutEffect(() => {
-    cancel.current = onCancel;
+
+  const cancelOnEscape = useEffectEvent((event: globalThis.KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    event.preventDefault();
+    onCancel();
   });
 
   useEffect(() => {
     const element = container.current;
     element?.querySelector<HTMLElement>('input, button')?.focus();
-    const cancelOnEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
-      event.preventDefault();
-      cancel.current();
-    };
     element?.addEventListener('keydown', cancelOnEscape);
     return () => element?.removeEventListener('keydown', cancelOnEscape);
   }, []);
@@ -247,10 +245,10 @@ export function CommandForm({
           </label>
         ))}
         <div className="ml-auto flex gap-1.5">
-          <Button size="sm" variant="ghost" onClick={onCancel}>
+          <Button variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
-          <Button size="sm" disabled={!ready || running} onClick={() => void run()}>
+          <Button disabled={!ready} loading={running} onClick={() => void run()}>
             Run
           </Button>
         </div>

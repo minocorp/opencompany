@@ -1,5 +1,6 @@
 import type { Viewer } from '@/entities/session';
 import { isManager, type Workspace } from '@/entities/workspace';
+import { useLinkFailure } from '../lib/link-failure.ts';
 import { ApiKeysSection } from './api-keys-section.tsx';
 import { BotsSection } from './bots-section.tsx';
 import { ConnectedAppsSection } from './connected-apps-section.tsx';
@@ -49,7 +50,7 @@ export function ApiKeySettings({ workspace }: { workspace: Workspace }) {
 export function ProfileSettings({ workspace, viewer }: { workspace: Workspace; viewer: Viewer }) {
   return (
     <SettingsPage title="Profile" workspace={workspace}>
-      <ProfileSection key={viewer.name} viewer={viewer} />
+      <ProfileSection viewer={viewer} />
     </SettingsPage>
   );
 }
@@ -69,9 +70,10 @@ export function SecuritySettings({
   workspace: Workspace;
   error: string | undefined;
 }) {
+  useLinkFailure(error);
   return (
     <SettingsPage title="Security" workspace={workspace}>
-      <SecuritySection error={error} />
+      <SecuritySection />
       <ConnectedAppsSection />
     </SettingsPage>
   );

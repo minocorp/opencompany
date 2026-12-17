@@ -52,7 +52,7 @@ export function BurnUpChart({ cycle }: { cycle: Cycle }) {
   return (
     <figure className="grid gap-2 text-2xs text-muted-foreground tabular-nums">
       <div className="grid grid-cols-[auto_1fr] gap-x-2">
-        <div className="relative w-4">
+        <div className="relative w-6">
           {ticks.map((tick) => (
             <span
               key={tick}
@@ -123,16 +123,16 @@ export function BurnUpChart({ cycle }: { cycle: Cycle }) {
           <span>{label(first)}</span>
           <span>{label(last)}</span>
         </div>
+        <figcaption className="col-start-2 mt-2 flex gap-4 text-xs">
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className="h-0.5 w-3 bg-primary" /> Completed
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className="h-0 w-3 border-t border-dashed border-muted-foreground" />
+            Scope
+          </span>
+        </figcaption>
       </div>
-      <figcaption className="flex gap-4 pl-6 text-xs">
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden className="h-0.5 w-3 bg-primary" /> Completed
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden className="h-0 w-3 border-t border-dashed border-muted-foreground" />
-          Scope
-        </span>
-      </figcaption>
     </figure>
   );
 }

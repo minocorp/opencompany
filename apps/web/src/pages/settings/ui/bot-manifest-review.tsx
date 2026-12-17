@@ -1,5 +1,5 @@
 import { Button } from '@opencompany/ui/components/button';
-import { Field, FieldDescription, FieldLabel } from '@opencompany/ui/components/field';
+import { FieldDescription, FieldLegend, FieldSet } from '@opencompany/ui/components/field';
 import type { Outputs } from '@/shared/api';
 
 type Escalation = Outputs['bots']['get']['pendingEscalations'][number];
@@ -29,8 +29,10 @@ export function PendingManifest({
   onDecide: (decision: 'approve' | 'reject') => void;
 }) {
   return (
-    <Field className="rounded-lg bg-warning/8 p-3">
-      <FieldLabel>Version {version} asks for more access</FieldLabel>
+    <FieldSet className="gap-2 rounded-lg bg-warning/8 p-3">
+      <FieldLegend variant="label" className="mb-0">
+        Version {version} asks for more access
+      </FieldLegend>
       <ul className="grid list-disc gap-1 pl-5 text-sm">
         {escalations.map((escalation) => (
           <li key={JSON.stringify(escalation)}>{describe(escalation)}</li>
@@ -53,6 +55,6 @@ export function PendingManifest({
           Reject
         </Button>
       </div>
-    </Field>
+    </FieldSet>
   );
 }

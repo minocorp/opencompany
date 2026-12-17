@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { BotIcon, ChevronRightIcon } from 'lucide-react';
+import { BotIcon } from 'lucide-react';
 import { Avatar, AvatarFallback } from './avatar.tsx';
 import { Badge } from './badge.tsx';
 import { Button } from './button.tsx';
@@ -47,28 +47,32 @@ export const Variants: Story = {
 
 export const List: Story = {
   render: () => (
-    <ItemGroup className="w-96 rounded-lg border">
+    <ItemGroup className="w-80">
       {[
         { name: 'Ada Lovelace', role: 'Owner' },
-        { name: 'Grace Hopper', role: 'Member' },
-        { name: 'Alan Turing', role: 'Guest' },
-      ].map(({ name, role }) => (
-        <div key={name} role="listitem">
-          <Item size="sm">
-            <ItemMedia>
-              <Avatar size="sm">
-                <AvatarFallback>{name.slice(0, 1)}</AvatarFallback>
-              </Avatar>
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>{name}</ItemTitle>
-            </ItemContent>
-            <ItemActions>
-              <Badge variant="secondary">{role}</Badge>
-              <ChevronRightIcon className="size-4 text-muted-foreground" />
-            </ItemActions>
-          </Item>
-        </div>
+        { name: 'Grace Brewster Murray Hopper of the United States Navy', role: 'Member' },
+        { name: 'Alan Turing', role: 'Guest', bot: true },
+      ].map(({ name, role, bot }) => (
+        <Item key={name} render={<li />}>
+          <ItemMedia>
+            <Avatar size="xs" shape={bot ? 'square' : 'circle'}>
+              <AvatarFallback seed={name} />
+            </Avatar>
+          </ItemMedia>
+          <ItemContent>
+            <ItemTitle className="flex items-center gap-1.5">
+              <span className="truncate">{name}</span>
+              {bot && (
+                <Badge variant="secondary" size="sm">
+                  BOT
+                </Badge>
+              )}
+            </ItemTitle>
+          </ItemContent>
+          <ItemActions>
+            <Badge variant="secondary">{role}</Badge>
+          </ItemActions>
+        </Item>
       ))}
     </ItemGroup>
   ),

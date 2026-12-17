@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
-import { SidebarMenuButton, SidebarMenuItem } from '@opencompany/ui/components/sidebar';
+import { SidebarMenuItem } from '@opencompany/ui/components/sidebar';
 import { cn } from '@opencompany/ui/lib/utils';
 import { categoriesQuery, type Category, type Channel } from '@/entities/channel';
 import { isManager, type Workspace } from '@/entities/workspace';
@@ -25,7 +25,8 @@ import {
   useChannelArrangement,
 } from '../model/use-channel-arrangement.ts';
 import { CategoryDialog } from './category-dialog.tsx';
-import { SectionAction, SidebarSection } from './sidebar-section.tsx';
+import { SidebarIconButton } from './sidebar-icon-button.tsx';
+import { EmptyRow, SidebarSection } from './sidebar-section.tsx';
 import { SortableItem } from './sortable-item.tsx';
 
 type RenderChannel = (
@@ -106,6 +107,7 @@ function CategorySection({
 export function ChannelSections({
   workspace,
   rooms,
+  loaded,
   activeId,
   isCollapsed,
   onToggle,
@@ -115,6 +117,8 @@ export function ChannelSections({
 }: {
   workspace: Workspace;
   rooms: Channel[];
+  /** Whether the channels have arrived, so an empty list is not a flash of "Browse channels". */
+  loaded: boolean;
   activeId: string | undefined;
   isCollapsed: (id: string) => boolean;
   onToggle: (id: string) => void;
@@ -149,8 +153,7 @@ export function ChannelSections({
   const categoryAction = (category: Category) => (
     <ActionsMenu
       label={`${category.name} options`}
-      trigger={<SectionAction label={`${category.name} options`} />}
-      className="min-w-48"
+      trigger={<SidebarIconButton size="icon-xs" label={`${category.name} options`} />}
       actions={menuActions(
         ...createActions(category.id),
         canArrange && {
@@ -172,8 +175,7 @@ export function ChannelSections({
     <ActionsMenu
       label="Add channels"
       icon={PlusIcon}
-      trigger={<SectionAction label="Add channels" />}
-      className="min-w-48"
+      trigger={<SidebarIconButton size="icon-xs" label="Add channels" />}
       actions={menuActions(
         ...createActions(null),
         canArrange && {
@@ -234,12 +236,10 @@ export function ChannelSections({
           onToggle={() => onToggle(sectionKey(uncategorized))}
           action={uncategorizedAction}
           empty={
-            rooms.length === 0 ? (
-              <SidebarMenuItem>
-                <SidebarMenuButton className="text-sidebar-foreground/70" onClick={onBrowse}>
-                  <CompassIcon /> Browse channels
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+            loaded && rooms.length === 0 ? (
+              <EmptyRow onClick={onBrowse}>
+                <CompassIcon /> Browse channels
+              </EmptyRow>
             ) : (
               canArrange && dropHint
             )
@@ -260,7 +260,7 @@ export function ChannelSections({
         title={`Delete ${deleting?.name ?? 'category'}?`}
         description="Its channels stay and move to Channels. Nobody loses access."
         confirm="Delete"
-        onConfirm={() => deleting && remove.mutate({ categoryId: deleting.id })}
+        onConfirm={() => remove.mutateAsync({ categoryId: deleting!.id })}
       />
     </DndContext>
   );

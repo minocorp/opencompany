@@ -12,13 +12,13 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
+  DialogHeader,
   DialogTitle,
 } from '@opencompany/ui/components/dialog';
 import { Kbd } from '@opencompany/ui/components/kbd';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import {
   defaultStatus,
-  DueDatePicker,
   LabelPicker,
   PriorityPicker,
   StatusPicker,
@@ -31,7 +31,7 @@ import { ProjectPicker } from '@/entities/project';
 import type { Workspace } from '@/entities/workspace';
 import { orpc, toastError } from '@/shared/api';
 import { isTypingTarget, modifierKey } from '@/shared/lib';
-import { ButtonRow, OptionPicker } from '@/shared/ui';
+import { ButtonRow, DateField, objectTitle, OptionPicker } from '@/shared/ui';
 import {
   closeCreateIssue,
   openCreateIssue,
@@ -85,7 +85,17 @@ export function CreateIssueHost({
   renderDescription: DescriptionField;
 }) {
   const draft = useIssueDraft();
-  const { data: teams = [] } = useQuery(teamsQuery(workspace.id));
+  const { data: teams, isPending, isError } = useQuery(teamsQuery(workspace.id));
+  const values = draft && teams ? initialValues(draft, teams) : null;
+  const cannotOpen = draft !== null && !values && !isPending;
+
+  useEffect(() => {
+    if (!cannotOpen) return;
+    toast.error(
+      isError ? 'Couldn’t load the teams. Try again.' : 'Create a team before adding issues.',
+    );
+    closeCreateIssue();
+  }, [cannotOpen, isError]);
 
   useEffect(() => {
     const open = (event: KeyboardEvent) => {
@@ -99,14 +109,13 @@ export function CreateIssueHost({
     return () => window.removeEventListener('keydown', open);
   }, []);
 
-  const values = draft && initialValues(draft, teams);
   return (
     <Dialog open={Boolean(values)} onOpenChange={(open) => !open && closeCreateIssue()}>
       <DialogContent
         className="sm:max-w-2xl"
         initialFocus={() => document.querySelector<HTMLElement>('[data-issue-title]')}
       >
-        {values && (
+        {values && teams && (
           <CreateIssueForm
             workspace={workspace}
             teams={teams}
@@ -176,11 +185,11 @@ function CreateIssueForm({
         submit();
       }}
     >
-      <div className="flex items-center gap-2 text-sm">
+      <DialogHeader className="flex-row items-center gap-2">
         <OptionPicker
           placeholder="Choose team…"
           trigger={
-            <Button type="button" variant="outline" size="sm">
+            <Button type="button" variant="outline" size="sm" aria-label="Team">
               {team.key}
             </Button>
           }
@@ -194,19 +203,19 @@ function CreateIssueForm({
             set({ teamId, statusId: defaultStatus(next).id, cycleId: null });
           }}
         />
-        <DialogTitle className="text-sm font-normal text-muted-foreground">New issue</DialogTitle>
-      </div>
+        <DialogTitle>New issue</DialogTitle>
+      </DialogHeader>
       <input
         aria-label="Issue title"
         data-issue-title
         placeholder="Issue title"
-        className="field-focus -mx-2 rounded-lg bg-transparent px-2 text-lg font-semibold placeholder:text-muted-foreground/60"
+        className={objectTitle}
         value={values.title}
         maxLength={255}
         onChange={(event) => set({ title: event.target.value })}
         onKeyDown={submitShortcut}
       />
-      <div className="max-h-[50vh] min-h-28 overflow-y-auto">
+      <div className="min-h-28">
         {renderDescription({
           initial: initial.description,
           onChange: (description) => set({ description }),
@@ -232,7 +241,11 @@ function CreateIssueForm({
           value={values.labelIds}
           onChange={(labelIds) => set({ labelIds })}
         />
-        <DueDatePicker value={values.dueDate} onChange={(dueDate) => set({ dueDate })} />
+        <DateField
+          label="Due date"
+          value={values.dueDate}
+          onChange={(dueDate) => set({ dueDate })}
+        />
         <ProjectPicker
           workspaceId={workspace.id}
           value={values.projectId}
@@ -249,7 +262,9 @@ function CreateIssueForm({
       <DialogFooter className="items-center">
         <Tooltip>
           <TooltipTrigger
-            render={<Button type="submit" disabled={!values.title.trim() || create.isPending} />}
+            render={
+              <Button type="submit" disabled={!values.title.trim()} loading={create.isPending} />
+            }
           >
             Create issue
           </TooltipTrigger>

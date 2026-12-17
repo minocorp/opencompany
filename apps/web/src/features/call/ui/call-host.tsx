@@ -4,7 +4,7 @@ import { useEffect, type ReactNode } from 'react';
 import { callLinksQuery, callLinkUrl, callQuery } from '@/entities/call';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
-import { copyText, isTypingTarget } from '@/shared/lib';
+import { copyText } from '@/shared/lib';
 import { useCallSession } from '../model/call-session.tsx';
 import { useCallees } from '../model/callees.ts';
 import { useCallTitle } from '../model/call-title.ts';
@@ -42,7 +42,10 @@ export function CallHost({
   return (
     <>
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {children}
+        {/* The page can't be reached by keyboard while the call covers it. */}
+        <div inert={session.expanded} className="contents">
+          {children}
+        </div>
         {session.callId && session.expanded && (
           <ExpandedCall
             callId={session.callId}
@@ -53,7 +56,7 @@ export function CallHost({
           />
         )}
       </div>
-      <CallBar workspace={workspace} viewer={viewer} mobile />
+      <CallBar workspace={workspace} viewer={viewer} floating />
       {session.callId && (
         <InCall
           key={session.callId}
@@ -108,15 +111,6 @@ function ExpandedCall({
   const title = useCallTitle(call, workspaceId, viewer.id);
   const callees = useCallees(call, workspaceId, viewer.id);
   const link = links.find(({ id }) => id === call?.linkId);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented && !isTypingTarget(event.target))
-        onMinimize();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onMinimize]);
 
   return (
     <div className="absolute inset-0 z-20">

@@ -27,6 +27,7 @@ export function CreateLinkDialog({
 }) {
   const [title, setTitle] = useState('');
   const [guestsAllowed, setGuestsAllowed] = useState(true);
+  const name = title.trim();
   const create = useMutation(
     orpc.callLinks.create.mutationOptions({
       onSuccess: (link) => {
@@ -44,7 +45,7 @@ export function CreateLinkDialog({
           className="grid gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (title.trim()) create.mutate({ workspaceId, title, guestsAllowed });
+            if (name) create.mutate({ workspaceId, title: name, guestsAllowed });
           }}
         >
           <DialogHeader>
@@ -64,7 +65,6 @@ export function CreateLinkDialog({
             <Checkbox
               checked={guestsAllowed}
               onCheckedChange={(checked) => setGuestsAllowed(checked)}
-              className="mt-0.5"
             />
             <span className="grid gap-0.5">
               <span className="text-sm">Let guests ask to join</span>
@@ -74,7 +74,7 @@ export function CreateLinkDialog({
             </span>
           </Label>
           <DialogFooter>
-            <Button type="submit" disabled={!title.trim() || create.isPending}>
+            <Button type="submit" disabled={!name} loading={create.isPending}>
               Create and copy link
             </Button>
           </DialogFooter>

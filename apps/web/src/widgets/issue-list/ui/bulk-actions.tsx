@@ -1,6 +1,6 @@
 import { CircleDashedIcon, SignalIcon, TagIcon, UserRoundIcon, XIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Button } from '@opencompany/ui/components/button';
 import {
   labelsQuery,
@@ -15,11 +15,15 @@ import { MemberAvatar, useMembers } from '@/entities/member';
 import type { Workspace } from '@/entities/workspace';
 import { OptionPicker } from '@/shared/ui';
 
-function Trigger({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+function Trigger({
+  icon,
+  children,
+  ...props
+}: ComponentProps<typeof Button> & { icon: ReactNode }) {
   return (
-    <Button variant="ghost" size="sm" className="gap-1.5">
+    <Button variant="ghost" size="sm" {...props}>
       {icon}
-      {children}
+      <span className="max-sm:sr-only">{children}</span>
     </Button>
   );
 }
@@ -54,7 +58,7 @@ export function BulkActions({
     <div
       role="toolbar"
       aria-label="Selected issues"
-      className="fixed bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-xl bg-popover p-1 pl-3 shadow-dialog md:left-[calc(50%+var(--sidebar-width)/2)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2"
+      className="fixed bottom-6 left-1/2 z-30 flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-1 rounded-xl bg-popover p-1 pl-3 shadow-dialog md:left-[calc(50%+var(--sidebar-width)/2)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2"
     >
       <span className="pr-2 text-sm font-medium tabular-nums">{issues.length} selected</span>
       {statuses.length > 0 && (
@@ -93,11 +97,11 @@ export function BulkActions({
         align="center"
         trigger={<Trigger icon={<UserRoundIcon />}>Assignee</Trigger>}
         options={[
-          { value: null, label: 'Unassigned', icon: <UserRoundIcon className="size-4" /> },
+          { value: null, label: 'Unassigned', icon: <UserRoundIcon /> },
           ...members.list.map((member) => ({
             value: member.userId,
             label: member.name,
-            icon: <MemberAvatar member={member} className="size-4" />,
+            icon: <MemberAvatar member={member} size="xs" />,
           })),
         ]}
         selected={() => false}

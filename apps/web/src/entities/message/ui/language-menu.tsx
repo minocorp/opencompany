@@ -34,7 +34,7 @@ export function LanguageMenu({
         {languageLabel(language)}
         <ChevronDownIcon data-icon="inline-end" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-h-80 min-w-40 overflow-y-auto">
+      <DropdownMenuContent align="end" className="max-h-80 overflow-y-auto">
         <DropdownMenuRadioGroup value={language} onValueChange={(value) => onChange(String(value))}>
           {codeLanguages.map((option) => (
             <DropdownMenuRadioItem key={option.id} value={option.id} closeOnClick>

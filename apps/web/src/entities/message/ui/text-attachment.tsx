@@ -32,8 +32,7 @@ export function TextAttachment({ file, onOpen }: { file: Attachment; onOpen: () 
         <FileTextIcon className="size-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 truncate text-sm font-medium">{file.name}</span>
         <span className="shrink-0 text-xs text-muted-foreground">{formatBytes(file.size)}</span>
-        <span className="flex-1" />
-        <LanguageMenu language={language} onChange={setLanguage} />
+        <LanguageMenu language={language} onChange={setLanguage} className="ml-auto" />
         <Button
           variant="ghost"
           size="icon-xs"

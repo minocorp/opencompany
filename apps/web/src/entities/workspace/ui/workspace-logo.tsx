@@ -1,25 +1,23 @@
-import { avatarGradient } from '@opencompany/ui/components/avatar';
-import { cn } from '@opencompany/ui/lib/utils';
+import type { ComponentProps } from 'react';
+import { Avatar, AvatarFallback, AvatarImage } from '@opencompany/ui/components/avatar';
 import type { Workspace } from '../api/workspaces.ts';
 import { logoUrl } from '../lib/address.ts';
 
+/** The workspace's logo as a rounded square, or its gradient when there is none or it fails. */
 export function WorkspaceLogo({
   workspace,
+  size,
   className,
 }: {
   workspace: Pick<Workspace, 'id' | 'name' | 'logoId'>;
+  size?: ComponentProps<typeof Avatar>['size'];
   className?: string;
 }) {
   const src = logoUrl(workspace);
-  if (src)
-    return (
-      <img src={src} alt="" className={cn('shrink-0 rounded-[28%] object-cover', className)} />
-    );
   return (
-    <span
-      aria-hidden
-      className={cn('shrink-0 rounded-[28%]', className)}
-      style={{ backgroundImage: avatarGradient(workspace.id) }}
-    />
+    <Avatar size={size} shape="square" className={className}>
+      {src && <AvatarImage src={src} alt="" />}
+      <AvatarFallback seed={workspace.id} />
+    </Avatar>
   );
 }

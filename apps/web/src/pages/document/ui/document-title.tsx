@@ -6,22 +6,16 @@ import { titleToSave } from '../lib/title.ts';
 
 const typingDelay = 600;
 
-export function DocumentTitle({
-  document,
-  onEnter,
-}: {
-  document: DocumentSummary;
-  onEnter: () => void;
-}) {
+export function DocumentTitle({ page, onEnter }: { page: DocumentSummary; onEnter: () => void }) {
   const update = useUpdateDocument();
-  const [draft, setDraft] = useState(document.title);
-  const [synced, setSynced] = useState(document.title);
+  const [draft, setDraft] = useState(page.title);
+  const [synced, setSynced] = useState(page.title);
   const [editing, setEditing] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const changed = useRef(false);
-  if (synced !== document.title && !editing) {
-    setSynced(document.title);
-    setDraft(document.title);
+  if (synced !== page.title && !editing) {
+    setSynced(page.title);
+    setDraft(page.title);
   }
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -29,8 +23,8 @@ export function DocumentTitle({
   const save = (value: string) => {
     clearTimeout(timer.current);
     changed.current = false;
-    const title = titleToSave(value, document.title);
-    if (title !== null) update(document, { title });
+    const title = titleToSave(value, page.title);
+    if (title !== null) update(page, { title });
   };
 
   return (
@@ -47,12 +41,12 @@ export function DocumentTitle({
         clearTimeout(timer.current);
         if (!changed.current) {
           // Nothing new to save, so show the saved title (a failed save rolled back).
-          setDraft(document.title);
-          setSynced(document.title);
+          setDraft(page.title);
+          setSynced(page.title);
           return;
         }
         save(draft);
-        setSynced(document.title);
+        setSynced(page.title);
       }}
       onChange={(event) => {
         const value = event.target.value.replaceAll('\n', '');

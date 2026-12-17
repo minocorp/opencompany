@@ -1,11 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PhoneIcon, PhoneOffIcon } from 'lucide-react';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { Button } from '@opencompany/ui/components/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { activeCallsQuery, callQuery, onCallSignal, type Call } from '@/entities/call';
 import { channelsQuery } from '@/entities/channel';
-import { MemberAvatar, unknownPerson, useMembers } from '@/entities/member';
+import { MemberAvatar, unknownPerson, UserAvatar, useMembers } from '@/entities/member';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { orpc } from '@/shared/api';
@@ -13,6 +11,7 @@ import { modifierKey } from '@/shared/lib';
 import { ringFor, startRinging } from '../lib/ring.ts';
 import { useCallSession } from '../model/call-session.tsx';
 import { useCallTitle } from '../model/call-title.ts';
+import { IconButton } from '@opencompany/ui/components/icon-button';
 
 export function IncomingCall({ workspace, viewer }: { workspace: Workspace; viewer: Viewer }) {
   const queryClient = useQueryClient();
@@ -111,47 +110,38 @@ function Ringing({
 
   return (
     <div
-      role="alertdialog"
-      aria-label={`${callerName} is calling`}
-      className="fixed right-4 bottom-4 z-50 flex w-80 items-center gap-3 rounded-xl bg-popover p-3 shadow-dialog animate-in fade-in-0 slide-in-from-bottom-2"
+      role="alert"
+      className="fixed top-4 left-1/2 z-50 flex w-80 max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-xl bg-popover p-3 shadow-dialog animate-in fade-in-0 slide-in-from-top-2"
     >
-      {caller && <MemberAvatar member={caller} className="size-10" />}
+      {caller ? (
+        <MemberAvatar member={caller} size="lg" />
+      ) : (
+        <UserAvatar name={callerName} kind="human" size="lg" />
+      )}
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{callerName} is calling</p>
         {title !== callerName && <p className="truncate text-xs text-muted-foreground">{title}</p>}
       </div>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              size="icon"
-              variant="destructive"
-              className="rounded-full"
-              aria-label="Decline"
-              onClick={reject}
-            />
-          }
-        >
-          <PhoneOffIcon />
-        </TooltipTrigger>
-        <TooltipContent>Decline (Esc)</TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              size="icon"
-              variant="success"
-              className="rounded-full"
-              aria-label="Join"
-              onClick={answer}
-            />
-          }
-        >
-          <PhoneIcon />
-        </TooltipTrigger>
-        <TooltipContent>Join ({modifierKey}↵)</TooltipContent>
-      </Tooltip>
+      <IconButton
+        label="Decline"
+        tooltip="Decline (Esc)"
+        size="icon"
+        variant="destructive"
+        className="rounded-full"
+        onClick={reject}
+      >
+        <PhoneOffIcon />
+      </IconButton>
+      <IconButton
+        label="Join"
+        tooltip={`Join (${modifierKey}↵)`}
+        size="icon"
+        variant="success"
+        className="rounded-full"
+        onClick={answer}
+      >
+        <PhoneIcon />
+      </IconButton>
     </div>
   );
 }

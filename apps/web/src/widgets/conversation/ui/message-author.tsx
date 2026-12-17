@@ -5,27 +5,36 @@ import {
   MemberAvatar,
   MemberProfile,
   StatusEmoji,
+  unknownBot,
   unknownPerson,
   UserAvatar,
   type Member,
 } from '@/entities/member';
 import type { Message } from '@/entities/message';
-import type { RowContext } from './message-row.tsx';
 
-type AuthorProps = { message: Message; author: Member | undefined; context: RowContext };
+/**
+ * Who wrote something: a webhook, a member, or nobody we know (`missing` says what to show
+ * then). The same pair serves messages and the private rows only the viewer sees.
+ */
+type AuthorProps = {
+  webhook: Message['webhook'];
+  author: Member | undefined;
+  workspace: { id: string; slug: string };
+  viewerId: string;
+  missing?: 'human' | 'bot';
+};
 
 function profile(
-  author: Member | undefined,
-  context: RowContext,
+  { author, workspace, viewerId }: AuthorProps,
   onOpen: (channelId: string) => void,
   trigger: ReactElement,
-  children?: ReactNode,
+  children: ReactNode,
 ) {
   return author ? (
     <MemberProfile
-      workspace={context.workspace}
+      workspace={workspace}
       member={author}
-      viewerId={context.viewerId}
+      viewerId={viewerId}
       onOpen={onOpen}
       trigger={trigger}
     >
@@ -36,54 +45,44 @@ function profile(
   );
 }
 
-export function MessageAvatar({ message, author, context }: AuthorProps) {
-  const openChannel = useOpenChannel(context.workspace.slug);
-  return message.webhook ? (
-    <UserAvatar
-      name={message.webhook.name}
-      kind="bot"
-      src={message.webhook.avatarUrl ?? undefined}
-      className="size-8"
-    />
-  ) : (
-    profile(
-      author,
-      context,
-      (channelId) => void openChannel(channelId),
-      <button
-        type="button"
-        aria-label={author ? `${author.name}’s profile` : 'Unknown member'}
-        className="block cursor-pointer rounded-md transition-opacity hover:opacity-85"
-      />,
-      author ? (
-        <MemberAvatar member={author} className="size-8" />
-      ) : (
-        <UserAvatar name="?" kind="human" className="size-8" />
-      ),
-    )
+export function MessageAvatar(props: AuthorProps) {
+  const { webhook, author, missing = 'human' } = props;
+  const openChannel = useOpenChannel(props.workspace.slug);
+  if (webhook)
+    return <UserAvatar name={webhook.name} kind="bot" src={webhook.avatarUrl ?? undefined} />;
+  return profile(
+    props,
+    (channelId) => void openChannel(channelId),
+    <button
+      type="button"
+      aria-label={author ? `${author.name}’s profile` : 'Unknown member'}
+      className="block cursor-pointer rounded-md transition-opacity hover:opacity-85"
+    />,
+    author ? <MemberAvatar member={author} /> : <UserAvatar name="?" kind={missing} />,
   );
 }
 
-export function MessageAuthor({ message, author, context }: AuthorProps) {
-  const openChannel = useOpenChannel(context.workspace.slug);
+export function MessageAuthor(props: AuthorProps) {
+  const { webhook, author, missing = 'human' } = props;
+  const openChannel = useOpenChannel(props.workspace.slug);
+  const bot = Boolean(webhook) || (author ? author.kind === 'bot' : missing === 'bot');
   return (
     <span className="inline-flex max-w-full items-center gap-1">
-      {message.webhook ? (
-        <span className="truncate">{message.webhook.name}</span>
+      {webhook ? (
+        <span className="truncate">{webhook.name}</span>
       ) : (
         profile(
-          author,
-          context,
+          props,
           (channelId) => void openChannel(channelId),
           <button
             type="button"
             aria-label={author?.name}
             className="cursor-pointer truncate hover:underline"
           />,
-          author?.name ?? unknownPerson,
+          author?.name ?? (missing === 'bot' ? unknownBot : unknownPerson),
         )
       )}
-      {(message.webhook || author?.kind === 'bot') && <BotBadge />}
+      {bot && <BotBadge />}
       {author && <StatusEmoji status={author.status} />}
     </span>
   );

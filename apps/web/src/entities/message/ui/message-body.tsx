@@ -12,7 +12,7 @@ const heading = ({ children }: { children?: ReactNode }) => (
 );
 
 const base: Components = {
-  p: ({ children }) => <p className="break-words whitespace-pre-wrap">{children}</p>,
+  p: ({ children }) => <p className="whitespace-pre-wrap">{children}</p>,
   ul: ({ children }) => <ul className="list-disc pl-5">{children}</ul>,
   ol: ({ children, start }) => (
     <ol className="list-decimal pl-5" start={start}>
@@ -20,7 +20,7 @@ const base: Components = {
     </ol>
   ),
   blockquote: ({ children }) => (
-    <blockquote className="border-l-2 pl-3 text-muted-foreground">{children}</blockquote>
+    <blockquote className="pl-4 text-muted-foreground">{children}</blockquote>
   ),
   pre: ({ children }) => (
     <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-code [&>code]:bg-transparent [&>code]:p-0">
@@ -37,9 +37,11 @@ const base: Components = {
   h5: heading,
   h6: heading,
   table: ({ children }) => (
-    <table className="border-collapse text-sm [&_td]:border [&_td]:px-2 [&_th]:border [&_th]:px-2">
-      {children}
-    </table>
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-sm [&_td]:px-2 [&_td]:py-1 [&_th]:bg-muted [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_th]:font-medium [&_tr:nth-child(even)]:bg-muted/40">
+        {children}
+      </table>
+    </div>
   ),
 };
 
@@ -78,7 +80,7 @@ export function MessageBody({
     },
   };
   return (
-    <div className="space-y-1.5 text-md">
+    <div className="space-y-1.5 text-md break-words">
       <Markdown remarkPlugins={plugins} rehypePlugins={rehypePlugins} components={components}>
         {body}
       </Markdown>

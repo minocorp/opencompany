@@ -1,1 +1,1 @@
-export { CreateAction, PageHeader, PageTab, ViewBar } from './ui/page-header.tsx';
+export { CreateAction, PageHeader, PageStatus, PageTab, ViewBar } from './ui/page-header.tsx';

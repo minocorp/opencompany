@@ -122,7 +122,7 @@ export function useChannelActions(channel: Channel, workspace: Workspace, viewer
         title={`Archive #${channel.name}?`}
         description="Nobody can post in it anymore. Its history stays readable."
         confirm="Archive channel"
-        onConfirm={() => archive.mutate(target)}
+        onConfirm={() => archive.mutateAsync(target)}
       />
     </>
   );

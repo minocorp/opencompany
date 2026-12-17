@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,6 +10,10 @@ import {
   AlertDialogTitle,
 } from './alert-dialog.tsx';
 
+/**
+ * Asks before an action. When `onConfirm` returns a promise, the dialog shows a spinner and
+ * stays open until it settles, closing only when it succeeds, so a failure can be retried.
+ */
 function ConfirmDialog({
   open,
   onOpenChange,
@@ -24,25 +28,36 @@ function ConfirmDialog({
   title: ReactNode;
   description: ReactNode;
   confirm: ReactNode;
-  onConfirm: () => void;
+  onConfirm: () => unknown;
   tone?: 'destructive' | 'default';
 }) {
+  const [pending, setPending] = useState(false);
+  const run = async () => {
+    setPending(true);
+    try {
+      await onConfirm();
+      onOpenChange(false);
+    } catch {
+      // The caller reports the failure; the dialog stays open to try again.
+    } finally {
+      setPending(false);
+    }
+  };
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!pending) onOpenChange(next);
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            variant={tone}
-            onClick={() => {
-              onConfirm();
-              onOpenChange(false);
-            }}
-          >
+          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+          <AlertDialogAction variant={tone} loading={pending} onClick={() => void run()}>
             {confirm}
           </AlertDialogAction>
         </AlertDialogFooter>

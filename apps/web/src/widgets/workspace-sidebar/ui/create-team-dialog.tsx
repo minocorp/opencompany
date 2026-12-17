@@ -21,6 +21,7 @@ const Schema = z.object({
 
 const suggestKey = (name: string) =>
   name
+    .normalize('NFKD')
     .toUpperCase()
     .replaceAll(/[^A-Z]/g, '')
     .slice(0, 3);

@@ -9,7 +9,7 @@ import {
   SearchIcon,
   SquarePenIcon,
 } from 'lucide-react';
-import { useState, type ComponentProps } from 'react';
+import { useState, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 import {
   Sidebar,
   SidebarContent,
@@ -22,6 +22,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@opencompany/ui/components/sidebar';
+import { Kbd } from '@opencompany/ui/components/kbd';
 import { activeCallsQuery, callsAvailableQuery } from '@/entities/call';
 import { channelLabel, channelsQuery, useOpenChannel, type Channel } from '@/entities/channel';
 import { teamsQuery } from '@/entities/issue';
@@ -29,12 +30,11 @@ import { nameLookup, useMembers, useOnline } from '@/entities/member';
 import { favoritesQuery } from '@/entities/favorite';
 import { inboxUnreadQuery } from '@/entities/inbox';
 import type { Viewer } from '@/entities/session';
-import type { Workspace } from '@/entities/workspace';
+import { TeamAvatar, type Workspace } from '@/entities/workspace';
 import { CallBar } from '@/features/call';
 import { CreateChannelDialog } from '@/features/create-channel';
 import { openCreateIssue } from '@/features/create-issue';
 import { useTitleBadge } from '@/shared/lib';
-import { avatarGradient } from '@opencompany/ui/components/avatar';
 import { cn } from '@opencompany/ui/lib/utils';
 import { byRecentActivity, needsAttention } from '../model/arrangement.ts';
 import { usePersistedSet } from '../model/persisted-set.ts';
@@ -45,12 +45,36 @@ import { CreateTeamDialog } from './create-team-dialog.tsx';
 import { FavoritesSection } from './favorites-section.tsx';
 import { NewDirectDialog } from './new-direct-dialog.tsx';
 import { PageTree } from './page-tree.tsx';
-import { SectionAction, SidebarSection } from './sidebar-section.tsx';
+import { SidebarIconButton } from './sidebar-icon-button.tsx';
+import { EmptyRow, SidebarSection } from './sidebar-section.tsx';
 import { UserMenu } from './user-menu.tsx';
 import { WorkspaceMenu } from './workspace-menu.tsx';
 
-const headerButton =
-  'flex size-7 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground [&>svg]:size-4';
+/** One of the sidebar's top links, with an optional badge on the right. */
+function NavItem({
+  link,
+  active,
+  onNavigate,
+  className,
+  badge,
+  children,
+}: {
+  link: ReactElement;
+  active: boolean;
+  onNavigate: () => void;
+  className?: string;
+  badge?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton isActive={active} render={link} onClick={onNavigate} className={className}>
+        {children}
+      </SidebarMenuButton>
+      {badge}
+    </SidebarMenuItem>
+  );
+}
 
 export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; viewer: Viewer }) {
   const navigate = useNavigate();
@@ -59,8 +83,8 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
   const { setOpenMobile } = useSidebar();
   const closeMobile = () => setOpenMobile(false);
   const { channelId, teamKey, documentId, identifier } = useParams({ strict: false });
-  const { data: teams = [] } = useQuery(teamsQuery(workspace.id));
-  const { data: channels = [] } = useQuery(channelsQuery(workspace.id));
+  const { data: teams = [], isPending: teamsPending } = useQuery(teamsQuery(workspace.id));
+  const { data: channels = [], isPending: channelsPending } = useQuery(channelsQuery(workspace.id));
   const { data: favorites = [] } = useQuery(favoritesQuery(workspace.id));
   const { data: callsAvailable } = useQuery(callsAvailableQuery());
   const { data: activeCalls = [] } = useQuery({
@@ -133,88 +157,83 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
     <Sidebar variant="inset">
       <SidebarHeader className="flex-row items-center gap-1">
         <WorkspaceMenu workspace={workspace} />
-        <Link
-          to="/$workspace/search"
-          params={params}
-          aria-label="Search"
-          title="Search"
-          className={headerButton}
+        <SidebarIconButton
+          label="Search"
+          nativeButton={false}
+          render={<Link to="/$workspace/search" params={params} />}
           onClick={closeMobile}
         >
           <SearchIcon />
-        </Link>
-        <button
-          type="button"
-          aria-label="New issue"
-          title="New issue C"
-          className={headerButton}
+        </SidebarIconButton>
+        <SidebarIconButton
+          label="New issue"
+          shortcut={<Kbd>C</Kbd>}
           onClick={() => {
             closeMobile();
             openCreateIssue();
           }}
         >
           <SquarePenIcon />
-        </button>
+        </SidebarIconButton>
       </SidebarHeader>
       <SidebarContent className="gap-0">
         <SidebarGroup className="py-1">
           <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                isActive={Boolean(matchRoute({ to: '/$workspace/inbox', params }))}
-                render={<Link to="/$workspace/inbox" params={params} />}
-                onClick={closeMobile}
-                className={cn(unread > 0 && 'font-semibold text-sidebar-foreground')}
-              >
-                <InboxIcon /> Inbox
-              </SidebarMenuButton>
-              {unread > 0 && (
-                <SidebarMenuBadge>
-                  <span
-                    role="img"
-                    aria-label="Unread"
-                    className="size-2 rounded-full bg-sidebar-primary"
-                  />
-                </SidebarMenuBadge>
+            <NavItem
+              link={<Link to="/$workspace/inbox" params={params} />}
+              active={Boolean(matchRoute({ to: '/$workspace/inbox', params }))}
+              onNavigate={closeMobile}
+              className={cn(unread > 0 && 'font-semibold text-sidebar-foreground')}
+              badge={
+                unread > 0 && (
+                  <SidebarMenuBadge>
+                    <span
+                      role="img"
+                      aria-label="Unread"
+                      className="size-2 rounded-full bg-sidebar-primary"
+                    />
+                  </SidebarMenuBadge>
+                )
+              }
+            >
+              <InboxIcon /> Inbox
+            </NavItem>
+            <NavItem
+              link={<Link to="/$workspace/issues" params={params} />}
+              active={Boolean(matchRoute({ to: '/$workspace/issues', params }))}
+              onNavigate={closeMobile}
+            >
+              <CircleUserRoundIcon /> My issues
+            </NavItem>
+            <NavItem
+              link={<Link to="/$workspace/projects" params={params} />}
+              active={Boolean(
+                matchRoute({ to: '/$workspace/projects', params }) ||
+                matchRoute({ to: '/$workspace/project/$projectId', params, fuzzy: true }),
               )}
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                isActive={Boolean(matchRoute({ to: '/$workspace/issues', params }))}
-                render={<Link to="/$workspace/issues" params={params} />}
-                onClick={closeMobile}
-              >
-                <CircleUserRoundIcon /> My issues
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                isActive={Boolean(
-                  matchRoute({ to: '/$workspace/projects', params }) ||
-                  matchRoute({ to: '/$workspace/project/$projectId', params, fuzzy: true }),
-                )}
-                render={<Link to="/$workspace/projects" params={params} />}
-                onClick={closeMobile}
-              >
-                <HexagonIcon /> Projects
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+              onNavigate={closeMobile}
+            >
+              <HexagonIcon /> Projects
+            </NavItem>
             {callsAvailable?.available && (
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  isActive={Boolean(matchRoute({ to: '/$workspace/calls', params }))}
-                  render={<Link to="/$workspace/calls" params={params} />}
-                  onClick={closeMobile}
-                >
-                  <HeadphonesIcon /> Calls
-                  {liveCalls > 0 && (
-                    <span className="ml-auto flex items-center gap-1 text-xs text-success">
-                      <span className="size-1.5 rounded-full bg-success" />
+              <NavItem
+                link={<Link to="/$workspace/calls" params={params} />}
+                active={Boolean(matchRoute({ to: '/$workspace/calls', params }))}
+                onNavigate={closeMobile}
+                badge={
+                  liveCalls > 0 && (
+                    <SidebarMenuBadge
+                      role="img"
+                      aria-label={`${liveCalls} live`}
+                      className="text-success"
+                    >
                       {liveCalls}
-                    </span>
-                  )}
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+                    </SidebarMenuBadge>
+                  )
+                }
+              >
+                <HeadphonesIcon /> Calls
+              </NavItem>
             )}
           </SidebarMenu>
         </SidebarGroup>
@@ -230,32 +249,32 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
           label="Teams"
           {...section('teams')}
           action={
-            <SectionAction label="Create team" onClick={() => setDialog('team')}>
+            <SidebarIconButton size="icon-xs" label="Create team" onClick={() => setDialog('team')}>
               <PlusIcon />
-            </SectionAction>
+            </SidebarIconButton>
           }
         >
           {teams.map((team) => (
-            <SidebarMenuItem key={team.id}>
-              <SidebarMenuButton
-                isActive={team.key === teamKey?.toUpperCase()}
-                render={
-                  <Link
-                    to="/$workspace/team/$teamKey"
-                    params={{ workspace: workspace.slug, teamKey: team.key }}
-                  />
-                }
-                onClick={closeMobile}
-              >
-                <span
-                  aria-hidden
-                  className="size-4 shrink-0 rounded-[28%]"
-                  style={{ backgroundImage: avatarGradient(team.id) }}
+            <NavItem
+              key={team.id}
+              link={
+                <Link
+                  to="/$workspace/team/$teamKey"
+                  params={{ workspace: workspace.slug, teamKey: team.key }}
                 />
-                <span className="truncate">{team.name}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+              }
+              active={team.key === teamKey?.toUpperCase()}
+              onNavigate={closeMobile}
+            >
+              <TeamAvatar team={team} />
+              <span className="truncate">{team.name}</span>
+            </NavItem>
           ))}
+          {!teamsPending && teams.length === 0 && (
+            <EmptyRow onClick={() => setDialog('team')}>
+              <PlusIcon /> Create a team
+            </EmptyRow>
+          )}
         </SidebarSection>
         <PageTree
           workspace={workspace}
@@ -267,6 +286,7 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
         <ChannelSections
           workspace={workspace}
           rooms={rooms}
+          loaded={!channelsPending}
           activeId={channelId}
           isCollapsed={(id) => collapsed.has(id)}
           onToggle={toggle}
@@ -279,12 +299,21 @@ export function WorkspaceSidebar({ workspace, viewer }: { workspace: Workspace; 
           {...section('directs')}
           peek={directPeek.length > 0 ? directPeek.map((channel) => renderChannel(channel)) : null}
           action={
-            <SectionAction label="New message" onClick={() => setDialog('direct')}>
+            <SidebarIconButton
+              size="icon-xs"
+              label="New message"
+              onClick={() => setDialog('direct')}
+            >
               <PlusIcon />
-            </SectionAction>
+            </SidebarIconButton>
           }
         >
           {directs.map((channel) => renderChannel(channel))}
+          {!channelsPending && directs.length === 0 && (
+            <EmptyRow onClick={() => setDialog('direct')}>
+              <PlusIcon /> New message
+            </EmptyRow>
+          )}
         </SidebarSection>
       </SidebarContent>
       <SidebarFooter>

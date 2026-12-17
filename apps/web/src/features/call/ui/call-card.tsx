@@ -7,6 +7,7 @@ import {
   PhoneOutgoingIcon,
 } from 'lucide-react';
 import { useState } from 'react';
+import { AvatarGroup, AvatarGroupCount } from '@opencompany/ui/components/avatar';
 import { Button } from '@opencompany/ui/components/button';
 import {
   Dialog,
@@ -54,6 +55,14 @@ const icons: Record<CallOutcome, typeof HeadphonesIcon> = {
   ended: HeadphonesIcon,
 };
 
+const avatarsShown = 4;
+
+function iconTone(live: boolean, outcome: CallOutcome) {
+  if (live) return 'bg-success/15 text-success';
+  if (outcome === 'missed') return 'bg-destructive/10 text-destructive';
+  return 'bg-muted text-muted-foreground';
+}
+
 /** The call's message in the conversation: one card that follows the call from ringing to over. */
 export function CallCard({
   call,
@@ -83,7 +92,7 @@ export function CallCard({
   const inside = session.callId === call.id;
   const shown = live ? call.presentIds : call.participantIds;
   const known = shown.flatMap((userId) => members.get(userId) ?? []);
-  const others = shown.length - known.length;
+  const hidden = shown.length - Math.min(known.length, avatarsShown);
   const Icon = icons[outcome];
 
   const detail = live
@@ -104,11 +113,7 @@ export function CallCard({
       <span
         className={cn(
           'flex size-8 shrink-0 items-center justify-center rounded-full',
-          live
-            ? 'bg-success/15 text-success'
-            : outcome === 'missed'
-              ? 'bg-destructive/10 text-destructive'
-              : 'bg-muted text-muted-foreground',
+          iconTone(live, outcome),
         )}
       >
         <Icon
@@ -123,20 +128,12 @@ export function CallCard({
         <p className="text-xs text-muted-foreground tabular-nums">{detail}</p>
       </div>
       {shown.length > 0 && !unheard && (
-        <div className="flex items-center -space-x-1.5">
-          {known.slice(0, 4).map((member) => (
-            <MemberAvatar
-              key={member.userId}
-              member={member}
-              className="size-6 ring-2 ring-background"
-            />
+        <AvatarGroup>
+          {known.slice(0, avatarsShown).map((member) => (
+            <MemberAvatar key={member.userId} member={member} size="sm" />
           ))}
-          {known.length > 4 || others > 0 ? (
-            <span className="flex h-6 min-w-6 items-center justify-center rounded-md bg-muted px-1 text-2xs font-medium ring-2 ring-background">
-              +{Math.max(known.length - 4, 0) + others}
-            </span>
-          ) : null}
-        </div>
+          {hidden > 0 && <AvatarGroupCount className="h-6 min-w-6">+{hidden}</AvatarGroupCount>}
+        </AvatarGroup>
       )}
       {!live && call.messageCount > 0 && (
         <Button
@@ -150,26 +147,25 @@ export function CallCard({
           {call.messageCount}
         </Button>
       )}
-      {live ? (
+      {live && (
         <Button
           size="sm"
           variant={inside ? 'secondary' : 'success'}
-          disabled={session.connecting}
+          loading={session.connecting}
           onClick={() => void session.join(call.id)}
         >
           {inside ? 'Open' : 'Join'}
         </Button>
-      ) : (
-        unheard && (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={session.connecting}
-            onClick={() => void session.start(channelId)}
-          >
-            {outcome === 'missed' ? 'Call back' : 'Call again'}
-          </Button>
-        )
+      )}
+      {!live && unheard && (
+        <Button
+          size="sm"
+          variant="outline"
+          loading={session.connecting}
+          onClick={() => void session.start(channelId)}
+        >
+          {outcome === 'missed' ? 'Call back' : 'Call again'}
+        </Button>
       )}
       {chatOpen && <CallChatDialog callId={call.id} onClose={() => setChatOpen(false)} />}
     </div>
@@ -183,11 +179,11 @@ function CallChatDialog({ callId, onClose }: { callId: string; onClose: () => vo
   );
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex h-[min(32rem,80vh)] flex-col gap-0 p-0">
-        <DialogHeader className="px-4 py-3">
+      <DialogContent>
+        <DialogHeader>
           <DialogTitle>Call chat</DialogTitle>
         </DialogHeader>
-        <CallChat callId={callId} people={people} readOnly />
+        <CallChat callId={callId} people={people} className="h-96" readOnly />
       </DialogContent>
     </Dialog>
   );

@@ -1,5 +1,6 @@
+import { cn } from '@opencompany/ui/lib/utils';
 import {
-  DueDatePicker,
+  isLate,
   LabelPicker,
   PriorityPicker,
   StatusPicker,
@@ -12,7 +13,7 @@ import { MemberPicker, unknownPerson, useMembers } from '@/entities/member';
 import { ProjectPicker } from '@/entities/project';
 import type { Workspace } from '@/entities/workspace';
 import { formatDate } from '@/shared/lib';
-import { Property } from '@/shared/ui';
+import { DateField, Property } from '@/shared/ui';
 
 export function IssueProperties({
   issue,
@@ -58,7 +59,13 @@ export function IssueProperties({
         />
       </Property>
       <Property label="Due date">
-        <DueDatePicker value={issue.dueDate} onChange={(dueDate) => update(issue, { dueDate })} />
+        <div className={cn(isLate(issue) && 'text-destructive')}>
+          <DateField
+            label="Due date"
+            value={issue.dueDate}
+            onChange={(dueDate) => update(issue, { dueDate })}
+          />
+        </div>
       </Property>
       <Property label="Project">
         <ProjectPicker

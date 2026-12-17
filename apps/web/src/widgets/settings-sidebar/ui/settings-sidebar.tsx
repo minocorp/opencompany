@@ -22,6 +22,8 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@opencompany/ui/components/sidebar';
+import { Kbd } from '@opencompany/ui/components/kbd';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import type { Viewer } from '@/entities/session';
 import { WorkspaceLogo, type Workspace } from '@/entities/workspace';
 import { CallBar } from '@/features/call';
@@ -52,7 +54,12 @@ export function SettingsSidebar({ workspace, viewer }: { workspace: Workspace; v
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Escape' || event.defaultPrevented || isTypingTarget(event.target)) return;
-      if (document.querySelector('[role="dialog"], [role="menu"], [role="listbox"]')) return;
+      if (
+        document.querySelector(
+          '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
+        )
+      )
+        return;
       void navigate({ href: back });
     }
     window.addEventListener('keydown', onKeyDown);
@@ -61,7 +68,7 @@ export function SettingsSidebar({ workspace, viewer }: { workspace: Workspace; v
 
   const group = (label: ReactNode, sections: typeof accountSections | typeof workspaceSections) => (
     <SidebarGroup>
-      <SidebarGroupLabel className="gap-2">{label}</SidebarGroupLabel>
+      <SidebarGroupLabel className="h-7 gap-2">{label}</SidebarGroupLabel>
       <SidebarMenu>
         {sections.map(({ to, label: name, icon: Icon }) => (
           <SidebarMenuItem key={to}>
@@ -83,14 +90,23 @@ export function SettingsSidebar({ workspace, viewer }: { workspace: Workspace; v
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton
-              render={<Link to={back} />}
-              onClick={closeMobile}
-              className="font-medium"
-              title="Back to app Esc"
-            >
-              <ChevronLeftIcon /> Back to app
-            </SidebarMenuButton>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <SidebarMenuButton
+                    render={<Link to={back} />}
+                    onClick={closeMobile}
+                    className="font-medium"
+                  />
+                }
+              >
+                <ChevronLeftIcon /> Back to app
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                Back to app
+                <Kbd>Esc</Kbd>
+              </TooltipContent>
+            </Tooltip>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
@@ -98,7 +114,7 @@ export function SettingsSidebar({ workspace, viewer }: { workspace: Workspace; v
         {viewer.kind === 'human' && group('Account', accountSections)}
         {group(
           <>
-            <WorkspaceLogo workspace={workspace} className="size-4" />
+            <WorkspaceLogo workspace={workspace} size="xs" />
             <span className="truncate">{workspace.name}</span>
           </>,
           workspaceSections,

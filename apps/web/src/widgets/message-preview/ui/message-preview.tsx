@@ -11,6 +11,18 @@ import {
 } from '@/entities/member';
 import { MessageAttachments, MessageBody, MessageView, type Message } from '@/entities/message';
 
+function PreviewAvatar({ message, author }: { message: Message; author: Member | undefined }) {
+  if (message.webhook)
+    return (
+      <UserAvatar
+        name={message.webhook.name}
+        kind="bot"
+        src={message.webhook.avatarUrl ?? undefined}
+      />
+    );
+  return author ? <MemberAvatar member={author} /> : <UserAvatar name="?" kind="human" />;
+}
+
 export function MessagePreview({
   message,
   place,
@@ -29,7 +41,7 @@ export function MessagePreview({
   return (
     <article
       className={cn(
-        'relative',
+        'relative hover:bg-muted/40',
         unread &&
           'before:absolute before:top-1/2 before:left-1.5 before:size-1.5 before:-translate-y-1/2 before:rounded-full before:bg-info',
       )}
@@ -41,43 +53,34 @@ export function MessagePreview({
       >
         {place}
       </button>
-      <MessageView
-        message={message}
-        avatar={
-          message.webhook ? (
-            <UserAvatar
-              name={message.webhook.name}
-              kind="bot"
-              src={message.webhook.avatarUrl ?? undefined}
-              className="size-8"
-            />
-          ) : author ? (
-            <MemberAvatar member={author} className="size-8" />
-          ) : (
-            <UserAvatar name="?" kind="human" className="size-8" />
-          )
-        }
-        author={
-          <span className="inline-flex items-center gap-1">
-            {message.webhook?.name ?? author?.name ?? unknownPerson}
-            {(message.webhook || author?.kind === 'bot') && <BotBadge />}
-            {author && <StatusEmoji status={author.status} />}
-          </span>
-        }
-        body={
-          <>
-            {message.body && (
-              <MessageBody
-                body={message.body}
-                mention={(userId) => (
-                  <span className="font-medium text-primary">@{nameOf(userId)}</span>
-                )}
-              />
-            )}
-            <MessageAttachments attachments={message.attachments} />
-          </>
-        }
-      />
+      <div inert>
+        <MessageView
+          message={message}
+          avatar={<PreviewAvatar message={message} author={author} />}
+          author={
+            <span className="inline-flex max-w-full items-center gap-1">
+              <span className="truncate">
+                {message.webhook?.name ?? author?.name ?? unknownPerson}
+              </span>
+              {(message.webhook || author?.kind === 'bot') && <BotBadge />}
+              {author && <StatusEmoji status={author.status} />}
+            </span>
+          }
+          body={
+            <>
+              {message.body && (
+                <MessageBody
+                  body={message.body}
+                  mention={(userId) => (
+                    <span className="font-medium text-primary">@{nameOf(userId)}</span>
+                  )}
+                />
+              )}
+              <MessageAttachments attachments={message.attachments} />
+            </>
+          }
+        />
+      </div>
     </article>
   );
 }

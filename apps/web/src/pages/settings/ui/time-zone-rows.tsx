@@ -34,13 +34,13 @@ export function TimeZoneRows({ viewer }: { viewer: Viewer }) {
       </SettingRow>
       <SettingRow label="Time zone">
         {automatic ? (
-          <span className="text-sm text-muted-foreground">
+          <span className="block truncate text-sm text-muted-foreground">
             {viewer.timeZone ? timeZoneLabel(viewer.timeZone) : 'Not set yet'}
           </span>
         ) : (
           <OptionPicker
             trigger={
-              <Button variant="outline" size="sm" className="w-56 justify-between font-normal">
+              <Button variant="field" className="w-56 max-w-full">
                 <span className="truncate">
                   {viewer.timeZone ? timeZoneLabel(viewer.timeZone) : 'Pick a time zone'}
                 </span>

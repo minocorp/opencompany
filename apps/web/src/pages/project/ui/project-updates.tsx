@@ -3,8 +3,8 @@ import { Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@opencompany/ui/components/button';
 import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
+import { ToggleGroup, ToggleGroupItem } from '@opencompany/ui/components/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
-import { cn } from '@opencompany/ui/lib/utils';
 import { MemberAvatar, unknownPerson, useMembers } from '@/entities/member';
 import { MessageBody } from '@/entities/message';
 import {
@@ -20,7 +20,7 @@ import { canManage, type Workspace } from '@/entities/workspace';
 import { RichTextField, useMessageRenderers } from '@/features/rich-text';
 import { orpc, toastError } from '@/shared/api';
 import { formatRelative, formatTimestamp } from '@/shared/lib';
-import { ActionsMenu, menuActions, Section } from '@/shared/ui';
+import { ActionsMenu, Loading, LoadError, menuActions, Section } from '@/shared/ui';
 
 export function ProjectUpdates({
   project,
@@ -31,13 +31,21 @@ export function ProjectUpdates({
   workspace: Workspace;
   viewer: Viewer;
 }) {
-  const { data: updates = [] } = useQuery(projectUpdatesQuery(project.id));
+  const updates = useQuery(projectUpdatesQuery(project.id));
   return (
     <Section title="Updates">
       <UpdateComposer project={project} workspace={workspace} viewer={viewer} />
-      {updates.map((update) => (
-        <UpdateCard key={update.id} update={update} workspace={workspace} viewer={viewer} />
-      ))}
+      {updates.isPending ? (
+        <Loading className="h-16" />
+      ) : updates.isLoadingError ? (
+        <LoadError className="py-6" onRetry={() => void updates.refetch()} />
+      ) : (
+        <div className="grid gap-6">
+          {updates.data.map((update) => (
+            <UpdateCard key={update.id} update={update} workspace={workspace} viewer={viewer} />
+          ))}
+        </div>
+      )}
     </Section>
   );
 }
@@ -81,31 +89,30 @@ function UpdateComposer({
         onSubmit={submit}
       />
       <div className="flex flex-wrap items-center gap-1">
-        <div role="radiogroup" aria-label="Health" className="-ml-2 flex gap-1">
+        <ToggleGroup
+          aria-label="Health"
+          value={[health]}
+          onValueChange={([next]) => {
+            const chosen = projectHealths.find(({ value }) => value === next);
+            if (chosen) setHealth(chosen.value);
+          }}
+        >
           {projectHealths.map(({ value, label, color }) => (
-            <Button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={health === value}
-              size="xs"
-              variant={health === value ? 'secondary' : 'ghost'}
-              className={cn(health !== value && 'text-muted-foreground')}
-              onClick={() => setHealth(value)}
-            >
+            <ToggleGroupItem key={value} value={value}>
               <span
                 aria-hidden
                 className="size-2 rounded-full"
                 style={{ backgroundColor: color }}
               />
               {label}
-            </Button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
         <Button
           size="sm"
           className="ml-auto"
-          disabled={!body.trim() || post.isPending}
+          disabled={!body.trim()}
+          loading={post.isPending}
           onClick={submit}
         >
           Post update
@@ -144,8 +151,8 @@ function UpdateCard({
   return (
     <article className="grid gap-2">
       <header className="flex items-center gap-2 text-sm">
-        {author && <MemberAvatar member={author} className="size-5" />}
-        <span className="font-medium">{author?.name ?? unknownPerson}</span>
+        {author && <MemberAvatar member={author} size="xs" />}
+        <span className="min-w-0 truncate font-medium">{author?.name ?? unknownPerson}</span>
         <HealthBadge health={update.health} />
         <Tooltip>
           <TooltipTrigger
@@ -178,7 +185,7 @@ function UpdateCard({
         title="Delete this update?"
         description="It is removed from the project for everyone."
         confirm="Delete"
-        onConfirm={() => remove.mutate({ updateId: update.id })}
+        onConfirm={() => remove.mutateAsync({ updateId: update.id })}
       />
     </article>
   );

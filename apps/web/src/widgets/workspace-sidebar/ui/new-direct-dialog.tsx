@@ -82,13 +82,9 @@ export function NewDirectDialog({
                 onSelect={() => toggle(member.userId)}
                 disabled={!selected.includes(member.userId) && selected.length >= 8}
               >
-                <MemberAvatar
-                  member={member}
-                  online={online.has(member.userId)}
-                  className="size-6"
-                />
+                <MemberAvatar member={member} online={online.has(member.userId)} size="xs" />
+                <span className="truncate">{member.name}</span>
                 <StatusEmoji status={member.status} />
-                {member.name}
                 {selected.includes(member.userId) && <CheckIcon className="ml-auto" />}
               </CommandItem>
             ))}
@@ -96,7 +92,8 @@ export function NewDirectDialog({
         </Command>
         <DialogFooter>
           <Button
-            disabled={selected.length === 0 || openDirect.isPending}
+            loading={openDirect.isPending}
+            disabled={selected.length === 0}
             onClick={() => void start()}
           >
             Open conversation

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { Field, FieldDescription, FieldLabel } from '@opencompany/ui/components/field';
+import { FieldDescription, FieldLegend, FieldSet } from '@opencompany/ui/components/field';
 import { orpc } from '@/shared/api';
+import { Loading, LoadError } from '@/shared/ui';
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact' });
 
@@ -8,11 +9,24 @@ const hours = (seconds: number) =>
   seconds < 3600 ? `${Math.round(seconds / 60)} min` : `${(seconds / 3600).toFixed(1)} h`;
 
 export function BotUsage({ botId }: { botId: string }) {
-  const { data: days } = useQuery({
+  const query = useQuery({
     ...orpc.bots.usage.queryOptions({ input: { botId, days: 14 } }),
     refetchOnMount: 'always',
   });
-  if (!days) return null;
+  const days = query.data;
+  if (!days)
+    return (
+      <FieldSet className="gap-1.5">
+        <FieldLegend variant="label" className="mb-0">
+          Usage
+        </FieldLegend>
+        {query.isLoadingError ? (
+          <LoadError className="p-2" onRetry={() => void query.refetch()} />
+        ) : (
+          <Loading className="h-32" />
+        )}
+      </FieldSet>
+    );
   const today = days.at(-1);
   const total = days.reduce(
     (sum, day) => ({
@@ -43,22 +57,32 @@ export function BotUsage({ botId }: { botId: string }) {
     ['In calls', hours(today?.voiceSeconds ?? 0), hours(total.voiceSeconds)],
   ];
   return (
-    <Field>
-      <FieldLabel>Usage</FieldLabel>
+    <FieldSet className="gap-1.5">
+      <FieldLegend variant="label" className="mb-0">
+        Usage
+      </FieldLegend>
       <table className="w-full text-sm">
         <thead className="text-left text-xs text-muted-foreground">
           <tr>
-            <th className="font-normal">What</th>
-            <th className="font-normal">Today (UTC)</th>
-            <th className="font-normal">14 days</th>
+            <th scope="col" className="py-1 pr-3 font-normal">
+              What
+            </th>
+            <th scope="col" className="py-1 pr-3 font-normal">
+              Today (UTC)
+            </th>
+            <th scope="col" className="py-1 font-normal">
+              14 days
+            </th>
           </tr>
         </thead>
         <tbody>
           {rows.map(([label, day, fortnight]) => (
             <tr key={label}>
-              <td className="py-0.5 text-muted-foreground">{label}</td>
-              <td className="tabular-nums">{day}</td>
-              <td className="tabular-nums">{fortnight}</td>
+              <th scope="row" className="py-1 pr-3 text-left font-normal text-muted-foreground">
+                {label}
+              </th>
+              <td className="py-1 pr-3 tabular-nums">{day}</td>
+              <td className="py-1 tabular-nums">{fortnight}</td>
             </tr>
           ))}
         </tbody>
@@ -66,6 +90,6 @@ export function BotUsage({ botId }: { botId: string }) {
       <FieldDescription>
         LLM tokens and cost appear when the bot reports them on its runs.
       </FieldDescription>
-    </Field>
+    </FieldSet>
   );
 }

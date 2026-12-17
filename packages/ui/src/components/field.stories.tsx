@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Button } from './button.tsx';
 import { Checkbox } from './checkbox.tsx';
 import {
   Field,
@@ -10,10 +11,29 @@ import {
   FieldLegend,
   FieldSeparator,
   FieldSet,
+  useFieldId,
 } from './field.tsx';
 import { Input } from './input.tsx';
 import { Switch } from './switch.tsx';
 import { Textarea } from './textarea.tsx';
+
+function PickerField() {
+  return (
+    <Field>
+      <FieldLabel>Category</FieldLabel>
+      <PickerButton />
+    </Field>
+  );
+}
+
+function PickerButton() {
+  const id = useFieldId();
+  return (
+    <Button id={id} variant="field">
+      General
+    </Button>
+  );
+}
 
 const meta = {
   title: 'Components/Field',
@@ -31,8 +51,8 @@ export const Form: Story = {
       <FieldDescription>How others see you in the workspace.</FieldDescription>
       <FieldGroup>
         <Field>
-          <FieldLabel htmlFor="field-name">Display name</FieldLabel>
-          <Input id="field-name" defaultValue="Ada" />
+          <FieldLabel>Display name</FieldLabel>
+          <Input defaultValue="Ada" />
         </Field>
         <Field data-invalid>
           <FieldLabel htmlFor="field-handle">Handle</FieldLabel>
@@ -44,6 +64,7 @@ export const Form: Story = {
           <Textarea id="field-bio" placeholder="What you work on" />
           <FieldDescription>Shown on your profile card.</FieldDescription>
         </Field>
+        <PickerField />
         <FieldSeparator />
         <Field orientation="horizontal">
           <FieldContent>
@@ -53,8 +74,8 @@ export const Form: Story = {
           <Switch id="field-mentions" defaultChecked />
         </Field>
         <Field orientation="horizontal">
-          <Checkbox id="field-digest" />
-          <FieldLabel htmlFor="field-digest">Send a weekly digest</FieldLabel>
+          <Checkbox />
+          <FieldLabel>Send a weekly digest</FieldLabel>
         </Field>
       </FieldGroup>
     </FieldSet>

@@ -21,7 +21,7 @@ const agentStates: Record<string, string> = {
   speaking: 'Speaking',
 };
 
-const avatarSize = 'size-[min(5rem,40cqmin)] text-lg';
+const avatarSize = 'size-[min(5rem,40cqmin)]';
 
 function Tile({ className, children }: { className?: string | undefined; children: ReactNode }) {
   return (
@@ -38,7 +38,7 @@ function Tile({ className, children }: { className?: string | undefined; childre
 
 function NameLabel({ children }: { children: ReactNode }) {
   return (
-    <span className="absolute bottom-2 left-2 flex max-w-[calc(100%-1rem)] items-center gap-1 rounded-md bg-black/55 px-1.5 py-0.5 text-xs font-medium text-white">
+    <span className="absolute bottom-2 left-2 flex max-w-[calc(100%-1rem)] items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-xs font-medium text-white">
       {children}
     </span>
   );
@@ -91,7 +91,7 @@ export function ParticipantTile({
       )}
       <NameLabel>
         {screen && <MonitorUpIcon className="size-3 shrink-0" />}
-        {!screen && microphoneMuted && <MicOffIcon className="size-3 shrink-0 text-red-300" />}
+        {!screen && microphoneMuted && <MicOffIcon className="size-3 shrink-0" />}
         {seat && !seat.listening && <EarOffIcon className="size-3 shrink-0 text-white/70" />}
         <span className="truncate">
           {screen ? `${name}’s screen` : name}

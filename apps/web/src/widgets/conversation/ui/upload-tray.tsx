@@ -20,14 +20,14 @@ export function UploadTray({
           className={cn(
             'group/upload relative flex h-14 max-w-56 items-center gap-2 rounded-lg bg-muted pr-3',
             item.preview ? 'w-14 pr-0' : 'pl-3',
-            item.status === 'failed' && 'ring-1 ring-destructive/50',
+            item.status === 'failed' && 'bg-destructive/10',
           )}
         >
           {item.preview ? (
             <img src={item.preview} alt={item.name} className="size-full rounded-md object-cover" />
           ) : (
             <>
-              <FileIcon className="size-5 shrink-0 text-muted-foreground" />
+              <FileIcon className="size-4 shrink-0 text-muted-foreground" />
               <span className="truncate text-xs">{item.name}</span>
             </>
           )}
@@ -38,7 +38,7 @@ export function UploadTray({
           )}
           {item.status === 'failed' && (
             <span className="absolute inset-0 flex items-center justify-center rounded-md bg-background/70 text-destructive">
-              <CircleAlertIcon className="size-5" />
+              <CircleAlertIcon className="size-4" />
             </span>
           )}
           <button

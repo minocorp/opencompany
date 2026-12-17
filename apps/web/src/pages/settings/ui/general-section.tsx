@@ -9,8 +9,7 @@ import {
   type Workspace,
 } from '@/entities/workspace';
 import { useAppForm } from '@/shared/form';
-import { PhotoField } from '@/shared/ui';
-import { SettingsSection } from './section.tsx';
+import { PhotoField, Section } from '@/shared/ui';
 
 const Schema = z.object({ name: WorkspaceName, slug: WorkspaceSlug });
 
@@ -36,11 +35,11 @@ export function GeneralSection({ workspace }: { workspace: Workspace }) {
     },
   });
 
-  const logo = <WorkspaceLogo workspace={workspace} className="size-16" />;
+  const logo = <WorkspaceLogo workspace={workspace} size="2xl" />;
 
   return (
-    <SettingsSection title="Identity" description="How the workspace appears to everyone in it.">
-      <div className="grid gap-6 p-4">
+    <Section title="Identity" description="How the workspace appears to everyone in it.">
+      <div className="grid gap-6">
         {manager ? (
           <PhotoField
             preview={logo}
@@ -52,9 +51,9 @@ export function GeneralSection({ workspace }: { workspace: Workspace }) {
         ) : (
           <div className="flex items-center gap-4">
             {logo}
-            <div>
-              <p className="font-medium">{workspace.name}</p>
-              <p className="text-sm text-muted-foreground">
+            <div className="min-w-0">
+              <p className="truncate font-medium">{workspace.name}</p>
+              <p className="truncate text-sm text-muted-foreground">
                 {location.host}/{workspace.slug}
               </p>
             </div>
@@ -83,6 +82,6 @@ export function GeneralSection({ workspace }: { workspace: Workspace }) {
           </form.AppForm>
         )}
       </div>
-    </SettingsSection>
+    </Section>
   );
 }

@@ -3,7 +3,7 @@ import { MonitorIcon, MoonIcon, SunIcon } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useState } from 'react';
 import { Switch } from '@opencompany/ui/components/switch';
-import { cn } from '@opencompany/ui/lib/utils';
+import { ToggleGroup, ToggleGroupItem } from '@opencompany/ui/components/toggle-group';
 import { callsAvailableQuery, devicePreference } from '@/entities/call';
 import { NotificationsSwitch, useNotificationsHint } from '@/features/push-notifications';
 import { desktop, modifierKey } from '@/shared/lib';
@@ -28,24 +28,19 @@ export function PreferencesSection() {
   return (
     <>
       <SettingsSection title="Appearance" description="Saved on this device.">
-        <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-3 p-4">
-          {themes.map(({ value, label, icon: Icon }) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={theme === value}
-              onClick={() => setTheme(value)}
-              className={cn(
-                'flex cursor-pointer flex-col items-center gap-2 rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground transition-colors hover:text-foreground',
-                theme === value && 'bg-accent font-medium text-foreground',
-              )}
-            >
-              <Icon className="size-5" />
-              {label}
-            </button>
-          ))}
-        </div>
+        <SettingRow label="Theme">
+          <ToggleGroup
+            aria-label="Theme"
+            value={[theme]}
+            onValueChange={(next) => next[0] && setTheme(next[0])}
+          >
+            {themes.map(({ value, label, icon: Icon }) => (
+              <ToggleGroupItem key={value} value={value}>
+                <Icon /> {label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </SettingRow>
       </SettingsSection>
       <SettingsSection title="Notifications" description="Saved on this device.">
         <SettingRow

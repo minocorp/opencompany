@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '@opencompany/ui/components/button';
 import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
 
+/** A destructive text button that asks first. `onConfirm` returns the mutation's promise. */
 export function ConfirmButton({
   label,
   title,
@@ -13,12 +14,12 @@ export function ConfirmButton({
   title: string;
   description: string;
   confirm: string;
-  onConfirm: () => void;
+  onConfirm: () => Promise<unknown>;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+      <Button size="sm" variant="ghost-destructive" onClick={() => setOpen(true)}>
         {label}
       </Button>
       <ConfirmDialog

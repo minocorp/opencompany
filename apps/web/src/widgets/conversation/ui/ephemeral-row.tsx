@@ -1,33 +1,19 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { EyeIcon } from 'lucide-react';
+import { Button } from '@opencompany/ui/components/button';
 import { Spinner } from '@opencompany/ui/components/spinner';
-import { BotBadge, MemberAvatar, unknownBot, UserAvatar, type Member } from '@/entities/member';
+import { unknownBot, type Member } from '@/entities/member';
 import { ephemeralsQuery, MessageView, type Ephemeral } from '@/entities/message';
 import { BotUi, isRenderable } from '@/features/bot-ui';
 import { useBotMarkdown } from '@/features/rich-text';
 import { orpc, toastError } from '@/shared/api';
 import { dismissPendingCall, type PendingCall } from '../model/pending-calls.ts';
-
-function BotAuthor({ member }: { member: Member | undefined }) {
-  return (
-    <span className="inline-flex max-w-full items-center gap-1">
-      <span className="truncate">{member?.name ?? unknownBot}</span>
-      <BotBadge />
-    </span>
-  );
-}
-
-const botAvatar = (member: Member | undefined) =>
-  member ? (
-    <MemberAvatar member={member} className="size-8" />
-  ) : (
-    <UserAvatar name="?" kind="bot" className="size-8" />
-  );
+import { MessageAuthor, MessageAvatar } from './message-author.tsx';
 
 function Privately({ tool, onDismiss }: { tool: string | null; onDismiss?: () => void }) {
   return (
     <span className="flex items-center gap-1.5">
-      <EyeIcon className="size-3 shrink-0" />
+      <EyeIcon className="size-4 shrink-0" />
       <span className="truncate">
         Only visible to you
         {tool && (
@@ -38,13 +24,9 @@ function Privately({ tool, onDismiss }: { tool: string | null; onDismiss?: () =>
         )}
       </span>
       {onDismiss && (
-        <button
-          type="button"
-          className="ml-auto shrink-0 cursor-pointer rounded px-1 hover:bg-muted hover:text-foreground"
-          onClick={onDismiss}
-        >
+        <Button variant="ghost" size="xs" className="ml-auto shrink-0" onClick={onDismiss}>
           Dismiss
-        </button>
+        </Button>
       )}
     </span>
   );
@@ -77,19 +59,24 @@ export function EphemeralRow({
       },
     }),
   );
-  const author = members.get(ephemeral.authorId);
+  const byline = {
+    webhook: null,
+    author: members.get(ephemeral.authorId),
+    workspace,
+    viewerId,
+    missing: 'bot',
+  } as const;
   return (
     <MessageView
       message={{ createdAt: ephemeral.createdAt, editedAt: null, deletedAt: null }}
-      audience="viewer"
       preface={
         <Privately
           tool={ephemeral.toolUse?.tool ?? null}
           onDismiss={() => dismiss.mutate({ ephemeralId: ephemeral.id })}
         />
       }
-      avatar={botAvatar(author)}
-      author={<BotAuthor member={author} />}
+      avatar={<MessageAvatar {...byline} />}
+      author={<MessageAuthor {...byline} />}
       body={
         ephemeral.ui && isRenderable(ephemeral.ui) ? (
           <BotUi
@@ -110,12 +97,17 @@ export function EphemeralRow({
 export function PendingCallRow({
   call,
   members,
+  workspace,
+  viewerId,
 }: {
   call: PendingCall;
   members: Map<string, Member>;
+  workspace: { id: string; slug: string };
+  viewerId: string;
 }) {
   const bot = members.get(call.botId);
   const name = bot?.name ?? unknownBot;
+  const byline = { webhook: null, author: bot, workspace, viewerId, missing: 'bot' } as const;
   const text =
     call.state === 'working'
       ? `${name} is working on it…`
@@ -125,18 +117,17 @@ export function PendingCallRow({
   return (
     <MessageView
       message={{ createdAt: call.startedAt, editedAt: null, deletedAt: null }}
-      audience="viewer"
       preface={
         <Privately
           tool={call.tool}
           {...(call.state !== 'working' && { onDismiss: () => dismissPendingCall(call.id) })}
         />
       }
-      avatar={botAvatar(bot)}
-      author={<BotAuthor member={bot} />}
+      avatar={<MessageAvatar {...byline} />}
+      author={<MessageAuthor {...byline} />}
       body={
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          {call.state === 'working' && <Spinner className="size-3.5" />}
+          {call.state === 'working' && <Spinner />}
           {text}
         </p>
       }

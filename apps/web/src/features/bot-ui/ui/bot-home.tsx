@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
+import { cn } from '@opencompany/ui/lib/utils';
 import { orpc } from '@/shared/api';
+import { contentColumn } from '@/shared/ui';
 import { AppFrame } from './app-frame.tsx';
 
 export function useBotHome(workspaceId: string, botId: string | null) {
@@ -20,7 +22,7 @@ export function BotHome({
   name: string;
 }) {
   return (
-    <div className="mx-auto w-full max-w-3xl p-4">
+    <div className={cn(contentColumn, 'py-4')}>
       <AppFrame
         botId={botId}
         resourceUri={resourceUri}

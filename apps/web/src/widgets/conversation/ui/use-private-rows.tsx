@@ -53,7 +53,14 @@ export function usePrivateRows({
           id: `call-${call.id}`,
           createdAt: call.startedAt,
           bare: true,
-          content: <PendingCallRow call={call} members={members} />,
+          content: (
+            <PendingCallRow
+              call={call}
+              members={members}
+              workspace={{ id, slug }}
+              viewerId={viewerId}
+            />
+          ),
         })),
     ].toSorted((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   }, [ephemerals, pendingCalls, messages, members, id, slug, viewerId, threadId]);

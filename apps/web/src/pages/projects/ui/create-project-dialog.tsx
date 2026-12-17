@@ -6,13 +6,14 @@ import {
   Dialog,
   DialogContent,
   DialogFooter,
+  DialogHeader,
   DialogTitle,
 } from '@opencompany/ui/components/dialog';
 import { MemberPicker } from '@/entities/member';
 import { ProjectIcon, projectStatuses, type ProjectStatus } from '@/entities/project';
 import type { Workspace } from '@/entities/workspace';
 import { orpc, toastError } from '@/shared/api';
-import { ButtonRow, DateField, OptionPicker } from '@/shared/ui';
+import { ButtonRow, DateField, objectTitle, OptionPicker } from '@/shared/ui';
 
 type Values = {
   name: string;
@@ -81,12 +82,14 @@ function CreateProjectForm({ workspace, onDone }: { workspace: Workspace; onDone
         submit();
       }}
     >
-      <DialogTitle className="text-sm font-normal text-muted-foreground">New project</DialogTitle>
+      <DialogHeader>
+        <DialogTitle>New project</DialogTitle>
+      </DialogHeader>
       <input
         aria-label="Project name"
         data-project-name
         placeholder="Project name"
-        className="field-focus -mx-2 rounded-lg bg-transparent px-2 text-lg font-semibold placeholder:text-muted-foreground/60"
+        className={objectTitle}
         value={values.name}
         maxLength={120}
         onChange={(event) => set({ name: event.target.value })}
@@ -94,12 +97,7 @@ function CreateProjectForm({ workspace, onDone }: { workspace: Workspace; onDone
       <ButtonRow>
         <OptionPicker
           placeholder="Set status…"
-          trigger={
-            <Button type="button" variant="ghost" size="sm" className="h-8 gap-2 px-2 font-normal">
-              <ProjectIcon status={values.status} />
-              {status.label}
-            </Button>
-          }
+          trigger={{ label: status.label, icon: <ProjectIcon status={values.status} /> }}
           options={projectStatuses.map(({ value, label }) => ({
             value,
             label,
@@ -127,7 +125,7 @@ function CreateProjectForm({ workspace, onDone }: { workspace: Workspace; onDone
         />
       </ButtonRow>
       <DialogFooter>
-        <Button type="submit" disabled={!values.name.trim() || create.isPending}>
+        <Button type="submit" disabled={!values.name.trim()} loading={create.isPending}>
           Create project
         </Button>
       </DialogFooter>
