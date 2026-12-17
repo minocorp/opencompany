@@ -19,5 +19,5 @@ export {
   formatElapsed,
   type CallOutcome,
 } from './lib/call.ts';
-export { devicePreference } from './model/devices.ts';
+export { devicePreference, useDevicePreference } from './model/devices.ts';
 export { declinedBy, handleCallEvent, onCallSignal } from './model/events.ts';

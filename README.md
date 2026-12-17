@@ -98,6 +98,7 @@ Each ten minutes of editing becomes a version that can be restored, and bots rea
 
 Calls run on a self-hosted [LiveKit](https://livekit.io) server (`docker compose up -d` starts one for development, configured in `livekit.yaml`).
 Browsers reach it through this server at `/rtc`, so only LiveKit's media ports need to be open to the internet: UDP 7882, with TCP 7881 as the fallback. Set `rtc.node_ip` (or `use_external_ip: true`) to the public address in production, and point its webhook at `/livekit/webhook`.
+Noise suppression runs in each browser: a small speech model ([GTCRN](https://github.com/Xiaobin-Rong/gtcrn)) filters typing, fans and other sounds out of the microphone before it is sent, so the server and LiveKit need nothing extra. People turn it off in Settings → Preferences or from the microphone menu in a call.
 A channel or conversation holds one call at a time; one in a direct conversation rings the others for 30 seconds and shows as missed if nobody picks up. Call links work like meeting rooms you can reuse; people outside the workspace join one as guests once a member lets them in, and guests can reach nothing else.
 
 ## Deploying on Kubernetes

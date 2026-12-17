@@ -6,7 +6,12 @@ import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import { Input } from '@opencompany/ui/components/input';
 import { Spinner } from '@opencompany/ui/components/spinner';
-import { callLinkQuery, devicePreference, type CallLinkLookup } from '@/entities/call';
+import {
+  callLinkQuery,
+  devicePreference,
+  useDevicePreference,
+  type CallLinkLookup,
+} from '@/entities/call';
 import { CallProvider, CallStage, JoinRequests, useCallSession } from '@/features/call';
 import { auth, client, errorMessage, orpc, toastError } from '@/shared/api';
 import { useDocumentTitle } from '@/shared/lib';
@@ -87,11 +92,9 @@ function Heading({ title, detail }: { title: string; detail: string }) {
 
 /** How you'll come in: a look at your camera, and whether your microphone and camera start on. */
 function DeviceSetup() {
-  const [preference, setPreference] = useState(devicePreference.get());
-  const toggle = (device: 'microphone' | 'camera') => {
+  const preference = useDevicePreference();
+  const toggle = (device: 'microphone' | 'camera') =>
     devicePreference.set({ [device]: !preference[device] });
-    setPreference(devicePreference.get());
-  };
   return (
     <div className="grid gap-3">
       <div className="flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-muted">
