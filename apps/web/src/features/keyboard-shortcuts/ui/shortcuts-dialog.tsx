@@ -39,6 +39,15 @@ const sections: { title: string; shortcuts: [string, string[]][] }[] = [
     ],
   },
   {
+    title: 'Calls',
+    shortcuts: [
+      ['Mute or unmute', [modifier, 'Shift', 'M']],
+      ['Answer a call', [modifier, 'Enter']],
+      ['Decline a call', ['Esc']],
+      ['Minimize the call', ['Esc']],
+    ],
+  },
+  {
     title: 'Writing',
     shortcuts: [
       ['Bold', [modifier, 'B']],

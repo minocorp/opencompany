@@ -13,6 +13,7 @@ export function MessageContent({ message, context }: { message: Message; context
       {message.call ? (
         <CallCard
           call={message.call}
+          channelId={message.channelId}
           starterId={message.authorId}
           viewerId={context.viewerId}
           members={context.members}

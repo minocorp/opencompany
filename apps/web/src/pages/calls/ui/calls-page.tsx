@@ -1,7 +1,17 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { CopyIcon, HeadphonesIcon, LinkIcon, PlusIcon, Trash2Icon, UsersIcon } from 'lucide-react';
+import {
+  CopyIcon,
+  HeadphonesIcon,
+  LinkIcon,
+  PhoneMissedIcon,
+  PhoneOutgoingIcon,
+  PlusIcon,
+  Trash2Icon,
+  UsersIcon,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@opencompany/ui/components/button';
+import { cn } from '@opencompany/ui/lib/utils';
 import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
 import {
   Empty,
@@ -16,14 +26,17 @@ import {
   callDuration,
   callLinksQuery,
   callLinkUrl,
+  callOutcome,
+  recentCallsQuery,
   type Call,
   type CallLink,
 } from '@/entities/call';
+import { channelsQuery, useOpenChannel } from '@/entities/channel';
 import type { Viewer } from '@/entities/session';
 import { canManage, type Workspace } from '@/entities/workspace';
 import { useCallSession, useCallTitle } from '@/features/call';
 import { orpc, toastError } from '@/shared/api';
-import { copyText, useDocumentTitle } from '@/shared/lib';
+import { copyText, formatRelative, useDocumentTitle } from '@/shared/lib';
 import { ActionsMenu, GroupHeading, Loading, LoadError, menuActions } from '@/shared/ui';
 import { CreateAction, PageHeader } from '@/widgets/page-header';
 import { CreateLinkDialog } from './create-link-dialog.tsx';
@@ -32,12 +45,14 @@ export function CallsPage({ workspace, viewer }: { workspace: Workspace; viewer:
   useDocumentTitle('Calls', workspace.name);
   const [creating, setCreating] = useState(false);
   const { data: active = [] } = useQuery(activeCallsQuery(workspace.id));
+  const { data: recent = [] } = useQuery(recentCallsQuery(workspace.id));
   const {
     data: links = [],
     isPending,
     isLoadingError,
     refetch,
   } = useQuery(callLinksQuery(workspace.id));
+  const empty = active.length === 0 && recent.length === 0 && links.length === 0;
 
   return (
     <div className="flex h-full flex-col">
@@ -60,13 +75,13 @@ export function CallsPage({ workspace, viewer }: { workspace: Workspace; viewer:
             className={active.length > 0 ? 'py-16' : 'h-full'}
             onRetry={() => void refetch()}
           />
-        ) : links.length === 0 ? (
-          <Empty className={active.length > 0 ? 'py-16' : 'h-full'}>
+        ) : empty ? (
+          <Empty className="h-full">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <LinkIcon />
+                <HeadphonesIcon />
               </EmptyMedia>
-              <EmptyTitle>No call links yet</EmptyTitle>
+              <EmptyTitle>No calls yet</EmptyTitle>
               <EmptyDescription>
                 Start quick calls from any channel or conversation. For meetings, make a link and
                 put it in the calendar invite.
@@ -79,10 +94,20 @@ export function CallsPage({ workspace, viewer }: { workspace: Workspace; viewer:
             </EmptyContent>
           </Empty>
         ) : (
-          <section aria-label="Call links">
-            <GroupHeading>Call links</GroupHeading>
-            {links.map((link) => (
-              <LinkRow key={link.id} link={link} workspace={workspace} viewer={viewer} />
+          links.length > 0 && (
+            <section aria-label="Call links">
+              <GroupHeading>Call links</GroupHeading>
+              {links.map((link) => (
+                <LinkRow key={link.id} link={link} workspace={workspace} viewer={viewer} />
+              ))}
+            </section>
+          )
+        )}
+        {recent.length > 0 && (
+          <section aria-label="Recent">
+            <GroupHeading>Recent</GroupHeading>
+            {recent.map((call) => (
+              <RecentRow key={call.id} call={call} workspace={workspace} viewer={viewer} />
             ))}
           </section>
         )}
@@ -126,10 +151,89 @@ function ActiveRow({
         size="xs"
         variant={inside ? 'secondary' : 'default'}
         disabled={session.connecting}
-        onClick={() => (inside ? session.setExpanded(true) : void session.join(call.id))}
+        onClick={() => void session.join(call.id)}
       >
         {inside ? 'Open' : 'Join'}
       </Button>
+    </div>
+  );
+}
+
+/** A call that's over: where it was, how it went, and a way back to its conversation. */
+function RecentRow({
+  call,
+  workspace,
+  viewer,
+}: {
+  call: Call;
+  workspace: Workspace;
+  viewer: Viewer;
+}) {
+  const session = useCallSession();
+  const openChannel = useOpenChannel(workspace.slug);
+  const { data: channels = [] } = useQuery(channelsQuery(workspace.id));
+  const title = useCallTitle(call, workspace.id, viewer.id);
+  const channel = channels.find(({ id }) => id === call.channelId);
+  const direct = channel?.kind === 'direct';
+  const outcome = callOutcome(
+    { ...call, live: false, joinedIds: call.participants.map(({ userId }) => userId), direct },
+    viewer.id,
+  );
+  const people = call.participants.length;
+  const detail =
+    outcome === 'missed'
+      ? 'Missed'
+      : outcome === 'unanswered'
+        ? 'No answer'
+        : `${callDuration(call.startedAt, call.endedAt)} · ${people} ${people === 1 ? 'person' : 'people'}`;
+  const Icon =
+    outcome === 'missed'
+      ? PhoneMissedIcon
+      : outcome === 'unanswered'
+        ? PhoneOutgoingIcon
+        : call.linkId
+          ? LinkIcon
+          : HeadphonesIcon;
+
+  return (
+    <div className="flex h-10 items-center gap-3 px-4 text-sm">
+      <Icon
+        className={cn(
+          'size-4',
+          outcome === 'missed' ? 'text-destructive' : 'text-muted-foreground',
+        )}
+      />
+      {channel ? (
+        <button
+          type="button"
+          className="min-w-0 flex-1 cursor-pointer truncate text-left font-medium hover:underline"
+          onClick={() =>
+            void openChannel(channel.id, call.cardMessageId ? { message: call.cardMessageId } : {})
+          }
+        >
+          {title}
+        </button>
+      ) : (
+        <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
+      )}
+      <span
+        className={cn(
+          'text-xs tabular-nums',
+          outcome === 'missed' ? 'text-destructive' : 'text-muted-foreground',
+        )}
+      >
+        {detail} · {formatRelative(call.startedAt)}
+      </span>
+      {direct && (
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={session.connecting}
+          onClick={() => void session.start(channel.id)}
+        >
+          Call
+        </Button>
+      )}
     </div>
   );
 }
@@ -144,12 +248,6 @@ function LinkRow({
   viewer: Viewer;
 }) {
   const session = useCallSession();
-  const enter = useMutation(
-    orpc.callLinks.enter.mutationOptions({
-      onSuccess: (call) => void session.join(call.id),
-      onError: toastError,
-    }),
-  );
   const update = useMutation(orpc.callLinks.update.mutationOptions({ onError: toastError }));
   const remove = useMutation(orpc.callLinks.delete.mutationOptions({ onError: toastError }));
   const [retiring, setRetiring] = useState(false);
@@ -193,8 +291,8 @@ function LinkRow({
       <Button
         size="xs"
         variant={inside ? 'secondary' : 'outline'}
-        disabled={enter.isPending || session.connecting}
-        onClick={() => (inside ? session.setExpanded(true) : enter.mutate({ code: link.code }))}
+        disabled={session.connecting}
+        onClick={() => void (inside ? session.setExpanded(true) : session.enter(link.code))}
       >
         {inside ? 'Open' : link.activeCallId ? 'Join' : 'Start'}
       </Button>

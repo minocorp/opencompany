@@ -17,13 +17,14 @@ import { Button } from '@opencompany/ui/components/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { cn } from '@opencompany/ui/lib/utils';
 import { callQuery, type CallParticipant } from '@/entities/call';
+import type { Member } from '@/entities/member';
 import { useBotPrivacy } from '../model/bot-privacy.ts';
 import { Captions } from './captions.tsx';
 import { CallChat } from './call-chat.tsx';
 import { CallControls } from './call-controls.tsx';
+import { Elapsed } from './elapsed.tsx';
 import { InviteBotButton } from './invite-bot-button.tsx';
-import { JoinRequests } from './join-requests.tsx';
-import { ParticipantTile } from './participant-tile.tsx';
+import { CalleeTile, ParticipantTile } from './participant-tile.tsx';
 
 function Notice({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
@@ -33,6 +34,17 @@ function Notice({ icon, children }: { icon: ReactNode; children: ReactNode }) {
     </Badge>
   );
 }
+
+/** A grid cell that fits its tile at 16:9, as large as the cell allows. */
+function Cell({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-0 min-w-0 items-center justify-center [container-type:size]">
+      {children}
+    </div>
+  );
+}
+
+const fitted = 'aspect-video w-[min(100cqw,calc(100cqh*16/9))]';
 
 function gridColumns(count: number) {
   if (count <= 1) return 'grid-cols-1';
@@ -46,6 +58,7 @@ export function CallStage({
   title,
   member,
   tools,
+  callees = [],
   onMinimize,
   onCopyLink,
 }: {
@@ -53,6 +66,8 @@ export function CallStage({
   title: string;
   member: boolean;
   tools?: ReactNode;
+  /** People a direct call is still ringing, shown as tiles until they pick up. */
+  callees?: Member[];
   onMinimize?: (() => void) | undefined;
   onCopyLink?: (() => void) | undefined;
 }) {
@@ -87,8 +102,18 @@ export function CallStage({
       className="flex size-full min-h-0 flex-col bg-background"
     >
       <header className="flex h-12 shrink-0 items-center gap-2 px-3">
-        <span className="size-2 rounded-full bg-success" aria-hidden />
-        <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{title}</h2>
+        <span
+          className={cn('size-2 rounded-full bg-success', callees.length > 0 && 'animate-pulse')}
+          aria-hidden
+        />
+        <h2 className="min-w-0 truncate text-sm font-medium">{title}</h2>
+        <span className="flex-1">
+          {callees.length > 0 ? (
+            <span className="text-xs text-muted-foreground">Calling…</span>
+          ) : (
+            call && <Elapsed since={call.startedAt} />
+          )}
+        </span>
         {privacy.botsListening && <Notice icon={<EarIcon />}>Bots can hear the call</Notice>}
         {call?.transcribing && <Notice icon={<FileTextIcon />}>Transcribing</Notice>}
         {privacy.botsPresent && (
@@ -110,9 +135,6 @@ export function CallStage({
             <TooltipContent>Bots only see your camera and screen while this is on</TooltipContent>
           </Tooltip>
         )}
-        <span className="text-xs text-muted-foreground tabular-nums">
-          {cameras.length} {cameras.length === 1 ? 'person' : 'people'}
-        </span>
         {member && call && <InviteBotButton call={call} />}
         {tools}
         {privacy.botsPresent && (
@@ -201,23 +223,28 @@ export function CallStage({
             </div>
           ) : (
             <div
-              className={cn('grid min-h-0 flex-1 auto-rows-fr gap-3', gridColumns(cameras.length))}
+              className={cn(
+                'grid min-h-0 flex-1 auto-rows-fr gap-3',
+                gridColumns(cameras.length + callees.length),
+              )}
             >
               {cameras.map((trackRef) => (
-                <ParticipantTile
-                  key={trackRef.participant.identity}
-                  trackRef={trackRef}
-                  {...tileProps(trackRef.participant.identity)}
-                />
+                <Cell key={trackRef.participant.identity}>
+                  <ParticipantTile
+                    trackRef={trackRef}
+                    {...tileProps(trackRef.participant.identity)}
+                    className={fitted}
+                  />
+                </Cell>
+              ))}
+              {callees.map((callee) => (
+                <Cell key={callee.userId}>
+                  <CalleeTile member={callee} className={fitted} />
+                </Cell>
               ))}
             </div>
           )}
           {captionsOn && <Captions people={people} />}
-          {member && call?.linkId && (
-            <div className="absolute top-5 right-5 w-80 max-w-[calc(100%-2.5rem)]">
-              <JoinRequests callId={callId} />
-            </div>
-          )}
           <div className="flex shrink-0 justify-center">
             <CallControls size="lg" />
           </div>

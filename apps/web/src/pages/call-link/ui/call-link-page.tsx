@@ -7,11 +7,12 @@ import { Button } from '@opencompany/ui/components/button';
 import { Input } from '@opencompany/ui/components/input';
 import { Spinner } from '@opencompany/ui/components/spinner';
 import { callLinkQuery, devicePreference, type CallLinkLookup } from '@/entities/call';
-import { CallProvider, CallStage, useCallSession } from '@/features/call';
+import { CallProvider, CallStage, JoinRequests, useCallSession } from '@/features/call';
 import { auth, client, errorMessage, orpc, toastError } from '@/shared/api';
 import { useDocumentTitle } from '@/shared/lib';
 import { AuthScreen, LoadingScreen } from '@/shared/ui';
 import { callToJoin } from '../lib/admission.ts';
+import { CameraPreview } from './camera-preview.tsx';
 
 export function CallLinkPage({ code }: { code: string }) {
   return (
@@ -59,6 +60,7 @@ function CallLink({ code }: { code: string }) {
           onMinimize={undefined}
           onCopyLink={undefined}
         />
+        {link.access === 'member' && <JoinRequests callId={session.callId} />}
       </main>
     );
 
@@ -83,34 +85,44 @@ function Heading({ title, detail }: { title: string; detail: string }) {
   );
 }
 
-function DeviceToggles() {
+/** How you'll come in: a look at your camera, and whether your microphone and camera start on. */
+function DeviceSetup() {
   const [preference, setPreference] = useState(devicePreference.get());
   const toggle = (device: 'microphone' | 'camera') => {
     devicePreference.set({ [device]: !preference[device] });
     setPreference(devicePreference.get());
   };
   return (
-    <div className="flex justify-center gap-2">
-      <Button
-        variant={preference.microphone ? 'default' : 'secondary'}
-        size="icon-lg"
-        className="rounded-full"
-        aria-label={preference.microphone ? 'Join muted' : 'Join with microphone on'}
-        aria-pressed={preference.microphone}
-        onClick={() => toggle('microphone')}
-      >
-        {preference.microphone ? <MicIcon /> : <MicOffIcon />}
-      </Button>
-      <Button
-        variant={preference.camera ? 'default' : 'secondary'}
-        size="icon-lg"
-        className="rounded-full"
-        aria-label={preference.camera ? 'Join with camera off' : 'Join with camera on'}
-        aria-pressed={preference.camera}
-        onClick={() => toggle('camera')}
-      >
-        {preference.camera ? <VideoIcon /> : <VideoOffIcon />}
-      </Button>
+    <div className="grid gap-3">
+      <div className="flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-muted">
+        {preference.camera ? (
+          <CameraPreview deviceId={preference.deviceIds.videoinput} />
+        ) : (
+          <p className="text-sm text-muted-foreground">Your camera is off</p>
+        )}
+      </div>
+      <div className="flex justify-center gap-2">
+        <Button
+          variant={preference.microphone ? 'default' : 'secondary'}
+          size="icon-lg"
+          className="rounded-full"
+          aria-label={preference.microphone ? 'Join muted' : 'Join with microphone on'}
+          aria-pressed={preference.microphone}
+          onClick={() => toggle('microphone')}
+        >
+          {preference.microphone ? <MicIcon /> : <MicOffIcon />}
+        </Button>
+        <Button
+          variant={preference.camera ? 'default' : 'secondary'}
+          size="icon-lg"
+          className="rounded-full"
+          aria-label={preference.camera ? 'Join with camera off' : 'Join with camera on'}
+          aria-pressed={preference.camera}
+          onClick={() => toggle('camera')}
+        >
+          {preference.camera ? <VideoIcon /> : <VideoOffIcon />}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -121,12 +133,6 @@ function Lobby({ code, link }: { code: string; link: CallLinkLookup }) {
   const [name, setName] = useState('');
   const [requestId, setRequestId] = useState<string | null>(null);
 
-  const enter = useMutation(
-    orpc.callLinks.enter.mutationOptions({
-      onSuccess: (call) => void session.join(call.id),
-      onError: toastError,
-    }),
-  );
   const knock = useMutation({
     mutationFn: async () => {
       if (link.access === 'anonymous') {
@@ -144,12 +150,8 @@ function Lobby({ code, link }: { code: string; link: CallLinkLookup }) {
   if (link.access === 'member')
     return (
       <div className="grid gap-4">
-        <DeviceToggles />
-        <Button
-          size="lg"
-          disabled={enter.isPending || session.connecting}
-          onClick={() => enter.mutate({ code })}
-        >
+        <DeviceSetup />
+        <Button size="lg" disabled={session.connecting} onClick={() => void session.enter(code)}>
           {link.activeCallId ? 'Join now' : 'Start the call'}
         </Button>
       </div>
@@ -178,7 +180,7 @@ function Lobby({ code, link }: { code: string; link: CallLinkLookup }) {
         knock.mutate();
       }}
     >
-      <DeviceToggles />
+      <DeviceSetup />
       {link.access === 'anonymous' && (
         <Input
           aria-label="Your name"

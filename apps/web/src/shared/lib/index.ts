@@ -1,4 +1,4 @@
-export { observeServerTime } from './clock.ts';
+export { now as serverNow, observeServerTime } from './clock.ts';
 export {
   formatBytes,
   formatDate,

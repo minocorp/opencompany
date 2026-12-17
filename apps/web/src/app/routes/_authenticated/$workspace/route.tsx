@@ -73,7 +73,13 @@ function WorkspaceLayout() {
           <WorkspaceSidebar workspace={workspace} viewer={viewer} />
         )}
         <SidebarInset className="min-h-0 overflow-hidden">
-          <Outlet />
+          <CallHost
+            workspace={workspace}
+            viewer={viewer}
+            tools={(call) => <BotToolsMenu workspaceId={call.workspaceId} callId={call.id} />}
+          >
+            <Outlet />
+          </CallHost>
         </SidebarInset>
         <CommandMenu workspace={workspace} viewer={viewer} />
         <ShortcutsHost />
@@ -91,11 +97,6 @@ function WorkspaceLayout() {
           )}
         />
         <BotFormHost workspaceId={workspace.id} markdown={markdown} />
-        <CallHost
-          workspace={workspace}
-          viewer={viewer}
-          tools={(call) => <BotToolsMenu workspaceId={call.workspaceId} callId={call.id} />}
-        />
       </SidebarProvider>
     </CallProvider>
   );
