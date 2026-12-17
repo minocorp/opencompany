@@ -26,7 +26,10 @@ const Env = z.object({
 export type Config = ReturnType<typeof loadConfig>;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
-  const parsed = Env.parse(env);
+  // An empty value, as `.env.example` leaves them, means the variable is not set.
+  const parsed = Env.parse(
+    Object.fromEntries(Object.entries(env).filter(([, value]) => value !== '')),
+  );
   return {
     production: parsed.NODE_ENV === 'production',
     port: parsed.PORT,
