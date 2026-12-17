@@ -112,7 +112,7 @@ The e2e tests open real windows, so run them in a VM or a spare desktop session.
 pnpm --filter @opencompany/docs dev
 ```
 
-The build writes plain files, so the site needs no server, and it fails on a dead link.
+The build writes plain files, so the site needs no server, and it fails on a dead link. `.github/workflows/docs.yml` previews pull requests and publishes the site with each release.
 
 ## Before you open a PR
 
