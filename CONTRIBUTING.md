@@ -22,6 +22,38 @@ pnpm --filter @opencompany/ui exec playwright install chromium
 Tooling lives in one place: `vite.config.ts` (lint, format, test, tasks, staged checks).
 Shared versions go in the `catalog` of `pnpm-workspace.yaml`.
 
+## Server
+
+`docker compose up -d` starts PostgreSQL 19 and LiveKit for development. The server needs PostgreSQL 18 or later. Vite serves the web app on `http://localhost:5173` and forwards API calls to the server on `http://localhost:3000`. In the Docker image the server also serves the built web app, so everything runs on one port.
+
+| Path             | For                              |
+| ---------------- | -------------------------------- |
+| `/rpc`           | the web client                   |
+| `/api`           | REST, docs at `/api`             |
+| `/mcp`           | bots and AI tools                |
+| `/oauth`         | tokens for AI apps on `/mcp`     |
+| `/.well-known`   | OAuth metadata for `/mcp`        |
+| `/auth`          | sign-up, sign-in, sign-out       |
+| `/collaboration` | live page editing (WebSocket)    |
+| `/files`         | attachments, checked per viewer  |
+| `/avatars`       | profile pictures                 |
+| `/hooks`         | incoming webhooks                |
+| `/rtc`           | call signalling, sent to LiveKit |
+| `/livekit`       | call events from LiveKit         |
+| `/health`        | liveness, `/health/ready` for DB |
+
+How the parts work:
+
+- **Live updates.** Events, presence, typing and page edits travel between server instances over PostgreSQL `LISTEN/NOTIFY`, so there is no Redis.
+- **Search** uses the `pg_trgm` extension, which ships with PostgreSQL. Migrations enable it.
+- **Push.** The server creates its web push keys on first use. Browsers need HTTPS or `localhost`.
+- **Attachments** that were never sent within a day, and those of deleted messages, are deleted every hour.
+- **Comments** on an issue are messages in a hidden channel, so mentions, attachments, reactions and push work as in chat.
+- **Pages** are edited together with [Yjs](https://yjs.dev) through [Hocuspocus](https://tiptap.dev/docs/hocuspocus) and stored in PostgreSQL. Bots read and write them as Markdown.
+- **Bot events** go over the event stream or as signed POSTs to an event URL.
+- **Calls** run on [LiveKit](https://livekit.io), configured for development in `livekit.yaml`. Browsers reach it through the server at `/rtc`, so only its media ports are open to the internet.
+- **Noise suppression** runs in the browser with a small speech model, [GTCRN](https://github.com/Xiaobin-Rong/gtcrn), before the microphone is sent.
+
 ## Web app
 
 `apps/web` follows [Feature-Sliced Design](https://fsd.how) 2.1. Layers, from top to bottom:
@@ -112,7 +144,7 @@ The e2e tests open real windows, so run them in a VM or a spare desktop session.
 pnpm --filter @opencompany/docs dev
 ```
 
-The build writes plain files, so the site needs no server, and it fails on a dead link.
+The build writes plain files, so the site needs no server, and it fails on a dead link. `.github/workflows/docs.yml` previews pull requests and publishes the site with each release.
 
 ## Before you open a PR
 
