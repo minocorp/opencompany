@@ -13,6 +13,7 @@ import {
 } from '@orpc/server/plugins';
 import { identify } from '../auth/actor.ts';
 import { sessionCookie } from '../auth/cookie.ts';
+import { converter } from '../orpc/json-schema.ts';
 import { router } from '../orpc/router.ts';
 import type { Context } from '../orpc/base.ts';
 import type { Services } from '../services.ts';
@@ -46,7 +47,7 @@ export function rpc(services: Services) {
 
 export function openApi(services: Services) {
   const spec = () =>
-    new OpenAPIGenerator().generate(router, {
+    new OpenAPIGenerator({ converters: [converter] }).generate(router, {
       base: { info: { title: 'opencompany', version: '0.0.0' } },
     });
   const handler = new OpenAPIHandler(router, {

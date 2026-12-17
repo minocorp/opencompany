@@ -32,6 +32,7 @@
     "@orpc/mcp": "catalog:",
     "@orpc/openapi": "catalog:",
     "@orpc/server": "catalog:",
+    "@orpc/zod": "catalog:",
     "croner": "11.1.0",
     "drizzle-orm": "catalog:",
     "fractional-indexing": "4.0.0",

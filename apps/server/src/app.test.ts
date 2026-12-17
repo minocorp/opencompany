@@ -246,6 +246,25 @@ describe('app', () => {
     });
   });
 
+  it('describes the whole API, dates included', async () => {
+    const response = await t.fetch('/api/spec.json');
+    expect(response.status).toBe(200);
+    const { paths } = (await response.json()) as {
+      paths: Record<string, Record<string, Record<string, unknown>>>;
+    };
+    const operations = Object.values(paths).flatMap((item) => Object.values(item));
+    expect(operations.length).toBeGreaterThan(150);
+    expect(paths['/runs/{runId}']!.patch).toMatchObject({
+      requestBody: {
+        content: {
+          'application/json': {
+            schema: { properties: { waitingUntil: { type: 'string', format: 'date-time' } } },
+          },
+        },
+      },
+    });
+  });
+
   describe('mcp', () => {
     it('challenges anonymous requests at the HTTP layer', async () => {
       const response = await t.fetch('/mcp', { method: 'POST' });
@@ -272,6 +291,10 @@ describe('app', () => {
       );
 
       expect(tools.map((tool) => tool.name)).not.toContain('events_subscribe');
+      expect(tools.find(({ name }) => name === 'runs_update')?.inputSchema).toMatchObject({
+        required: ['runId'],
+        properties: { waitingUntil: { type: 'string', format: 'date-time' } },
+      });
 
       const result = await mcp.callTool({ name: 'workspaces_list', arguments: {} });
       expect(result.structuredContent).toMatchObject({
