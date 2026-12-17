@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { MonitorIcon, MoonIcon, SunIcon } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useState } from 'react';
 import { Switch } from '@opencompany/ui/components/switch';
 import { ToggleGroup, ToggleGroupItem } from '@opencompany/ui/components/toggle-group';
-import { callsAvailableQuery, devicePreference } from '@/entities/call';
+import { callsAvailableQuery, devicePreference, useDevicePreference } from '@/entities/call';
+import { noiseFilterSupported } from '@/features/call';
 import { NotificationsSwitch, useNotificationsHint } from '@/features/push-notifications';
 import { desktop, modifierKey } from '@/shared/lib';
 import { SettingRow, SettingsSection } from './section.tsx';
@@ -19,11 +19,7 @@ export function PreferencesSection() {
   const { theme = 'system', setTheme } = useTheme();
   const hint = useNotificationsHint();
   const { data: calls } = useQuery(callsAvailableQuery());
-  const [devices, setDevices] = useState(devicePreference.get());
-  const setDevice = (device: 'microphone' | 'camera', on: boolean) => {
-    devicePreference.set({ [device]: on });
-    setDevices(devicePreference.get());
-  };
+  const devices = useDevicePreference();
 
   return (
     <>
@@ -57,7 +53,10 @@ export function PreferencesSection() {
         </SettingRow>
       </SettingsSection>
       {calls?.available && (
-        <SettingsSection title="Calls" description="How you join a call on this device.">
+        <SettingsSection
+          title="Calls"
+          description="How you join and sound in calls on this device."
+        >
           <SettingRow
             label="Join with microphone on"
             htmlFor="call-microphone"
@@ -66,16 +65,29 @@ export function PreferencesSection() {
             <Switch
               id="call-microphone"
               checked={devices.microphone}
-              onCheckedChange={(on) => setDevice('microphone', on)}
+              onCheckedChange={(microphone) => devicePreference.set({ microphone })}
             />
           </SettingRow>
           <SettingRow label="Join with camera on" htmlFor="call-camera">
             <Switch
               id="call-camera"
               checked={devices.camera}
-              onCheckedChange={(on) => setDevice('camera', on)}
+              onCheckedChange={(camera) => devicePreference.set({ camera })}
             />
           </SettingRow>
+          {noiseFilterSupported && (
+            <SettingRow
+              label="Noise suppression"
+              htmlFor="call-noise-suppression"
+              description="Filters typing, fans and other sounds around you out of your microphone."
+            >
+              <Switch
+                id="call-noise-suppression"
+                checked={devices.noiseSuppression}
+                onCheckedChange={(noiseSuppression) => devicePreference.set({ noiseSuppression })}
+              />
+            </SettingRow>
+          )}
         </SettingsSection>
       )}
     </>

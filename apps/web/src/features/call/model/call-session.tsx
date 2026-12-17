@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
 import { devicePreference } from '@/entities/call';
 import { client, orpc, toastError } from '@/shared/api';
 import { desktop } from '@/shared/lib';
+import { followNoiseSuppression } from './noise-suppression.ts';
 
 type CallSession = {
   room: Room;
@@ -85,6 +86,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
         queryKey: orpc.calls.get.key({ input: { callId: room.name } }),
       });
     const onPageLeave = () => void room.disconnect();
+    const unfollow = followNoiseSuppression(room);
     room.on(RoomEvent.Disconnected, onDisconnected);
     room.on(RoomEvent.DataReceived, onData);
     room.on(RoomEvent.ParticipantConnected, onPeople);
@@ -94,6 +96,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
     return () => {
       window.removeEventListener('pagehide', onPageLeave);
       window.removeEventListener('freeze', onPageLeave);
+      unfollow();
       room.off(RoomEvent.Disconnected, onDisconnected);
       room.off(RoomEvent.DataReceived, onData);
       room.off(RoomEvent.ParticipantConnected, onPeople);

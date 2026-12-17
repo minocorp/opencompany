@@ -1,17 +1,21 @@
 import { useMediaDeviceSelect } from '@livekit/components-react';
 import { ChevronUpIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@opencompany/ui/components/dropdown-menu';
-import { devicePreference } from '@/entities/call';
+import { devicePreference, useDevicePreference } from '@/entities/call';
+import { noiseFilterSupported } from '../lib/noise-filter.ts';
 
 const names: Record<MediaDeviceKind, string> = {
   audioinput: 'Microphone',
@@ -21,8 +25,19 @@ const names: Record<MediaDeviceKind, string> = {
 
 type Devices = { kind: MediaDeviceKind; select: ReturnType<typeof useMediaDeviceSelect> };
 
-/** Picks which microphone, speaker or camera the call uses; the pick is kept for next time. */
-function DeviceMenu({ label, groups }: { label: string; groups: Devices[] }) {
+/**
+ * Picks which microphone, speaker or camera the call uses; the pick is kept for next time.
+ * `children` adds settings below the devices, such as noise suppression.
+ */
+function DeviceMenu({
+  label,
+  groups,
+  children,
+}: {
+  label: string;
+  groups: Devices[];
+  children?: ReactNode;
+}) {
   const available = groups.filter(({ select }) => select.devices.length > 0);
   // With no device, or before permission is given, there is nothing to pick.
   if (available.length === 0) return null;
@@ -62,6 +77,7 @@ function DeviceMenu({ label, groups }: { label: string; groups: Devices[] }) {
             </DropdownMenuRadioGroup>
           </DropdownMenuGroup>
         ))}
+        {children}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -77,11 +93,29 @@ export function AudioDeviceMenu() {
         { kind: 'audioinput', select: input },
         { kind: 'audiooutput', select: output },
       ]}
-    />
+    >
+      {noiseFilterSupported && <NoiseSuppression />}
+    </DeviceMenu>
   );
 }
 
 export function CameraDeviceMenu() {
   const camera = useMediaDeviceSelect({ kind: 'videoinput' });
   return <DeviceMenu label="Camera" groups={[{ kind: 'videoinput', select: camera }]} />;
+}
+
+/** Filters typing, fans and other sounds out of the microphone. */
+function NoiseSuppression() {
+  const { noiseSuppression } = useDevicePreference();
+  return (
+    <>
+      <DropdownMenuSeparator />
+      <DropdownMenuCheckboxItem
+        checked={noiseSuppression}
+        onCheckedChange={(checked) => devicePreference.set({ noiseSuppression: checked })}
+      >
+        Noise suppression
+      </DropdownMenuCheckboxItem>
+    </>
+  );
 }
