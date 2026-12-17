@@ -4,14 +4,17 @@ import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@opencompany/ui/components/dropdown-menu';
-import { devicePreference } from '@/entities/call';
+import { devicePreference, useDevicePreference } from '@/entities/call';
+import { noiseFilterSupported } from '../lib/noise-filter.ts';
 
 const names: Record<MediaDeviceKind, string> = {
   audioinput: 'Microphone',
@@ -19,7 +22,10 @@ const names: Record<MediaDeviceKind, string> = {
   videoinput: 'Camera',
 };
 
-/** Picks which microphone, speaker or camera the call uses; the pick is kept for next time. */
+/**
+ * Picks which microphone, speaker or camera the call uses, and whether noise is filtered out of
+ * the microphone; the picks are kept for next time.
+ */
 export function DeviceMenu({ label, kinds }: { label: string; kinds: MediaDeviceKind[] }) {
   return (
     <DropdownMenu>
@@ -39,6 +45,7 @@ export function DeviceMenu({ label, kinds }: { label: string; kinds: MediaDevice
         {kinds.map((kind) => (
           <Devices key={kind} kind={kind} />
         ))}
+        {kinds.includes('audioinput') && noiseFilterSupported && <NoiseSuppression />}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -67,5 +74,20 @@ function Devices({ kind }: { kind: MediaDeviceKind }) {
         ))}
       </DropdownMenuRadioGroup>
     </DropdownMenuGroup>
+  );
+}
+
+function NoiseSuppression() {
+  const { noiseSuppression } = useDevicePreference();
+  return (
+    <>
+      <DropdownMenuSeparator />
+      <DropdownMenuCheckboxItem
+        checked={noiseSuppression}
+        onCheckedChange={(checked) => devicePreference.set({ noiseSuppression: checked })}
+      >
+        Noise suppression
+      </DropdownMenuCheckboxItem>
+    </>
   );
 }

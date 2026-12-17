@@ -4,6 +4,7 @@ import { useTheme } from 'next-themes';
 import { Switch } from '@opencompany/ui/components/switch';
 import { cn } from '@opencompany/ui/lib/utils';
 import { callsAvailableQuery, devicePreference, useDevicePreference } from '@/entities/call';
+import { noiseFilterSupported } from '@/features/call';
 import { NotificationsSwitch, useNotificationsHint } from '@/features/push-notifications';
 import { desktop, modifierKey } from '@/shared/lib';
 import { SettingRow, SettingsSection } from './section.tsx';
@@ -57,7 +58,10 @@ export function PreferencesSection() {
         </SettingRow>
       </SettingsSection>
       {calls?.available && (
-        <SettingsSection title="Calls" description="How you join a call on this device.">
+        <SettingsSection
+          title="Calls"
+          description="How you join and sound in calls on this device."
+        >
           <SettingRow
             label="Join with microphone on"
             htmlFor="call-microphone"
@@ -76,6 +80,19 @@ export function PreferencesSection() {
               onCheckedChange={(camera) => devicePreference.set({ camera })}
             />
           </SettingRow>
+          {noiseFilterSupported && (
+            <SettingRow
+              label="Noise suppression"
+              htmlFor="call-noise-suppression"
+              description="Filters typing, fans and other sounds around you out of your microphone."
+            >
+              <Switch
+                id="call-noise-suppression"
+                checked={devices.noiseSuppression}
+                onCheckedChange={(noiseSuppression) => devicePreference.set({ noiseSuppression })}
+              />
+            </SettingRow>
+          )}
         </SettingsSection>
       )}
     </>

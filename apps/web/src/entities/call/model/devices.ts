@@ -5,11 +5,18 @@ const key = 'opencompany:call-devices';
 type DevicePreference = {
   microphone: boolean;
   camera: boolean;
+  /** Filter background noise out of the microphone before others hear it. */
+  noiseSuppression: boolean;
   /** The microphone, camera and speaker picked on this device, by kind. */
   deviceIds: Partial<Record<MediaDeviceKind, string>>;
 };
 
-const fallback: DevicePreference = { microphone: true, camera: false, deviceIds: {} };
+const fallback: DevicePreference = {
+  microphone: true,
+  camera: false,
+  noiseSuppression: true,
+  deviceIds: {},
+};
 
 function read(): DevicePreference {
   try {
@@ -29,7 +36,7 @@ globalThis.addEventListener?.('storage', (event) => {
   if (event.key === key) store.set(read());
 });
 
-/** How calls start on this device. A change reaches every screen and the call at once. */
+/** How calls start and sound on this device. A change reaches every screen and the call at once. */
 export const devicePreference = {
   get: store.get,
   subscribe: store.subscribe,

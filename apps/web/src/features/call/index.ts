@@ -6,3 +6,4 @@ export { CallHost } from './ui/call-host.tsx';
 export { useCallTitle } from './model/call-title.ts';
 export { CallStage } from './ui/call-stage.tsx';
 export { StartCallButton } from './ui/start-call-button.tsx';
+export { noiseFilterSupported } from './lib/noise-filter.ts';
