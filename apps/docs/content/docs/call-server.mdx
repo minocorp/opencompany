@@ -1,0 +1,45 @@
+---
+title: Call server
+description: Set up LiveKit so people can talk.
+---
+
+Calls run on [LiveKit](https://livekit.io), which you host next to the server. Without it, everything else works and calls stay hidden.
+
+## With the Helm chart
+
+Set `livekit.enabled=true` and put `LIVEKIT_API_SECRET` in the secret. The chart connects the two for you. Then let these ports reach the node from the internet:
+
+| Port                            | For                               |
+| ------------------------------- | --------------------------------- |
+| UDP `30782` (`livekit.udpPort`) | Audio and video                   |
+| TCP `30781` (`livekit.tcpPort`) | The fallback where UDP is blocked |
+
+Browsers reach everything else through the server, so LiveKit needs no address of its own.
+
+## With your own LiveKit
+
+1. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` on the server.
+2. In LiveKit's configuration, send webhooks to `<PUBLIC_URL>/livekit/webhook`, signed with the same API key. The server learns from them who joined and left.
+3. Set `rtc.use_external_ip: true`, or `rtc.node_ip` to its public address.
+4. Open LiveKit's media ports, UDP `7882` and TCP `7881` in this example.
+
+```yaml title="livekit.yaml"
+port: 7880
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: true
+keys:
+  opencompany: a-secret-of-at-least-32-characters
+webhook:
+  api_key: opencompany
+  urls:
+    - https://company.example.com/livekit/webhook
+room:
+  empty_timeout: 30
+  departure_timeout: 10
+```
+
+## People connect but hear nothing
+
+The media ports are not reachable. Check the firewall of the node and of your cloud provider, and that LiveKit announces its public address.

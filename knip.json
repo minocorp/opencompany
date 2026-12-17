@@ -8,6 +8,9 @@
       "includeEntryExports": true,
       "ignoreDependencies": ["@typescript/typescript6", "emojibase-data"]
     },
+    "apps/docs": {
+      "entry": ["src/lib/llms.ts"]
+    },
     "apps/web": {
       "ignore": ["src/app/route-tree.gen.ts"],
       "entry": ["steiger.config.ts", "public/sw.js"],

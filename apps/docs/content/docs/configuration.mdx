@@ -1,0 +1,67 @@
+---
+title: Configuration
+description: Every environment variable the server reads.
+---
+
+On Kubernetes, put secrets in the chart's secret and everything else under `env` in the chart's values. An empty value counts as not set.
+
+## Server
+
+| Variable       | Default                 | Meaning                                                          |
+| -------------- | ----------------------- | ---------------------------------------------------------------- |
+| `DATABASE_URL` | required                | PostgreSQL connection string, version 18 or later                |
+| `PUBLIC_URL`   | `http://localhost:3000` | The address people open. Requests from other origins are refused |
+| `PORT`         | `3000`                  | Port to listen on                                                |
+| `LOG_LEVEL`    | `info`                  | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`   |
+| `WEB_ROOT`     | unset                   | Folder with the built web app. The Docker image sets it          |
+
+## Accounts
+
+| Variable               | Default | Meaning                                                        |
+| ---------------------- | ------- | -------------------------------------------------------------- |
+| `SIGN_UP`              | `open`  | `invite` lets only the first person and invited people sign up |
+| `GOOGLE_CLIENT_ID`     | unset   | Google OAuth client ID                                         |
+| `GOOGLE_CLIENT_SECRET` | unset   | Its client secret                                              |
+
+### Google sign-in
+
+Create an OAuth client of type **Web application** in Google Cloud, with the redirect URI `<PUBLIC_URL>/auth/google/callback`. **Continue with Google** appears once both variables are set.
+
+Someone who already has an account with the same email first has to connect Google in **Settings → Security**, or reset their password by email. This stops anyone from claiming an address by signing up with it first.
+
+## Mail
+
+| Variable    | Default           | Meaning                                                           |
+| ----------- | ----------------- | ----------------------------------------------------------------- |
+| `SMTP_URL`  | unset             | Mail server, such as `smtps://user:password@smtp.example.com:465` |
+| `MAIL_FROM` | `no-reply@<host>` | Sender of the mail                                                |
+
+The server sends mail to reset passwords.
+
+## Files
+
+| Variable              | Default      | Meaning                                                       |
+| --------------------- | ------------ | ------------------------------------------------------------- |
+| `MAX_UPLOAD_MB`       | `50`         | Largest attachment, up to `1024`                              |
+| `STORAGE_DIR`         | `data/files` | Folder for files. `/app/data/files` in the Docker image       |
+| `S3_BUCKET`           | unset        | Keep files in this bucket instead                             |
+| `S3_ENDPOINT`         | AWS          | Another S3-compatible service, such as Cloudflare R2 or MinIO |
+| `S3_FORCE_PATH_STYLE` | `false`      | `true` for services that need path-style URLs, such as MinIO  |
+
+S3 credentials come from the usual AWS variables (`AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) or an attached IAM role. If you run more than one server, use S3 so that each sees the same files.
+
+## Calls
+
+| Variable             | Default | Meaning                                                               |
+| -------------------- | ------- | --------------------------------------------------------------------- |
+| `LIVEKIT_URL`        | unset   | Address the server uses to reach LiveKit. Calls are hidden without it |
+| `LIVEKIT_API_KEY`    | unset   | LiveKit API key                                                       |
+| `LIVEKIT_API_SECRET` | unset   | LiveKit API secret, 32 characters or more                             |
+
+See [Call server](/docs/call-server).
+
+## Bots
+
+| Variable         | Default  | Meaning                                                                           |
+| ---------------- | -------- | --------------------------------------------------------------------------------- |
+| `BOT_EVENT_URLS` | `public` | `any` also sends bot events to private addresses, such as inside your own network |

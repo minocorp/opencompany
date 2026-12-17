@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.react.json",
+  "compilerOptions": {
+    "types": ["vite-plus/client", "node"],
+    "paths": {
+      "@opencompany/ui/*": ["../../packages/ui/src/*"]
+    }
+  },
+  "include": ["src", "scripts", "vite.config.ts"]
+}

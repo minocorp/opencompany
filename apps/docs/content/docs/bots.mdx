@@ -1,0 +1,56 @@
+---
+title: Bots
+description: Add integrations and AI agents as members of your workspace.
+---
+
+A bot is a member with its own name, picture and permissions. People mention it, message it directly, assign issues to it and invite it to calls, the same way they would a person.
+
+## Add a bot
+
+You need to be an owner or admin.
+
+1. Go to **Settings → Bots** and select **Create bot**.
+2. Select **Create key** and copy the key. It is shown only once.
+3. Give the key to the program that runs the bot.
+4. Add the bot to a channel with `/invite`, or send it a direct message.
+
+## Approve what it can do
+
+A bot asks for the access it needs. When it asks for more than you approved, **Settings** next to the bot shows what is new, with **Approve** and **Reject**. Until you decide, the bot keeps running with the access it had.
+
+In the same place you can limit how many API calls a bot makes in a day, how many tasks it runs at once and how many minutes it spends in calls.
+
+## Work with a bot
+
+- **Mention it** in a channel, or send it a direct message.
+- **Type `/`** to see the commands that bots in the channel offer.
+- **Assign an issue** to it.
+- **Use its buttons and forms** in messages it sends.
+
+While a bot works on something longer, it shows its steps. The person who asked for it, owners and admins can stop it there.
+
+## Build a bot
+
+Bots are written in TypeScript with `opencompany.js`:
+
+```ts
+import { createClient } from 'opencompany.js';
+import { serve } from 'opencompany.js/bot';
+
+const connection = { url: 'https://company.example.com', token: process.env.BOT_TOKEN! };
+const client = createClient(connection);
+
+await serve(connection, {
+  handle: async (event, { idempotencyKey }) => {
+    if (event.type !== 'message.created' || !event.data.reasons?.includes('mention')) return;
+    await client.messages.send(
+      { channelId: event.data.channel.id, threadId: event.data.message.id, body: 'On it' },
+      { context: { idempotencyKey: idempotencyKey('reply') } },
+    );
+  },
+});
+```
+
+The [opencompany.js guide](https://github.com/minocorp/opencompany/tree/main/packages/sdk#readme) covers events, tools, message UI, documents and calls.
+
+To only post messages from another service, a [webhook](/docs/webhooks) is simpler.
