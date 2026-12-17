@@ -34,20 +34,18 @@ export function SuggestedEditMenu({ editor }: { editor: Editor }) {
         type="button"
         size="sm"
         variant="ghost"
-        className="h-7 gap-1"
         onClick={() => suggestion && settleSuggestion(editor, 'accept', suggestion.ranges)}
       >
-        <CheckIcon className="size-3.5" />
+        <CheckIcon />
         Accept
       </Button>
       <Button
         type="button"
         size="sm"
         variant="ghost"
-        className="h-7 gap-1"
         onClick={() => suggestion && settleSuggestion(editor, 'reject', suggestion.ranges)}
       >
-        <XIcon className="size-3.5" />
+        <XIcon />
         Reject
       </Button>
     </BubbleMenu>

@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { Avatar as AvatarPrimitive } from '@base-ui/react/avatar';
+import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@opencompany/ui/lib/utils';
 
 const hues = [25, 60, 95, 150, 185, 220, 250, 280, 310, 345];
@@ -24,21 +25,42 @@ function avatarGradient(seed: string) {
 const badgeCutout =
   'group-has-data-[slot=avatar-badge]/avatar:[mask:radial-gradient(22%_22%_at_85%_85%,transparent_98%,#000_100%)]';
 
+/**
+ * People are circles; bots and workspaces are `square`. `xs` is the 16px leading glyph of a row.
+ */
+const avatarVariants = cva('group/avatar relative flex shrink-0 select-none', {
+  variants: {
+    size: {
+      xs: 'size-4',
+      sm: 'size-6',
+      default: 'size-8',
+      lg: 'size-10',
+      xl: 'size-12',
+      '2xl': 'size-16',
+    },
+    shape: {
+      circle: 'rounded-full',
+      square: 'rounded-[28%]',
+    },
+  },
+  defaultVariants: {
+    size: 'default',
+    shape: 'circle',
+  },
+});
+
 function Avatar({
   className,
   size = 'default',
+  shape = 'circle',
   ...props
-}: AvatarPrimitive.Root.Props & {
-  size?: 'default' | 'sm' | 'lg';
-}) {
+}: AvatarPrimitive.Root.Props & VariantProps<typeof avatarVariants>) {
   return (
     <AvatarPrimitive.Root
       data-slot="avatar"
       data-size={size}
-      className={cn(
-        'group/avatar @container relative flex size-8 shrink-0 rounded-full select-none data-[size=lg]:size-10 data-[size=sm]:size-6',
-        className,
-      )}
+      data-shape={shape}
+      className={cn(avatarVariants({ size, shape }), className)}
       {...props}
     />
   );
@@ -58,6 +80,7 @@ function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
   );
 }
 
+/** A gradient seeded by the id, or a muted square holding an icon. Never letters. */
 function AvatarFallback({
   className,
   seed,
@@ -67,7 +90,7 @@ function AvatarFallback({
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"
       className={cn(
-        'flex size-full items-center justify-center rounded-[inherit] bg-muted text-[length:max(0.5rem,38cqi)] leading-none font-medium text-muted-foreground [&>svg]:size-[55%]',
+        'flex size-full items-center justify-center rounded-[inherit] bg-muted text-muted-foreground [&>svg]:size-[55%]',
         badgeCutout,
         className,
       )}
@@ -90,12 +113,13 @@ function AvatarBadge({ className, ...props }: React.ComponentProps<'span'>) {
   );
 }
 
+/** Overlapping avatars, each cut out of the background behind it. */
 function AvatarGroup({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="avatar-group"
       className={cn(
-        'group/avatar-group flex -space-x-2 *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background',
+        'group/avatar-group flex -space-x-1.5 *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background',
         className,
       )}
       {...props}
@@ -103,4 +127,26 @@ function AvatarGroup({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
-export { Avatar, AvatarImage, AvatarFallback, AvatarGroup, AvatarBadge, avatarGradient };
+/** The "+3" after the avatars a group has no room for. */
+function AvatarGroupCount({ className, ...props }: React.ComponentProps<'span'>) {
+  return (
+    <span
+      data-slot="avatar-group-count"
+      className={cn(
+        'relative inline-flex shrink-0 items-center justify-center rounded-full bg-muted px-1.5 text-2xs font-medium text-muted-foreground tabular-nums ring-2 ring-background',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export {
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
+  AvatarGroup,
+  AvatarGroupCount,
+  AvatarBadge,
+  avatarGradient,
+};

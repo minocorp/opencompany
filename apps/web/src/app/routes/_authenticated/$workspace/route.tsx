@@ -22,6 +22,7 @@ import {
   useRememberAppLocation,
 } from '@/widgets/settings-sidebar';
 import { WorkspaceSidebar } from '@/widgets/workspace-sidebar';
+import { RouteNotFound } from '../../../entrypoint/route-status.tsx';
 import { useWorkspaceEvents } from '../../../realtime/index.ts';
 
 export const Route = createFileRoute('/_authenticated/$workspace')({
@@ -32,11 +33,7 @@ export const Route = createFileRoute('/_authenticated/$workspace')({
     return { workspace };
   },
   component: WorkspaceLayout,
-  notFoundComponent: ({ data }) => (
-    <main className="flex min-h-svh items-center justify-center text-sm text-muted-foreground">
-      {data === 'workspace' ? 'Workspace not found.' : 'Page not found.'}
-    </main>
-  ),
+  notFoundComponent: RouteNotFound,
 });
 
 function WorkspaceLayout() {

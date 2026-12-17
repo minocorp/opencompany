@@ -3,7 +3,6 @@ import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import type { Channel } from '@/entities/channel';
 import { issueQuery } from '@/entities/issue';
-import type { Member } from '@/entities/member';
 import { toastError } from '@/shared/api';
 import {
   isComplete,
@@ -14,9 +13,7 @@ import {
   type SlashCommand,
 } from '../model/commands.ts';
 import { useSlashCommands } from '../model/use-slash-commands.ts';
-import { CommandForm } from './command-form.tsx';
 import type { ComposerAssist, ComposerControls } from './composer.tsx';
-import { CommandHint, SlashMenu } from './slash-menu.tsx';
 
 const typingName = /^\/([a-z0-9_-]*)$/i;
 
@@ -24,13 +21,11 @@ export function useSlashAssist({
   workspaceId,
   channel,
   threadId,
-  members,
   send,
 }: {
   workspaceId: string;
   channel: Channel;
   threadId: string | null;
-  members: Map<string, Member>;
   send: (body: string) => void;
 }) {
   const queryClient = useQueryClient();
@@ -104,17 +99,17 @@ export function useSlashAssist({
       }
       return false;
     },
-    overlay: menuOpen ? (
-      <SlashMenu
-        commands={matches}
-        highlighted={active}
-        members={members}
-        onHighlight={setHighlighted}
-        onChoose={choose}
-      />
-    ) : (
-      hinted && hinted.options.length > 0 && <CommandHint command={hinted} />
-    ),
+    suggestion: menuOpen
+      ? {
+          kind: 'menu',
+          commands: matches,
+          highlighted: active,
+          onHighlight: setHighlighted,
+          onChoose: choose,
+        }
+      : hinted && hinted.options.length > 0
+        ? { kind: 'hint', command: hinted }
+        : null,
   };
 
   const intercept = (plain: string): 'message' | 'handled' | 'keep' => {
@@ -148,22 +143,19 @@ export function useSlashAssist({
     return true;
   };
 
-  const commandForm = form && (
-    <CommandForm
-      key={form.command.key}
-      workspaceId={workspaceId}
-      command={form.command}
-      initial={form.initial}
-      onCancel={() => {
-        setForm(null);
-        window.requestAnimationFrame(() => controls.current?.setText(`/${form.command.name} `));
-      }}
-      onDone={() => {
-        setForm(null);
-        window.requestAnimationFrame(() => controls.current?.setText(''));
-      }}
-    />
-  );
+  const commandForm = form && {
+    workspaceId,
+    command: form.command,
+    initial: form.initial,
+    onCancel: () => {
+      setForm(null);
+      window.requestAnimationFrame(() => controls.current?.setText(`/${form.command.name} `));
+    },
+    onDone: () => {
+      setForm(null);
+      window.requestAnimationFrame(() => controls.current?.setText(''));
+    },
+  };
 
-  return { assist, controls, submit, commandForm };
+  return { assist, controls, submit, form: commandForm };
 }

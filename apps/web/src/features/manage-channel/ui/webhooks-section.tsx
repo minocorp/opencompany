@@ -7,7 +7,9 @@ import { Input } from '@opencompany/ui/components/input';
 import { UserAvatar } from '@/entities/member';
 import { orpc, toastError, type Outputs } from '@/shared/api';
 import { formatDate } from '@/shared/lib';
-import { ActionsMenu, CopyField, PhotoField } from '@/shared/ui';
+import { ActionsMenu, CopyField, PhotoField, Section } from '@/shared/ui';
+
+const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
 type Webhook = Outputs['webhooks']['list'][number];
 
@@ -73,14 +75,13 @@ function WebhookRow({
   return (
     <li className="grid gap-3 py-2">
       <div className="flex items-center gap-3">
-        <UserAvatar name={webhook.name} kind="bot" src={photoOf(webhook)} className="size-8" />
+        <UserAvatar name={webhook.name} kind="bot" src={photoOf(webhook)} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{webhook.name}</p>
           <p className="text-xs text-muted-foreground">Created {formatDate(webhook.createdAt)}</p>
         </div>
         <ActionsMenu
           label={`${webhook.name} options`}
-          className="min-w-40"
           actions={[
             { label: 'Edit', icon: PencilIcon, onSelect: () => setEditing(true) },
             { label: 'New URL', icon: RefreshCwIcon, onSelect: () => setReplacing(true) },
@@ -96,14 +97,7 @@ function WebhookRow({
       {editing && (
         <div className="grid gap-3 rounded-lg bg-muted/50 p-3">
           <PhotoField
-            preview={
-              <UserAvatar
-                name={webhook.name}
-                kind="bot"
-                src={photoOf(webhook)}
-                className="size-12"
-              />
-            }
+            preview={<UserAvatar name={webhook.name} kind="bot" src={photoOf(webhook)} size="xl" />}
             hasPhoto={Boolean(webhook.avatarId)}
             busy={setAvatar.isPending || removeAvatar.isPending}
             onUpload={(file) => setAvatar.mutate({ ...target, file })}
@@ -121,7 +115,7 @@ function WebhookRow({
                 save();
               }}
             />
-            <Button type="button" size="sm" onClick={save}>
+            <Button type="button" onClick={save}>
               Done
             </Button>
           </div>
@@ -133,7 +127,7 @@ function WebhookRow({
         title={`Replace the URL for ${webhook.name}?`}
         description="The current URL stops working right away. Update anything that posts to it."
         confirm="Replace URL"
-        onConfirm={() => regenerate.mutate(target)}
+        onConfirm={() => regenerate.mutateAsync(target)}
       />
       <ConfirmDialog
         open={deleting}
@@ -141,7 +135,7 @@ function WebhookRow({
         title={`Delete ${webhook.name}?`}
         description="Its URL stops working. Messages it posted stay."
         confirm="Delete webhook"
-        onConfirm={() => remove.mutate(target)}
+        onConfirm={() => remove.mutateAsync(target)}
       />
     </li>
   );
@@ -171,21 +165,19 @@ export function WebhooksSection({ channelId }: { channelId: string }) {
   };
 
   return (
-    <section className="grid gap-2 pt-4">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <h3 className="text-md font-semibold">Webhooks</h3>
-          <p className="text-xs text-muted-foreground">
-            Let other services post here by sending {'{"text": "…"}'} to a URL.
-          </p>
-        </div>
-        {naming === null && (
+    <Section
+      title="Webhooks"
+      count={webhooks.length}
+      description={`Let other services post here by sending {"text": "…"} to a URL.`}
+      action={
+        naming === null && (
           <Button type="button" size="sm" variant="outline" onClick={() => setNaming('')}>
             <PlusIcon />
             New webhook
           </Button>
-        )}
-      </div>
+        )
+      }
+    >
       {naming !== null && (
         <div className="flex gap-2">
           <Input
@@ -193,7 +185,7 @@ export function WebhooksSection({ channelId }: { channelId: string }) {
             placeholder="Name, like GitHub or Uptime"
             value={naming}
             maxLength={80}
-            ref={(element) => element?.focus()}
+            ref={focusOnMount}
             onChange={(event) => setNaming(event.currentTarget.value)}
             onKeyDown={(event) => {
               if (event.nativeEvent.isComposing) return;
@@ -209,8 +201,8 @@ export function WebhooksSection({ channelId }: { channelId: string }) {
           />
           <Button
             type="button"
-            size="sm"
-            disabled={!naming.trim() || create.isPending}
+            loading={create.isPending}
+            disabled={!naming.trim()}
             onClick={submit}
           >
             Create
@@ -230,6 +222,6 @@ export function WebhooksSection({ channelId }: { channelId: string }) {
           ))}
         </ul>
       )}
-    </section>
+    </Section>
   );
 }

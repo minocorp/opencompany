@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { RefreshCwIcon, Settings2Icon } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@opencompany/ui/components/button';
+import { Progress } from '@opencompany/ui/components/progress';
 import {
   Empty,
   EmptyContent,
@@ -25,8 +26,8 @@ import { useTeam, type Team } from '@/entities/issue';
 import type { Workspace } from '@/entities/workspace';
 import { CycleSettingsDialog } from './cycle-settings-dialog.tsx';
 import { useDocumentTitle } from '@/shared/lib';
-import { GroupHeading, Loading, LoadError, NotFound } from '@/shared/ui';
-import { PageHeader, PageTab } from '@/widgets/page-header';
+import { GroupHeading, Loading, LoadError } from '@/shared/ui';
+import { PageHeader, PageStatus, PageTab } from '@/widgets/page-header';
 
 const sections: { phase: CyclePhase; title: string }[] = [
   { phase: 'current', title: 'Current' },
@@ -35,14 +36,21 @@ const sections: { phase: CyclePhase; title: string }[] = [
 ];
 
 export function CyclesPage({ workspace, teamKey }: { workspace: Workspace; teamKey: string }) {
-  const { team, isPending } = useTeam(workspace.id, teamKey);
+  const { team, query } = useTeam(workspace.id, teamKey);
   useDocumentTitle(team && `${team.name} cycles`, workspace.name);
   const [configuring, setConfiguring] = useState(false);
   const cycles = useQuery({ ...cyclesQuery(team?.id ?? ''), enabled: Boolean(team) });
 
-  if (isPending) return <Loading />;
   if (!team)
-    return <NotFound title="Team not found">There is no team with the key {teamKey}.</NotFound>;
+    return (
+      <PageStatus
+        query={query}
+        notFound={{
+          title: 'Team not found',
+          description: `There is no team with the key ${teamKey}.`,
+        }}
+      />
+    );
 
   const list = cycles.data ?? [];
   const byPhase = Map.groupBy(list, (cycle) => phaseOf(cycle));
@@ -63,7 +71,15 @@ export function CyclesPage({ workspace, teamKey }: { workspace: Workspace; teamK
             >
               Issues
             </PageTab>
-            <PageTab active aria-current="page">
+            <PageTab
+              active
+              render={
+                <Link
+                  to="/$workspace/team/$teamKey/cycles"
+                  params={{ workspace: workspace.slug, teamKey: team.key }}
+                />
+              }
+            >
               Cycles
             </PageTab>
           </>
@@ -103,9 +119,13 @@ export function CyclesPage({ workspace, teamKey }: { workspace: Workspace; teamK
             return (
               <section key={phase} aria-label={title}>
                 <GroupHeading>{title}</GroupHeading>
-                {ordered.map((cycle) => (
-                  <CycleRow key={cycle.id} cycle={cycle} team={team} workspace={workspace} />
-                ))}
+                <ul>
+                  {ordered.map((cycle) => (
+                    <li key={cycle.id}>
+                      <CycleRow cycle={cycle} team={team} workspace={workspace} />
+                    </li>
+                  ))}
+                </ul>
               </section>
             );
           })
@@ -123,20 +143,22 @@ function CycleRow({ cycle, team, workspace }: { cycle: Cycle; team: Team; worksp
     <Link
       to="/$workspace/team/$teamKey/cycle/$number"
       params={{ workspace: workspace.slug, teamKey: team.key, number: String(cycle.number) }}
-      className="flex h-10 items-center gap-3 px-4 text-sm hover:bg-muted/60"
+      className="flex h-9 items-center gap-3 px-4 text-sm hover:bg-muted/60"
     >
       <CycleIcon phase={phase} progress={percent / 100} />
-      <span className="w-20 font-medium">{cycleName(cycle)}</span>
+      <span className="w-24 shrink-0 truncate font-medium">{cycleName(cycle)}</span>
       <span className="min-w-0 flex-1 truncate text-muted-foreground">{cycleRange(cycle)}</span>
       <span className="hidden w-40 items-center gap-2 sm:flex">
-        <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-          <span className="block h-full bg-primary" style={{ width: `${percent}%` }} />
-        </span>
+        <Progress
+          value={cycle.completed}
+          max={cycle.scope}
+          aria-label={`${cycleName(cycle)} progress`}
+        />
         <span className="w-9 text-right text-xs text-muted-foreground tabular-nums">
           {percent}%
         </span>
       </span>
-      <span className="w-20 text-right text-xs text-muted-foreground tabular-nums">
+      <span className="w-24 shrink-0 truncate text-right text-xs text-muted-foreground tabular-nums">
         {cycle.completed}/{cycle.scope} done
       </span>
     </Link>

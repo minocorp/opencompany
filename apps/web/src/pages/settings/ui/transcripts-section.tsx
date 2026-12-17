@@ -41,7 +41,7 @@ export function TranscriptsSection({ workspace }: { workspace: Workspace }) {
       <SettingRow label="Keep transcripts">
         <OptionPicker
           trigger={
-            <Button variant="outline" size="sm" className="w-56 justify-between font-normal">
+            <Button variant="field" className="w-56 max-w-full">
               <span className="truncate">{label}</span>
               <ChevronsUpDownIcon className="text-muted-foreground" />
             </Button>

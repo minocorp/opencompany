@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, type PointerEvent } from '
 import { cn } from '@opencompany/ui/lib/utils';
 import type { Attachment } from '../api/messages.ts';
 import { fileUrl } from '../lib/files.ts';
+import { ViewerBackdrop } from './viewer-backdrop.tsx';
 import { useZoomKeys, ZoomControls, type Zoom } from './zoom-controls.tsx';
 
 type View = { scale: number; x: number; y: number };
@@ -20,6 +21,7 @@ export function ImageZoom({ file, onDismiss }: { file: Attachment; onDismiss: ()
   const [view, setView] = useState<View | null>(null);
   const [dragging, setDragging] = useState(false);
   const [smooth, setSmooth] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const element = stage.current;
@@ -133,6 +135,13 @@ export function ImageZoom({ file, onDismiss }: { file: Attachment; onDismiss: ()
     if (!moved && !view && event.target === event.currentTarget) onDismiss();
   }
 
+  if (failed)
+    return (
+      <ViewerBackdrop onDismiss={onDismiss}>
+        <p className="text-sm text-white/70">This image couldn’t be opened.</p>
+      </ViewerBackdrop>
+    );
+
   return (
     <div className="flex size-full flex-col">
       <div
@@ -153,6 +162,7 @@ export function ImageZoom({ file, onDismiss }: { file: Attachment; onDismiss: ()
           src={fileUrl(file)}
           alt={file.name}
           draggable={false}
+          onError={() => setFailed(true)}
           onLoad={(event) =>
             setNatural({
               width: event.currentTarget.naturalWidth,
@@ -165,7 +175,7 @@ export function ImageZoom({ file, onDismiss }: { file: Attachment; onDismiss: ()
             transform: `translate(-50%, -50%) translate(${current.x}px, ${current.y}px) scale(${current.scale})`,
           }}
           className={cn(
-            'absolute top-1/2 left-1/2 max-w-none origin-center rounded-sm shadow-2xl',
+            'absolute top-1/2 left-1/2 max-w-none origin-center rounded-sm shadow-dialog',
             !natural && 'invisible',
             !view && 'cursor-zoom-in',
             smooth && !dragging && 'transition-transform duration-200 ease-out',

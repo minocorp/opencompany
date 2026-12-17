@@ -6,8 +6,8 @@ import { nameLookup, useMembers } from '@/entities/member';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { orpc, toastError } from '@/shared/api';
-import { Loading, NotFound } from '@/shared/ui';
 import { Conversation } from '@/widgets/conversation';
+import { PageStatus } from '@/widgets/page-header';
 import { ChannelHeader } from './channel-header.tsx';
 import { useDocumentTitle } from '@/shared/lib';
 import { BotHome, BotStarterNotice, useBotHome } from '@/features/bot-ui';
@@ -48,14 +48,17 @@ export function ChannelPage({
     }),
   );
 
-  if (channel.isPending) {
-    return <Loading />;
-  }
-  if (channel.isError || channel.data.workspaceId !== workspace.id) {
-    return <NotFound title="Channel not found">It may be private or no longer exist.</NotFound>;
-  }
-
   const current = channel.data;
+  if (!current || current.workspaceId !== workspace.id)
+    return (
+      <PageStatus
+        query={channel}
+        notFound={{
+          title: 'Channel not found',
+          description: 'It may be private or no longer exist.',
+        }}
+      />
+    );
   if (current.kind === 'issue' && current.name)
     return (
       <Navigate
@@ -129,11 +132,13 @@ export function ChannelPage({
       canPost={current.joined && !current.archivedAt}
       unavailable={
         current.archivedAt ? (
-          <p className="p-3 text-center text-sm text-muted-foreground">This channel is archived.</p>
+          <p className="py-3 text-center text-sm text-muted-foreground">
+            This channel is archived.
+          </p>
         ) : (
-          <div className="flex items-center justify-between gap-3 p-3">
+          <div className="flex items-center justify-between gap-3 py-2">
             <p className="text-sm text-muted-foreground">You are viewing #{label}.</p>
-            <Button size="sm" disabled={join.isPending} onClick={() => join.mutate({ channelId })}>
+            <Button size="sm" loading={join.isPending} onClick={() => join.mutate({ channelId })}>
               Join channel
             </Button>
           </div>

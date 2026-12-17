@@ -1,44 +1,28 @@
-import { useTracks } from '@livekit/components-react';
+import { useTracks, type TrackReferenceOrPlaceholder } from '@livekit/components-react';
 import { useQuery } from '@tanstack/react-query';
 import { Track } from 'livekit-client';
-import {
-  CaptionsIcon,
-  EarIcon,
-  EyeIcon,
-  FileTextIcon,
-  LinkIcon,
-  MessageSquareIcon,
-  Minimize2Icon,
-} from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
-import { Badge } from '@opencompany/ui/components/badge';
-import { Button } from '@opencompany/ui/components/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { cn } from '@opencompany/ui/lib/utils';
-import { callQuery, type CallParticipant } from '@/entities/call';
+import { callQuery, type Call, type CallParticipant } from '@/entities/call';
 import type { Member } from '@/entities/member';
-import { useBotPrivacy } from '../model/bot-privacy.ts';
-import { Captions } from './captions.tsx';
+import { isTypingTarget } from '@/shared/lib';
+import { SidePanel } from '@/shared/ui';
 import { CallChat } from './call-chat.tsx';
 import { CallControls } from './call-controls.tsx';
-import { Elapsed } from './elapsed.tsx';
-import { InviteBotButton } from './invite-bot-button.tsx';
+import { CallHeader } from './call-header.tsx';
+import { Captions } from './captions.tsx';
 import { CalleeTile, ParticipantTile } from './participant-tile.tsx';
 
-function Notice({ icon, children }: { icon: ReactNode; children: ReactNode }) {
-  return (
-    <Badge variant="warning">
-      {icon}
-      {children}
-    </Badge>
-  );
-}
-
 /** A grid cell that fits its tile at 16:9, as large as the cell allows. */
-function Cell({ children }: { children: ReactNode }) {
+function Cell({ className, children }: { className: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-0 min-w-0 items-center justify-center [container-type:size]">
+    <div
+      className={cn(
+        'flex min-h-32 min-w-0 shrink-0 items-center justify-center [container-type:size]',
+        className,
+      )}
+    >
       {children}
     </div>
   );
@@ -46,11 +30,85 @@ function Cell({ children }: { children: ReactNode }) {
 
 const fitted = 'aspect-video w-[min(100cqw,calc(100cqh*16/9))]';
 
-function gridColumns(count: number) {
-  if (count <= 1) return 'grid-cols-1';
-  if (count <= 4) return 'grid-cols-1 sm:grid-cols-2';
-  if (count <= 9) return 'grid-cols-2 lg:grid-cols-3';
-  return 'grid-cols-3 lg:grid-cols-4';
+/** How wide a cell is: the grid gets more columns as the call gets bigger and the screen wider. */
+function cellWidth(count: number) {
+  if (count <= 1) return 'basis-full';
+  if (count <= 4) return 'basis-full sm:basis-[calc((100%-0.75rem)/2)]';
+  if (count <= 9) return 'basis-[calc((100%-0.75rem)/2)] lg:basis-[calc((100%-1.5rem)/3)]';
+  return 'basis-[calc((100%-1.5rem)/3)] lg:basis-[calc((100%-2.25rem)/4)]';
+}
+
+type Tiles = {
+  /** Props for the tile of whoever owns a track. */
+  tileProps: (identity: string) => {
+    person: CallParticipant | undefined;
+    seat: Call['bots'][number] | undefined;
+    callId: string;
+  };
+  cameras: TrackReferenceOrPlaceholder[];
+  callees: Member[];
+};
+
+/**
+ * Everyone as equal tiles. The last row is centered, and a crowd scrolls instead of shrinking
+ * the tiles past use.
+ */
+function ParticipantGrid({ cameras, callees, tileProps }: Tiles) {
+  const width = cellWidth(cameras.length + callees.length);
+  return (
+    <div className="-m-1 flex min-h-0 flex-1 flex-wrap content-stretch justify-center gap-3 overflow-y-auto p-1">
+      {cameras.map((trackRef) => (
+        <Cell key={trackRef.participant.identity} className={width}>
+          <ParticipantTile
+            trackRef={trackRef}
+            {...tileProps(trackRef.participant.identity)}
+            className={fitted}
+          />
+        </Cell>
+      ))}
+      {callees.map((callee) => (
+        <Cell key={callee.userId} className={width}>
+          <CalleeTile member={callee} className={fitted} />
+        </Cell>
+      ))}
+    </div>
+  );
+}
+
+/** One shared screen large, with everyone else, and any other shares, in a strip beside it. */
+function ScreenShareLayout({
+  featured,
+  otherScreens,
+  cameras,
+  callees,
+  tileProps,
+}: Tiles & {
+  featured: TrackReferenceOrPlaceholder;
+  otherScreens: TrackReferenceOrPlaceholder[];
+}) {
+  const stripTile = 'aspect-video w-48 shrink-0 lg:w-full';
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
+      <ParticipantTile
+        trackRef={featured}
+        {...tileProps(featured.participant.identity)}
+        className="min-h-0 flex-1 bg-black"
+      />
+      <div className="-m-1 flex shrink-0 gap-3 overflow-auto p-1 lg:w-60 lg:flex-col">
+        {[...otherScreens, ...cameras].map((trackRef) => (
+          <ParticipantTile
+            key={`${trackRef.participant.identity}:${trackRef.source}`}
+            trackRef={trackRef}
+            {...tileProps(trackRef.participant.identity)}
+            className={stripTile}
+          />
+        ))}
+        {callees.map((callee) => (
+          <CalleeTile key={callee.userId} member={callee} className={stripTile} />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function CallStage({
@@ -77,7 +135,6 @@ export function CallStage({
   );
   const [chatOpen, setChatOpen] = useState(false);
   const [captionsOn, setCaptionsOn] = useState(false);
-  const privacy = useBotPrivacy(call);
   const seats = new Map(call?.bots.map((seat) => [seat.botId, seat]) ?? []);
   const tracks = useTracks(
     [
@@ -88,161 +145,59 @@ export function CallStage({
   );
   const screens = tracks.filter(({ source }) => source === Track.Source.ScreenShare);
   const cameras = tracks.filter(({ source }) => source === Track.Source.Camera);
-  const featured = screens[0];
-  const personOf = (identity: string) => people.get(identity);
-  const tileProps = (identity: string) => ({
-    person: personOf(identity),
-    seat: seats.get(identity),
-    callId,
+  const [featured, ...otherScreens] = screens;
+  const tiles: Tiles = {
+    cameras,
+    callees,
+    tileProps: (identity) => ({
+      person: people.get(identity),
+      seat: seats.get(identity),
+      callId,
+    }),
+  };
+
+  // Escape closes the chat first (the panel does that itself), then minimizes the call.
+  const canMinimize = onMinimize !== undefined;
+  const minimizeOnEscape = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      event.key === 'Escape' &&
+      !event.defaultPrevented &&
+      !chatOpen &&
+      !isTypingTarget(event.target)
+    )
+      onMinimize?.();
   });
+  useEffect(() => {
+    if (!canMinimize) return;
+    const listener = (event: KeyboardEvent) => minimizeOnEscape(event);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, [canMinimize]);
 
   return (
     <section
       aria-label={`Call: ${title}`}
       className="flex size-full min-h-0 flex-col bg-background"
     >
-      <header className="flex h-12 shrink-0 items-center gap-2 px-3">
-        <span
-          className={cn('size-2 rounded-full bg-success', callees.length > 0 && 'animate-pulse')}
-          aria-hidden
-        />
-        <h2 className="min-w-0 truncate text-sm font-medium">{title}</h2>
-        <span className="flex-1">
-          {callees.length > 0 ? (
-            <span className="text-xs text-muted-foreground">Calling…</span>
-          ) : (
-            call && <Elapsed since={call.startedAt} />
-          )}
-        </span>
-        {privacy.botsListening && <Notice icon={<EarIcon />}>Bots can hear the call</Notice>}
-        {call?.transcribing && <Notice icon={<FileTextIcon />}>Transcribing</Notice>}
-        {privacy.botsPresent && (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  size="sm"
-                  variant={privacy.showing ? 'secondary' : 'ghost'}
-                  aria-pressed={privacy.showing}
-                  className="h-7 gap-1 text-xs"
-                  onClick={() => privacy.setShowing(!privacy.showing)}
-                />
-              }
-            >
-              <EyeIcon />
-              {privacy.showing ? 'Bots see your video' : 'Show bots your video'}
-            </TooltipTrigger>
-            <TooltipContent>Bots only see your camera and screen while this is on</TooltipContent>
-          </Tooltip>
-        )}
-        {member && call && <InviteBotButton call={call} />}
-        {tools}
-        {privacy.botsPresent && (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  size="icon-sm"
-                  variant={captionsOn ? 'secondary' : 'ghost'}
-                  aria-label="Captions"
-                  aria-pressed={captionsOn}
-                  onClick={() => setCaptionsOn((on) => !on)}
-                />
-              }
-            >
-              <CaptionsIcon />
-            </TooltipTrigger>
-            <TooltipContent>Captions from bots in the call</TooltipContent>
-          </Tooltip>
-        )}
-        {onCopyLink && (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label="Copy invite link"
-                  onClick={onCopyLink}
-                />
-              }
-            >
-              <LinkIcon />
-            </TooltipTrigger>
-            <TooltipContent>Copy invite link</TooltipContent>
-          </Tooltip>
-        )}
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                size="icon-sm"
-                variant={chatOpen ? 'secondary' : 'ghost'}
-                aria-label="Chat"
-                aria-pressed={chatOpen}
-                onClick={() => setChatOpen((open) => !open)}
-              />
-            }
-          >
-            <MessageSquareIcon />
-          </TooltipTrigger>
-          <TooltipContent>Chat</TooltipContent>
-        </Tooltip>
-        {onMinimize && (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button size="icon-sm" variant="ghost" aria-label="Minimize" onClick={onMinimize} />
-              }
-            >
-              <Minimize2Icon />
-            </TooltipTrigger>
-            <TooltipContent>Minimize — keep talking while you work</TooltipContent>
-          </Tooltip>
-        )}
-      </header>
+      <CallHeader
+        call={call}
+        title={title}
+        calling={callees.length > 0}
+        member={member}
+        tools={tools}
+        captionsOn={captionsOn}
+        onCaptionsChange={setCaptionsOn}
+        chatOpen={chatOpen}
+        onChatChange={setChatOpen}
+        onCopyLink={onCopyLink}
+        onMinimize={onMinimize}
+      />
       <div className="flex min-h-0 flex-1">
-        <div className="relative flex min-w-0 flex-1 flex-col gap-3 p-3">
+        <div className="relative flex min-w-0 flex-1 flex-col gap-3 p-4">
           {featured ? (
-            <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
-              <ParticipantTile
-                trackRef={featured}
-                person={personOf(featured.participant.identity)}
-                className="min-h-0 flex-1 bg-black"
-              />
-              <div className="flex shrink-0 gap-3 overflow-auto lg:w-56 lg:flex-col">
-                {cameras.map((trackRef) => (
-                  <ParticipantTile
-                    key={trackRef.participant.identity}
-                    trackRef={trackRef}
-                    {...tileProps(trackRef.participant.identity)}
-                    className="aspect-video w-48 shrink-0 lg:w-full"
-                  />
-                ))}
-              </div>
-            </div>
+            <ScreenShareLayout featured={featured} otherScreens={otherScreens} {...tiles} />
           ) : (
-            <div
-              className={cn(
-                'grid min-h-0 flex-1 auto-rows-fr gap-3',
-                gridColumns(cameras.length + callees.length),
-              )}
-            >
-              {cameras.map((trackRef) => (
-                <Cell key={trackRef.participant.identity}>
-                  <ParticipantTile
-                    trackRef={trackRef}
-                    {...tileProps(trackRef.participant.identity)}
-                    className={fitted}
-                  />
-                </Cell>
-              ))}
-              {callees.map((callee) => (
-                <Cell key={callee.userId}>
-                  <CalleeTile member={callee} className={fitted} />
-                </Cell>
-              ))}
-            </div>
+            <ParticipantGrid {...tiles} />
           )}
           {captionsOn && <Captions people={people} />}
           <div className="flex shrink-0 justify-center">
@@ -250,9 +205,14 @@ export function CallStage({
           </div>
         </div>
         {chatOpen && (
-          <aside aria-label="Call chat" className="flex w-80 shrink-0 flex-col shadow-popover">
-            <CallChat callId={callId} people={people} />
-          </aside>
+          <SidePanel
+            label="Call chat"
+            title="Chat"
+            onClose={() => setChatOpen(false)}
+            className="shadow-popover"
+          >
+            <CallChat callId={callId} people={people} className="px-4 pb-4" />
+          </SidePanel>
         )}
       </div>
     </section>

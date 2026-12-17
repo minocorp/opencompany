@@ -71,7 +71,7 @@ export function ChannelSettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent>
         <form.AppForm>
           <form.Form className="grid gap-4">
             <DialogHeader>

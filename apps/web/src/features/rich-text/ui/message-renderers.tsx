@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useOpenChannel } from '@/entities/channel';
 import { PageChip } from '@/entities/document';
 import { IssueChip } from '@/entities/issue';
@@ -18,8 +18,13 @@ function internalPath(href: string) {
 }
 
 export function useMessageRenderers(workspace: { id: string; slug: string }, viewerId: string) {
-  const page = new RegExp(`^/${workspace.slug}/doc/(${uuid})$`, 'i');
-  const issue = new RegExp(`^/${workspace.slug}/issue/([A-Z][A-Z0-9]*-\\d+)$`, 'i');
+  const { page, issue } = useMemo(
+    () => ({
+      page: new RegExp(`^/${workspace.slug}/doc/(${uuid})$`, 'i'),
+      issue: new RegExp(`^/${workspace.slug}/issue/([A-Z][A-Z0-9]*-\\d+)$`, 'i'),
+    }),
+    [workspace.slug],
+  );
   const openChannel = useOpenChannel(workspace.slug);
   return {
     mention: (userId: string) => (

@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { CloudOffIcon, HistoryIcon, MessageSquareIcon } from 'lucide-react';
+import type { Editor } from '@tiptap/react';
 import { useState } from 'react';
-import { Button } from '@opencompany/ui/components/button';
+import { IconButton } from '@opencompany/ui/components/icon-button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { cn } from '@opencompany/ui/lib/utils';
 import { channelQuery } from '@/entities/channel';
@@ -16,9 +17,9 @@ import {
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
 import { useDocumentActions } from '@/features/manage-document';
-import { ActionsMenu, contentColumn, Loading, LoadError, NotFound, SidePanel } from '@/shared/ui';
+import { ActionsMenu, contentColumn, Loading, LoadError, SidePanel } from '@/shared/ui';
 import { Conversation } from '@/widgets/conversation';
-import { PageHeader } from '@/widgets/page-header';
+import { PageHeader, PageStatus } from '@/widgets/page-header';
 import {
   useConnected,
   useDocumentSession,
@@ -50,11 +51,17 @@ export function DocumentPage({
   const document = documents.data?.find(({ id }) => id === documentId);
   useDocumentTitle(document && documentTitle(document), workspace.name);
   const session = useDocumentSession(documentId, viewer);
+  const [editor, setEditor] = useState<Editor | null>(null);
 
-  if (documents.isSuccess && !document)
-    return <NotFound title="Page not found">It may have been deleted.</NotFound>;
-  if (documents.isLoadingError) return <LoadError onRetry={() => void documents.refetch()} />;
-  if (!document) return <Loading />;
+  if (!document)
+    return (
+      <div className="flex h-full flex-col">
+        <PageStatus
+          query={documents}
+          notFound={{ title: 'Page not found', description: 'It may have been deleted.' }}
+        />
+      </div>
+    );
 
   return (
     <div className="flex h-full min-h-0">
@@ -70,16 +77,12 @@ export function DocumentPage({
         />
         <div className="flex-1 overflow-y-auto">
           <article className={cn(contentColumn, 'grid gap-3 pt-8')}>
-            <div className="group/heading grid gap-2">
+            <div className="group/heading relative grid gap-2">
               <DocumentIconPicker document={document} />
               <DocumentTitle
                 key={document.id}
-                document={document}
-                onEnter={() =>
-                  globalThis.document
-                    .querySelector<HTMLElement>('[aria-label="Page content"]')
-                    ?.focus()
-                }
+                page={document}
+                onEnter={() => editor?.commands.focus('start')}
               />
             </div>
             <DocumentEditor
@@ -87,6 +90,7 @@ export function DocumentPage({
               workspace={workspace}
               viewer={viewer}
               documentId={document.id}
+              onEditor={setEditor}
             />
           </article>
         </div>
@@ -145,36 +149,26 @@ function DocumentHeader({
       {!connected && (
         <Tooltip>
           <TooltipTrigger
-            render={<span className="flex items-center gap-1 text-xs text-muted-foreground" />}
+            render={<span className="flex items-center gap-1.5 text-xs text-muted-foreground" />}
           >
-            <CloudOffIcon className="size-3.5" /> Offline
+            <CloudOffIcon /> Offline
           </TooltipTrigger>
           <TooltipContent>Your edits are kept and sync when you reconnect.</TooltipContent>
         </Tooltip>
       )}
       <Presence peers={peers} />
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        aria-label="History"
-        title="History"
-        onClick={() => setHistoryOpen(true)}
-      >
+      <IconButton label="History" onClick={() => setHistoryOpen(true)}>
         <HistoryIcon />
-      </Button>
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        aria-label="Comments"
+      </IconButton>
+      <IconButton
+        label="Comments"
         aria-pressed={commentsOpen}
-        title="Comments"
-        className={cn(commentsOpen && 'bg-accent text-accent-foreground')}
         onClick={() => onCommentsChange(!commentsOpen)}
       >
         <MessageSquareIcon />
-      </Button>
+      </IconButton>
       <FavoriteButton workspaceId={workspace.id} target={{ documentId: document.id }} />
-      <ActionsMenu label="Page options" className="min-w-44" actions={actions} />
+      <ActionsMenu label="Page options" actions={actions} />
       {dialogs}
       <HistoryDialog document={document} open={historyOpen} onOpenChange={setHistoryOpen} />
     </PageHeader>
@@ -195,7 +189,7 @@ function CommentsPanel({
   const channel = useQuery(channelQuery(document.channelId));
   return (
     <SidePanel label="Comments" title="Comments" onClose={onClose}>
-      {channel.data ? (
+      {channel.data && (
         <Conversation
           key={channel.data.id}
           workspace={workspace}
@@ -210,11 +204,11 @@ function CommentsPanel({
           placeholder="Add a comment…"
           canPost={!channel.data.archivedAt}
         />
-      ) : channel.isLoadingError ? (
-        <LoadError className="flex-1" onRetry={() => void channel.refetch()} />
-      ) : (
-        <Loading className="flex-1" />
       )}
+      {channel.isLoadingError && (
+        <LoadError className="flex-1" onRetry={() => void channel.refetch()} />
+      )}
+      {channel.isPending && <Loading className="flex-1" />}
     </SidePanel>
   );
 }

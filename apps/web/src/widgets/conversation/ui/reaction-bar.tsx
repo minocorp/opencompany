@@ -58,7 +58,7 @@ export function ReactionBar({
               aria-label="Add reaction"
               className="flex h-6 items-center rounded-full px-1.5 text-muted-foreground transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/message:opacity-100 pointer-fine:group-has-data-popup-open/message:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100"
             >
-              <SmilePlusIcon className="size-3.5" />
+              <SmilePlusIcon className="size-4" />
             </button>
           }
         />

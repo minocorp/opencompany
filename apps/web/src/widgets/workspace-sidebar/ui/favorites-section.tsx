@@ -4,12 +4,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { CircleDashedIcon, LinkIcon, StarOffIcon } from 'lucide-react';
 import { Fragment, type ReactElement, type ReactNode } from 'react';
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuTrigger,
-} from '@opencompany/ui/components/context-menu';
-import { SidebarMenuButton, SidebarMenuItem } from '@opencompany/ui/components/sidebar';
 import type { Channel } from '@/entities/channel';
 import { DocumentIcon, documentLink, documentsQuery, documentTitle } from '@/entities/document';
 import { favoritesQuery, type Favorite } from '@/entities/favorite';
@@ -18,8 +12,8 @@ import type { Workspace } from '@/entities/workspace';
 import { useRemoveFavorite } from '@/features/favorite';
 import { orpc, toastError } from '@/shared/api';
 import { copyText } from '@/shared/lib';
-import { ContextMenuActions } from '@/shared/ui';
 import { useDragSensors } from '../model/drag-sensors.ts';
+import { SidebarRow } from './sidebar-row.tsx';
 import { SidebarSection } from './sidebar-section.tsx';
 import { SortableItem, type ItemProps } from './sortable-item.tsx';
 
@@ -28,7 +22,7 @@ function FavoriteLink({
   active,
   icon,
   label,
-  anchor,
+  link,
   href,
   onRemove,
   onNavigate,
@@ -37,37 +31,29 @@ function FavoriteLink({
   active: boolean;
   icon: ReactNode;
   label: string;
-  anchor: ReactElement;
+  link: ReactElement;
   href: string;
   onRemove: () => void;
   onNavigate: () => void;
 }) {
   return (
-    <ContextMenu>
-      <ContextMenuTrigger render={<SidebarMenuItem {...itemProps} />}>
-        <SidebarMenuButton
-          isActive={active}
-          render={anchor}
-          onClick={onNavigate}
-          className="in-data-popup-open:bg-sidebar-accent"
-        >
-          {icon}
-          <span className="truncate">{label}</span>
-        </SidebarMenuButton>
-      </ContextMenuTrigger>
-      <ContextMenuContent className="min-w-44">
-        <ContextMenuActions
-          actions={[
-            { label: 'Remove from favorites', icon: StarOffIcon, onSelect: onRemove },
-            {
-              label: 'Copy link',
-              icon: LinkIcon,
-              onSelect: () => void copyText(href, 'Link copied'),
-            },
-          ]}
-        />
-      </ContextMenuContent>
-    </ContextMenu>
+    <SidebarRow
+      itemProps={itemProps}
+      active={active}
+      link={link}
+      onNavigate={onNavigate}
+      actions={[
+        { label: 'Remove from favorites', icon: StarOffIcon, onSelect: onRemove },
+        {
+          label: 'Copy link',
+          icon: LinkIcon,
+          onSelect: () => void copyText(href, 'Link copied'),
+        },
+      ]}
+    >
+      {icon}
+      <span className="truncate">{label}</span>
+    </SidebarRow>
   );
 }
 
@@ -138,7 +124,7 @@ export function FavoritesSection({
           icon={<DocumentIcon document={document} />}
           label={documentTitle(document)}
           href={documentLink(workspace.slug, document.id)}
-          anchor={
+          link={
             <Link
               to="/$workspace/doc/$documentId"
               params={{ workspace: workspace.slug, documentId: document.id }}
@@ -159,7 +145,7 @@ export function FavoritesSection({
         icon={status ? <StatusIcon status={status} /> : <CircleDashedIcon />}
         label={issue.title}
         href={issueLink(workspace.slug, issue.identifier)}
-        anchor={
+        link={
           <Link
             to="/$workspace/issue/$identifier"
             params={{ workspace: workspace.slug, identifier: issue.identifier }}

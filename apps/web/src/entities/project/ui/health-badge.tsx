@@ -1,15 +1,13 @@
-import { cn } from '@opencompany/ui/lib/utils';
+import { Badge } from '@opencompany/ui/components/badge';
 import type { ProjectHealth } from '../api/projects.ts';
 import { healthOf } from '../lib/status.ts';
 
 export function HealthBadge({ health, className }: { health: ProjectHealth; className?: string }) {
-  const { label, color } = healthOf(health);
+  const { label, tone } = healthOf(health);
   return (
-    <span className={cn('inline-flex items-center gap-1 text-xs font-medium', className)}>
-      <span aria-hidden className="flex size-4 shrink-0 items-center justify-center">
-        <span className="size-2 rounded-full" style={{ backgroundColor: color }} />
-      </span>
+    <Badge variant={tone} {...(className && { className })}>
+      <span aria-hidden className="size-1.5 rounded-full bg-current" />
       {label}
-    </span>
+    </Badge>
   );
 }

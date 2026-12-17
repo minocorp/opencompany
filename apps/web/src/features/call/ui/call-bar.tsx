@@ -1,10 +1,9 @@
 import { useSpeakingParticipants } from '@livekit/components-react';
 import { useQuery } from '@tanstack/react-query';
 import { Maximize2Icon } from 'lucide-react';
-import { Button } from '@opencompany/ui/components/button';
+import { AvatarGroup, AvatarGroupCount } from '@opencompany/ui/components/avatar';
 import { useSidebar } from '@opencompany/ui/components/sidebar';
 import { Spinner } from '@opencompany/ui/components/spinner';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { cn } from '@opencompany/ui/lib/utils';
 import { callQuery } from '@/entities/call';
 import { UserAvatar } from '@/entities/member';
@@ -15,29 +14,32 @@ import { useCallees } from '../model/callees.ts';
 import { useCallTitle } from '../model/call-title.ts';
 import { CallControls } from './call-controls.tsx';
 import { Elapsed } from './elapsed.tsx';
+import { IconButton } from '@opencompany/ui/components/icon-button';
+
+const shown = 3;
 
 /**
- * The call you're in, kept in reach while you work. It sits in the sidebar, and on phones,
- * where the sidebar folds away, at the bottom of the screen (`mobile`).
+ * The call you're in, kept in reach while you work. It sits in the sidebar, and wherever the
+ * sidebar isn't showing (on phones, or closed), at the bottom of the screen (`floating`).
  */
 export function CallBar({
   workspace,
   viewer,
-  mobile = false,
+  floating = false,
 }: {
   workspace: Workspace;
   viewer: Viewer;
-  mobile?: boolean;
+  floating?: boolean;
 }) {
   const session = useCallSession();
-  const { isMobile } = useSidebar();
-  if (isMobile !== mobile || (mobile && session.expanded)) return null;
+  const { isMobile, open } = useSidebar();
+  if ((isMobile || !open) !== floating || (floating && session.expanded)) return null;
   if (session.connecting && !session.callId)
     return (
       <div
         className={cn(
           'flex items-center gap-2 rounded-lg bg-background px-2.5 py-2 text-xs text-muted-foreground',
-          mobile && 'm-2 shadow-popover',
+          floating && 'm-2 shadow-popover',
         )}
       >
         <Spinner className="size-3.5" /> Connecting…
@@ -49,7 +51,7 @@ export function CallBar({
       callId={session.callId}
       workspace={workspace}
       viewer={viewer}
-      className={cn(mobile && 'm-2')}
+      className={cn(floating && 'm-2')}
     />
   );
 }
@@ -96,40 +98,35 @@ function ConnectedBar({
         ) : (
           call && <Elapsed since={call.startedAt} />
         )}
-        <div className="flex -space-x-1.5">
-          {present.slice(0, 3).map((person) => (
+        <AvatarGroup>
+          {present.slice(0, shown).map((person) => (
             <UserAvatar
               key={person.userId}
               name={person.name}
               seed={person.userId}
               kind={person.bot ? 'bot' : 'human'}
               src={person.avatarUrl ?? undefined}
+              size="sm"
               className={cn(
-                'size-5 ring-2 ring-background transition-[box-shadow]',
-                speaking.has(person.userId) && 'ring-success',
+                'transition-[box-shadow]',
+                speaking.has(person.userId) && 'ring-success!',
               )}
             />
           ))}
-        </div>
+          {present.length > shown && (
+            <AvatarGroupCount className="h-6 min-w-6">+{present.length - shown}</AvatarGroupCount>
+          )}
+        </AvatarGroup>
       </div>
       <div className="flex items-center justify-between">
         <CallControls />
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label="Open call"
-                className="text-muted-foreground"
-                onClick={() => session.setExpanded(true)}
-              />
-            }
-          >
-            <Maximize2Icon />
-          </TooltipTrigger>
-          <TooltipContent>Open call</TooltipContent>
-        </Tooltip>
+        <IconButton
+          label="Open call"
+          className="text-muted-foreground"
+          onClick={() => session.setExpanded(true)}
+        >
+          <Maximize2Icon />
+        </IconButton>
       </div>
     </section>
   );

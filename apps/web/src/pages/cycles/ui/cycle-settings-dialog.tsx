@@ -11,6 +11,7 @@ import {
 } from '@opencompany/ui/components/dialog';
 import { Input } from '@opencompany/ui/components/input';
 import { Label } from '@opencompany/ui/components/label';
+import { ToggleGroup, ToggleGroupItem } from '@opencompany/ui/components/toggle-group';
 import type { Team } from '@/entities/issue';
 import { orpc, toastError } from '@/shared/api';
 
@@ -56,6 +57,7 @@ function CycleSettingsForm({ team, onDone }: { team: Team; onDone: () => void })
     }),
   );
   const unchanged = weeks === team.cycleWeeks;
+  const turningOff = enabled && weeks === null;
 
   return (
     <form
@@ -75,28 +77,26 @@ function CycleSettingsForm({ team, onDone }: { team: Team; onDone: () => void })
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-2">
-        <Label id="cycle-length">Length</Label>
-        <div role="radiogroup" aria-labelledby="cycle-length" className="flex flex-wrap gap-1">
-          {[null, ...lengths].map((option) => (
-            <Button
-              key={option ?? 'off'}
-              type="button"
-              role="radio"
-              aria-checked={weeks === option}
-              size="sm"
-              variant={weeks === option ? 'default' : 'secondary'}
-              onClick={() => setWeeks(option)}
-            >
-              {option === null ? 'Off' : `${option} ${option === 1 ? 'week' : 'weeks'}`}
-            </Button>
+        <Label id="cycle-length">Length in weeks</Label>
+        <ToggleGroup
+          aria-labelledby="cycle-length"
+          value={[String(weeks ?? 'off')]}
+          onValueChange={([next]) => {
+            if (next) setWeeks(next === 'off' ? null : Number(next));
+          }}
+        >
+          {['off', ...lengths].map((option) => (
+            <ToggleGroupItem key={option} value={String(option)}>
+              {option === 'off' ? 'Off' : option}
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
         {enabled && weeks !== null && !unchanged && (
           <p className="text-xs text-muted-foreground">
             The current cycle keeps its dates. Upcoming cycles move to the new length.
           </p>
         )}
-        {enabled && weeks === null && (
+        {turningOff && (
           <p className="text-xs text-muted-foreground">
             The current cycle ends today and upcoming cycles are removed. Their issues stay.
           </p>
@@ -115,8 +115,13 @@ function CycleSettingsForm({ team, onDone }: { team: Team; onDone: () => void })
         </div>
       )}
       <DialogFooter>
-        <Button type="submit" disabled={unchanged || save.isPending}>
-          {enabled && weeks === null ? 'Turn off cycles' : 'Save'}
+        <Button
+          type="submit"
+          variant={turningOff ? 'destructive' : 'default'}
+          disabled={unchanged}
+          loading={save.isPending}
+        >
+          {turningOff ? 'Turn off cycles' : 'Save'}
         </Button>
       </DialogFooter>
     </form>

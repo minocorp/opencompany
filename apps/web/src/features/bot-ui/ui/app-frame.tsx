@@ -16,7 +16,7 @@ type Json = Record<string, unknown>;
 
 export type AppSource = { messageId: string } | { home: true };
 
-const initialHeight = 120;
+const initialHeight = 112;
 
 function useLatest<Value>(value: Value) {
   const latest = useRef(value);
@@ -120,7 +120,8 @@ export function AppFrame({
   }, [resource, latest, maxHeight]);
 
   if (error) return <p className="text-sm text-muted-foreground">{errorMessage(error)}</p>;
-  if (!resource) return <Skeleton className="h-28 w-full max-w-xl" />;
+  if (!resource)
+    return <Skeleton className="w-full max-w-2xl rounded-lg" style={{ height: initialHeight }} />;
   return (
     <>
       <iframe

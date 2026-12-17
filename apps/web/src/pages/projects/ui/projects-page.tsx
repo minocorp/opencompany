@@ -16,7 +16,7 @@ import { HealthBadge, ProjectIcon, projectsQuery, type Project } from '@/entitie
 import type { Workspace } from '@/entities/workspace';
 import { CreateProjectDialog } from './create-project-dialog.tsx';
 import { formatDueDate, useDocumentTitle } from '@/shared/lib';
-import { Loading, ProgressRing } from '@/shared/ui';
+import { Loading, LoadError, ProgressRing } from '@/shared/ui';
 import { CreateAction, PageHeader } from '@/widgets/page-header';
 
 const share = ({ scope, completed }: Pick<Project, 'scope' | 'completed'>) =>
@@ -25,7 +25,8 @@ const share = ({ scope, completed }: Pick<Project, 'scope' | 'completed'>) =>
 export function ProjectsPage({ workspace }: { workspace: Workspace }) {
   useDocumentTitle('Projects', workspace.name);
   const [creating, setCreating] = useState(false);
-  const { data: projects = [], isPending } = useQuery(projectsQuery(workspace.id));
+  const query = useQuery(projectsQuery(workspace.id));
+  const projects = query.data ?? [];
   const members = useMembers(workspace.id);
 
   return (
@@ -34,8 +35,10 @@ export function ProjectsPage({ workspace }: { workspace: Workspace }) {
         <CreateAction label="New project" onClick={() => setCreating(true)} />
       </PageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {isPending ? (
+        {query.isPending ? (
           <Loading />
+        ) : query.isLoadingError ? (
+          <LoadError onRetry={() => void query.refetch()} />
         ) : projects.length === 0 ? (
           <Empty className="h-full">
             <EmptyHeader>
@@ -73,11 +76,11 @@ export function ProjectsPage({ workspace }: { workspace: Workspace }) {
                     <span className="hidden w-20 text-right text-xs text-muted-foreground md:block">
                       {project.targetDate ? formatDueDate(project.targetDate) : ''}
                     </span>
-                    <span className="flex w-6 justify-center">
-                      {lead && <MemberAvatar member={lead} className="size-5" />}
+                    <span className="size-4 shrink-0">
+                      {lead && <MemberAvatar member={lead} size="xs" />}
                     </span>
                     <span className="flex w-14 items-center justify-end gap-1.5 text-xs text-muted-foreground tabular-nums">
-                      <ProgressRing value={done} className="size-3.5" />
+                      <ProgressRing value={done} />
                       {Math.round(done * 100)}%
                     </span>
                   </Link>

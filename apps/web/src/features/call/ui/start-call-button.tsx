@@ -24,28 +24,42 @@ export function StartCallButton({
   const live = active.find(
     (call) => call.channelId === channelId && call.participants.some(({ present }) => present),
   );
-  const inside = live !== undefined && session.callId === live.id;
   const count = live?.participants.filter(({ present }) => present).length ?? 0;
-  const label = inside ? 'Open call' : live ? 'Join call' : 'Start a call';
+  const action = callAction(
+    live !== undefined,
+    live !== undefined && session.callId === live.id,
+    count,
+  );
 
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           <Button
-            size={live ? 'sm' : 'icon-sm'}
-            variant={live ? 'secondary' : 'ghost'}
-            aria-label={label}
-            disabled={session.connecting}
-            className={live ? 'text-success' : undefined}
+            size={action.text ? 'sm' : 'icon-sm'}
+            variant={action.variant}
+            aria-label={action.label}
+            loading={session.connecting}
             onClick={() => void (live ? session.join(live.id) : session.start(channelId))}
           />
         }
       >
         <HeadphonesIcon />
-        {live && (inside ? 'In call' : count > 0 ? `Join · ${count}` : 'Join')}
+        {action.text}
       </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent>{action.label}</TooltipContent>
     </Tooltip>
   );
+}
+
+/** What the button offers: start a call, join the one running here, or open the one you're in. */
+function callAction(live: boolean, inside: boolean, count: number) {
+  if (inside) return { label: 'Open call', text: 'In call', variant: 'secondary' } as const;
+  if (live)
+    return {
+      label: 'Join call',
+      text: count > 0 ? `Join · ${count}` : 'Join',
+      variant: 'success',
+    } as const;
+  return { label: 'Start a call', text: null, variant: 'ghost' } as const;
 }

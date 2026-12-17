@@ -53,9 +53,7 @@ export function AuthorizePage({ params }: { params: Record<string, string> }) {
           'Something went wrong. Start again from the app.'
         }
         footer={<span>Signed in as {viewer.email ?? viewer.name}</span>}
-      >
-        {null}
-      </AuthLayout>
+      />
     );
   if (!check.data || 'redirect' in check.data) return <LoadingScreen />;
 
@@ -83,13 +81,12 @@ export function AuthorizePage({ params }: { params: Record<string, string> }) {
         </p>
         <Field orientation="horizontal">
           <Checkbox
-            id="authorize-read-only"
             checked={!write || readOnly}
             disabled={!write}
             onCheckedChange={(checked) => setReadOnly(checked)}
           />
           <FieldContent>
-            <FieldLabel htmlFor="authorize-read-only">Read only</FieldLabel>
+            <FieldLabel>Read only</FieldLabel>
             <FieldDescription>
               {write
                 ? 'Let it look things up but not post, edit or delete.'
@@ -101,7 +98,7 @@ export function AuthorizePage({ params }: { params: Record<string, string> }) {
           <Button variant="outline" disabled={decide.isPending} onClick={() => answer(false)}>
             Cancel
           </Button>
-          <Button disabled={decide.isPending} onClick={() => answer(true)}>
+          <Button loading={decide.isPending} onClick={() => answer(true)}>
             Allow
           </Button>
         </div>

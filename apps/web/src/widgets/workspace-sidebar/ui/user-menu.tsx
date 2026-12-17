@@ -14,7 +14,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@opencompany/ui/components/sidebar';
-import { avatarUrl, currentStatus, UserAvatar, useOnline } from '@/entities/member';
+import { avatarUrl, currentStatus, StatusEmoji, UserAvatar, useOnline } from '@/entities/member';
 import type { Viewer } from '@/entities/session';
 import { StatusDialog } from './status-dialog.tsx';
 import { disablePush } from '@/features/push-notifications';
@@ -48,24 +48,19 @@ export function UserMenu({
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<SidebarMenuButton size="lg" />}>
+          <DropdownMenuTrigger render={<SidebarMenuButton />}>
             <UserAvatar
               name={viewer.name}
               seed={viewer.id}
               kind={viewer.kind}
               src={avatarUrl(viewer.id, viewer.avatarId)}
               online={online}
-              className="size-8"
+              size="xs"
             />
-            <span className="grid min-w-0 text-left leading-tight">
-              <span className="truncate font-medium">{viewer.name}</span>
-              <span className="flex min-w-0 gap-1 text-xs text-muted-foreground">
-                {status?.emoji && <span>{status.emoji}</span>}
-                <span className="truncate">{status ? status.text : viewer.email}</span>
-              </span>
-            </span>
+            <span className="truncate">{viewer.name}</span>
+            <StatusEmoji status={viewer.status} />
           </DropdownMenuTrigger>
-          <DropdownMenuContent side="top" className="min-w-56">
+          <DropdownMenuContent side="top">
             <DropdownMenuItem
               onClick={() => {
                 setOpened((count) => count + 1);
@@ -80,7 +75,7 @@ export function UserMenu({
                 <Link to="/$workspace/settings/profile" params={{ workspace: workspaceSlug }} />
               }
             >
-              <SettingsIcon /> Settings
+              <SettingsIcon /> Account settings
             </DropdownMenuItem>
             <DropdownMenuItem onClick={openShortcuts}>
               <KeyboardIcon /> Keyboard shortcuts

@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { fromMarkdown, labelMentions, toMarkdown, type JSONContent } from '@opencompany/editor';
 import { Button } from '@opencompany/ui/components/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { cn } from '@opencompany/ui/lib/utils';
 import { useMembers } from '@/entities/member';
 import type { Attachment } from '@/entities/message';
@@ -17,6 +18,7 @@ import { RichTextContent, useIssueKeys, useRichEditor } from '@/features/rich-te
 import { modifierKey } from '@/shared/lib';
 import { readDraft, writeDraft } from '../model/drafts.ts';
 import type { Uploads } from '../model/uploads.ts';
+import { SlashAssist, type SlashSuggestion } from './slash-menu.tsx';
 import { UploadTray } from './upload-tray.tsx';
 
 const draftDelay = 300;
@@ -26,7 +28,7 @@ export type ComposerControls = { setText: (text: string) => void };
 export type ComposerAssist = {
   onTextChange: (text: string) => void;
   onKeyDown: (event: KeyboardEvent) => boolean;
-  overlay: ReactNode;
+  suggestion: SlashSuggestion | null;
 };
 
 const filesOf = (source: { files: FileList | null } | null) => [...(source?.files ?? [])];
@@ -156,6 +158,7 @@ export function Composer({
     uploads?.clear();
   };
 
+  /** The editor is named by its placeholder, such as "Message #general". */
   useLayoutEffect(() => {
     if (!editor || editor.isDestroyed) return;
     const attributes = editor.options.editorProps.attributes;
@@ -214,7 +217,7 @@ export function Composer({
 
   const blank = empty && !uploads?.items.length;
 
-  const attachButton = uploads && (
+  const attach = uploads && (
     <>
       <Button
         size="icon-sm"
@@ -237,14 +240,7 @@ export function Composer({
     </>
   );
 
-  const content = editor && (
-    <RichTextContent
-      editor={editor}
-      menus={menus}
-      scope={{ workspace, viewerId }}
-      className="min-w-0 flex-1"
-    />
-  );
+  const Layout = layouts[variant];
 
   return (
     <div
@@ -255,54 +251,98 @@ export function Composer({
         className,
       )}
     >
-      {assist?.overlay}
+      {assist && <SlashAssist suggestion={assist.suggestion} members={members.byId} />}
       {uploads && <UploadTray items={uploads.items} onRemove={uploads.remove} />}
-      {variant === 'edit' ? (
-        <>
-          {content}
-          <div className="flex justify-end gap-1.5 px-2 pb-2">
-            <Button size="sm" variant="ghost" onClick={onCancel}>
-              Cancel
-            </Button>
-            <Button size="sm" onClick={submit}>
-              Save
-            </Button>
-          </div>
-        </>
-      ) : variant === 'comment' ? (
-        <>
-          {content}
-          <div className="flex items-center justify-between gap-2 pr-2 pb-2 pl-1.5">
-            <div>{attachButton}</div>
-            <Button
-              size="sm"
-              variant={blank ? 'ghost' : 'default'}
-              disabled={blank}
-              onClick={submit}
-              title={`${modifierKey}Enter`}
-            >
-              Comment
-            </Button>
-          </div>
-        </>
-      ) : (
-        <div className="flex items-end gap-1 px-0.5 py-1.5">
-          {attachButton}
-          {content}
-          <Button
-            size="icon-sm"
-            variant={blank ? 'ghost' : 'default'}
-            disabled={blank}
-            aria-label="Send"
-            onClick={submit}
-          >
-            <SendHorizontalIcon />
-          </Button>
-        </div>
-      )}
+      <Layout
+        content={
+          editor && (
+            <RichTextContent
+              editor={editor}
+              menus={menus}
+              scope={{ workspace, viewerId }}
+              className="min-w-0 flex-1"
+            />
+          )
+        }
+        attach={attach}
+        blank={blank}
+        onSubmit={submit}
+        onCancel={onCancel}
+      />
     </div>
   );
 }
+
+type LayoutProps = {
+  content: ReactNode;
+  attach: ReactNode;
+  blank: boolean;
+  onSubmit: () => void;
+  onCancel: (() => void) | undefined;
+};
+
+function EditLayout({ content, onSubmit, onCancel }: LayoutProps) {
+  return (
+    <>
+      {content}
+      <div className="flex justify-end gap-1.5 px-2 pb-2">
+        <Button size="sm" variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button size="sm" onClick={onSubmit}>
+          Save
+        </Button>
+      </div>
+    </>
+  );
+}
+
+function CommentLayout({ content, attach, blank, onSubmit }: LayoutProps) {
+  return (
+    <>
+      {content}
+      <div className="flex items-center gap-2 pr-2 pb-2 pl-1.5">
+        {attach}
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                size="sm"
+                variant={blank ? 'ghost' : 'default'}
+                disabled={blank}
+                className="ml-auto"
+                onClick={onSubmit}
+              />
+            }
+          >
+            Comment
+          </TooltipTrigger>
+          <TooltipContent>{modifierKey}Enter</TooltipContent>
+        </Tooltip>
+      </div>
+    </>
+  );
+}
+
+function ChatLayout({ content, attach, blank, onSubmit }: LayoutProps) {
+  return (
+    <div className="flex items-end gap-1 px-0.5 py-1.5">
+      {attach}
+      {content}
+      <Button
+        size="icon-sm"
+        variant={blank ? 'ghost' : 'default'}
+        disabled={blank}
+        aria-label="Send"
+        onClick={onSubmit}
+      >
+        <SendHorizontalIcon />
+      </Button>
+    </div>
+  );
+}
+
+const layouts = { edit: EditLayout, comment: CommentLayout, chat: ChatLayout };
 
 function isInCode(position: { parent: { type: { name: string } } }) {
   return position.parent.type.name === 'codeBlock';

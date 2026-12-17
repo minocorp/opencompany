@@ -3,6 +3,8 @@ import { MessageSquareIcon } from 'lucide-react';
 import { Checkbox } from '@opencompany/ui/components/checkbox';
 import { cn } from '@opencompany/ui/lib/utils';
 import {
+  DueDate,
+  isFinished,
   LabelChip,
   PriorityPicker,
   StatusPicker,
@@ -13,7 +15,6 @@ import {
 } from '@/entities/issue';
 import { MemberPicker } from '@/entities/member';
 import type { Workspace } from '@/entities/workspace';
-import { formatDueDate, isOverdue } from '@/shared/lib';
 
 export function IssueRow({
   issue,
@@ -33,12 +34,13 @@ export function IssueRow({
   onSelect: (range: boolean) => void;
 }) {
   const update = useUpdateIssue();
-  const done = issue.completedAt !== null || issue.canceledAt !== null;
+  const done = isFinished(issue);
+  const issueLabels = issue.labelIds.flatMap((labelId) => labels.get(labelId) ?? []);
   return (
     <div
       data-issue-row={issue.id}
       className={cn(
-        'group/issue relative flex h-9 items-center gap-2 px-4 hover:bg-muted/60',
+        'group/issue relative flex h-9 items-center gap-3 px-4 hover:bg-muted/60',
         selected && 'bg-primary/5 hover:bg-primary/10',
       )}
     >
@@ -50,7 +52,8 @@ export function IssueRow({
             onSelect(details.event instanceof MouseEvent && details.event.shiftKey)
           }
           className={cn(
-            !selecting && 'opacity-0 group-hover/issue:opacity-100 focus-visible:opacity-100',
+            !selecting &&
+              'pointer-fine:opacity-0 pointer-fine:group-hover/issue:opacity-100 pointer-fine:focus-visible:opacity-100',
           )}
         />
       </div>
@@ -84,28 +87,25 @@ export function IssueRow({
       >
         {issue.title}
       </Link>
-      <div className="hidden shrink-0 items-center gap-1 sm:flex">
-        {issue.labelIds.flatMap((labelId) => {
-          const label = labels.get(labelId);
-          return label ? [<LabelChip key={labelId} label={label} />] : [];
-        })}
-      </div>
+      {issueLabels.length > 0 && (
+        <div className="hidden max-w-48 min-w-0 auto-cols-[minmax(0,max-content)] grid-flow-col items-center gap-1 sm:grid">
+          {issueLabels.slice(0, 2).map((label) => (
+            <LabelChip key={label.id} label={label} />
+          ))}
+          {issueLabels.length > 2 && (
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+              +{issueLabels.length - 2}
+            </span>
+          )}
+        </div>
+      )}
       {issue.commentCount > 0 && (
         <span className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground sm:flex">
           <MessageSquareIcon className="size-3.5" />
           {issue.commentCount}
         </span>
       )}
-      {issue.dueDate && (
-        <span
-          className={cn(
-            'shrink-0 text-xs text-muted-foreground',
-            !done && isOverdue(issue.dueDate) && 'text-destructive',
-          )}
-        >
-          {formatDueDate(issue.dueDate)}
-        </span>
-      )}
+      <DueDate issue={issue} />
       <div data-picker="assignee" className="relative z-10 flex items-center">
         <MemberPicker
           variant="icon"

@@ -1,4 +1,4 @@
-import { XIcon } from 'lucide-react';
+import { ChevronRightIcon, XIcon } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Button } from '@opencompany/ui/components/button';
 import { cn } from '@opencompany/ui/lib/utils';
@@ -7,12 +7,16 @@ export const contentColumn = 'mx-auto w-full max-w-3xl px-4 md:px-8';
 
 export const propertyButton = 'h-8 w-full justify-start gap-2 px-2 font-normal';
 
+/**
+ * A row of ghost buttons that bleeds by their padding. `scroll` keeps it on one line; its inner
+ * padding leaves room for the focus outline, which the scroll box would otherwise clip.
+ */
 export function ButtonRow({ scroll, children }: { scroll?: boolean; children: ReactNode }) {
   return (
     <div
       className={cn(
-        '-mx-2 flex items-center gap-1 [&>*]:w-auto [&>*]:shrink-0',
-        scroll ? 'overflow-x-auto' : 'flex-wrap',
+        'flex items-center gap-1 [&>*]:w-auto [&>*]:shrink-0',
+        scroll ? '-mx-3 -my-1 overflow-x-auto p-1' : '-mx-2 flex-wrap',
       )}
     >
       {children}
@@ -22,8 +26,8 @@ export function ButtonRow({ scroll, children }: { scroll?: boolean; children: Re
 
 export function Property({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[5.5rem_1fr] items-center gap-1">
-      <span className="text-xs text-muted-foreground">{label}</span>
+    <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-1">
+      <span className="flex h-8 items-center text-xs text-muted-foreground">{label}</span>
       <div className="min-w-0">{children}</div>
     </div>
   );
@@ -50,9 +54,9 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section aria-label={title} className="grid gap-3">
+    <section aria-label={title} className="grid grid-cols-1 gap-3">
       <header className="flex min-h-6 items-end justify-between gap-4">
-        <div className="grid gap-0.5">
+        <div className="grid min-w-0 gap-0.5">
           <SectionHeading>
             {title}
             {count ? (
@@ -68,13 +72,66 @@ export function Section({
   );
 }
 
-export const objectBody = 'grid gap-8 pt-8 pb-10';
+export const objectBody = 'grid grid-cols-1 gap-8 pt-8 pb-10';
 
-export function GroupHeading({ children }: { children: ReactNode }) {
+/**
+ * The sticky heading over a group of rows. With `onOpenChange` it collapses the group, and its
+ * chevron sits in the row's 16px gutter. `action` sits at the right edge.
+ */
+export function GroupHeading({
+  children,
+  icon,
+  count,
+  action,
+  open = true,
+  onOpenChange,
+}: {
+  children: ReactNode;
+  icon?: ReactNode;
+  count?: number;
+  action?: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
+  const label = (
+    <>
+      {icon}
+      <span className="truncate">{children}</span>
+      {count !== undefined && (
+        <span className="font-normal text-muted-foreground tabular-nums">{count}</span>
+      )}
+    </>
+  );
   return (
-    <h2 className="sticky top-0 z-10 flex h-9 items-center gap-2 bg-background/95 px-4 text-sm font-medium backdrop-blur">
-      {children}
-    </h2>
+    <div className="group/heading sticky top-0 z-20 flex h-9 items-center gap-2 bg-background px-4 text-sm">
+      <h2 className="flex min-w-0 flex-1 items-center gap-2 self-stretch font-medium">
+        {onOpenChange ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            className="flex min-w-0 flex-1 items-center gap-2 self-stretch text-left"
+            onClick={() => onOpenChange(!open)}
+          >
+            <span
+              aria-hidden
+              className="absolute inset-y-0 left-0 flex w-4 items-center justify-center"
+            >
+              <ChevronRightIcon
+                className={cn(
+                  'size-3 text-muted-foreground transition-transform',
+                  open &&
+                    'rotate-90 pointer-fine:opacity-0 pointer-fine:group-focus-within/heading:opacity-100 pointer-fine:group-hover/heading:opacity-100',
+                )}
+              />
+            </span>
+            {label}
+          </button>
+        ) : (
+          label
+        )}
+      </h2>
+      {action}
+    </div>
   );
 }
 
@@ -97,13 +154,14 @@ export function SidePanel({
     close.current = onClose;
   });
   useEffect(() => {
-    const element = panel.current;
-    if (!element) return;
+    // Escape closes the panel from inside it, or when nothing else has focus.
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) close.current();
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const focus = document.activeElement;
+      if (!focus || focus === document.body || panel.current?.contains(focus)) close.current();
     };
-    element.addEventListener('keydown', escape);
-    return () => element.removeEventListener('keydown', escape);
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
   }, []);
   return (
     <aside
@@ -115,11 +173,11 @@ export function SidePanel({
       )}
     >
       <header className="flex h-12 shrink-0 items-center gap-2 px-4">
-        <h2 className="flex min-w-0 items-baseline gap-2 font-semibold">{title}</h2>
+        <h2 className="min-w-0 flex-1 truncate font-semibold">{title}</h2>
         <Button
           size="icon-sm"
           variant="ghost"
-          className="ml-auto"
+          className="-mr-1.5"
           aria-label={`Close ${label.toLowerCase()}`}
           onClick={onClose}
         >

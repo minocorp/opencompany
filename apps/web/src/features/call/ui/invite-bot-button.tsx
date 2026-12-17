@@ -8,6 +8,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@opencompany/ui/components/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import type { Call } from '@/entities/call';
 import { MemberAvatar, useMembers } from '@/entities/member';
 import { useInviteBot } from '../model/bot-seats.ts';
@@ -20,12 +21,19 @@ export function InviteBotButton({ call }: { call: Call }) {
   if (bots.length === 0) return null;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button size="icon-sm" variant="ghost" aria-label="Add a bot" title="Add a bot" />}
-      >
-        <BotIcon />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-56">
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              render={<Button size="icon-sm" variant="ghost" aria-label="Add a bot" />}
+            />
+          }
+        >
+          <BotIcon />
+        </TooltipTrigger>
+        <TooltipContent>Add a bot</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Add a bot to the call</DropdownMenuLabel>
           {bots.map((bot) => (
@@ -34,7 +42,7 @@ export function InviteBotButton({ call }: { call: Call }) {
               disabled={invite.isPending}
               onClick={() => invite.mutate({ botId: bot.userId, name: bot.name })}
             >
-              <MemberAvatar member={bot} className="size-5" />
+              <MemberAvatar member={bot} size="xs" />
               {bot.name}
             </DropdownMenuItem>
           ))}

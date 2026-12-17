@@ -1,21 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemTitle,
-} from '@opencompany/ui/components/item';
+import { Item, ItemContent, ItemDescription, ItemTitle } from '@opencompany/ui/components/item';
 import { orpc, toastError } from '@/shared/api';
 import { formatDate } from '@/shared/lib';
 import { ConfirmButton } from './confirm-button.tsx';
-import { SettingsSection } from './section.tsx';
+import { RowActions, RowsState, SettingsSection } from './section.tsx';
 
 /** Apps such as Claude or ChatGPT that act as you through MCP. */
 export function ConnectedAppsSection() {
   const queryClient = useQueryClient();
   const list = orpc.connections.list.queryOptions();
-  const { data: apps = [] } = useQuery({ ...list, refetchOnMount: 'always' });
+  const apps = useQuery({ ...list, refetchOnMount: 'always' });
   const disconnect = useMutation(
     orpc.connections.revoke.mutationOptions({
       onSuccess: () => queryClient.invalidateQueries({ queryKey: list.queryKey }),
@@ -25,13 +19,13 @@ export function ConnectedAppsSection() {
 
   return (
     <SettingsSection title="Connected apps" description="AI apps you let act as you through MCP.">
-      {apps.length === 0 && (
-        <p className="p-4 text-sm text-muted-foreground">
-          No apps yet. Add this server’s /mcp address to Claude or ChatGPT to connect one.
-        </p>
-      )}
-      {apps.map((app) => (
-        <Item key={app.id} size="sm">
+      <RowsState
+        query={apps}
+        count={apps.data?.length ?? 0}
+        empty="No apps yet. Add this server’s /mcp address to Claude or ChatGPT to connect one."
+      />
+      {apps.data?.map((app) => (
+        <Item key={app.id} render={<li />}>
           <ItemContent>
             <ItemTitle>{app.name}</ItemTitle>
             <ItemDescription>
@@ -40,15 +34,15 @@ export function ConnectedAppsSection() {
               {app.lastUsedAt && ` · last used ${formatDate(app.lastUsedAt)}`}
             </ItemDescription>
           </ItemContent>
-          <ItemActions>
+          <RowActions>
             <ConfirmButton
               label="Disconnect"
               title={`Disconnect ${app.name}?`}
               description="It loses access immediately and has to ask again to reconnect."
               confirm="Disconnect"
-              onConfirm={() => disconnect.mutate({ id: app.id })}
+              onConfirm={() => disconnect.mutateAsync({ id: app.id })}
             />
-          </ItemActions>
+          </RowActions>
         </Item>
       ))}
     </SettingsSection>

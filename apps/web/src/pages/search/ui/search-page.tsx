@@ -1,4 +1,10 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useQuery,
+  type InfiniteData,
+  type UseInfiniteQueryResult,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { SearchIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -15,18 +21,29 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from '@opencompany/ui/components/input-group';
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from '@opencompany/ui/components/item';
+import { cn } from '@opencompany/ui/lib/utils';
 import { ChannelPlace, useOpenChannel } from '@/entities/channel';
 import { DocumentIcon, documentTitle, useDocumentPlace } from '@/entities/document';
 import { nameLookup, useMembers } from '@/entities/member';
 import { messageSearch, type Message } from '@/entities/message';
 import type { Viewer } from '@/entities/session';
 import type { Workspace } from '@/entities/workspace';
+import type { Outputs } from '@/shared/api';
 import { formatDate, useDocumentTitle } from '@/shared/lib';
-import { MessagePreview } from '@/widgets/message-preview';
 import { GroupHeading, Loading, LoadError } from '@/shared/ui';
+import { MessagePreview } from '@/widgets/message-preview';
 import { PageHeader } from '@/widgets/page-header';
 import { pageSearchQuery, searchQuery } from '../api/search.ts';
 import { useHighlight } from '../lib/highlight.ts';
+
+type PageMatch = Outputs['documents']['search'][number];
 
 const typingDelay = 250;
 
@@ -51,13 +68,9 @@ export function SearchPage({
     if (query === requested) setRequested(null);
     else setDraft(query);
   }
-  const members = useMembers(workspace.id);
-  const documentPlace = useDocumentPlace(workspace.id);
   const results = useInfiniteQuery(searchQuery(workspace.id, query));
   const list = useRef<HTMLDivElement>(null);
   const pages = useQuery(pageSearchQuery(workspace.id, query));
-  const messages = results.data?.pages.flat() ?? [];
-  const matchedPages = pages.data ?? [];
   useHighlight(list, query, results.data, pages.data);
 
   useEffect(() => {
@@ -74,10 +87,6 @@ export function SearchPage({
     }, typingDelay);
     return () => clearTimeout(timer);
   }, [draft, query, navigate, workspace.slug]);
-
-  const nameOf = nameLookup(members.byId);
-  const openChannel = useOpenChannel(workspace.slug);
-  const open = (message: Message) => void openChannel(message.channelId, messageSearch(message));
 
   return (
     <div className="flex h-full flex-col">
@@ -96,7 +105,13 @@ export function SearchPage({
           />
         </InputGroup>
       </div>
-      <div ref={list} className="flex-1 overflow-y-auto">
+      <div
+        ref={list}
+        className={cn(
+          'flex flex-1 flex-col overflow-y-auto',
+          (results.isPlaceholderData || pages.isPlaceholderData) && 'opacity-60 transition-opacity',
+        )}
+      >
         {!query ? (
           <Empty>
             <EmptyHeader>
@@ -110,89 +125,118 @@ export function SearchPage({
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
-        ) : results.isPending || pages.isPending ? (
-          <Loading className="p-6" />
-        ) : results.isLoadingError || pages.isLoadingError ? (
-          <LoadError
-            onRetry={() => {
-              void results.refetch();
-              void pages.refetch();
-            }}
-          />
-        ) : messages.length === 0 && matchedPages.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>No results</EmptyTitle>
-              <EmptyDescription>Nothing matches “{query}”.</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
         ) : (
-          <>
-            {matchedPages.length > 0 && (
-              <section aria-label="Pages" className="pb-2">
-                <GroupHeading>Pages</GroupHeading>
-                {matchedPages.map((page) => (
-                  <Link
-                    key={page.id}
-                    to="/$workspace/doc/$documentId"
-                    params={{ workspace: workspace.slug, documentId: page.id }}
-                    className="grid gap-0.5 px-4 py-2 hover:bg-muted/60"
-                  >
-                    <span className="flex items-center gap-2 text-sm font-medium">
-                      <DocumentIcon document={page} />
-                      <span className="truncate">{documentTitle(page)}</span>
-                    </span>
-                    {page.snippet && (
-                      <span className="line-clamp-2 pl-6 text-sm text-muted-foreground">
-                        {page.snippet}
-                      </span>
-                    )}
-                  </Link>
-                ))}
-              </section>
-            )}
-            <section aria-label="Messages">
-              {matchedPages.length > 0 && messages.length > 0 && (
-                <GroupHeading>Messages</GroupHeading>
-              )}
-              {messages.map((message) => {
-                return (
-                  <MessagePreview
-                    key={message.id}
-                    message={message}
-                    members={members.byId}
-                    onOpen={() => open(message)}
-                    place={
-                      <>
-                        <ChannelPlace
-                          channelId={message.channelId}
-                          workspaceId={workspace.id}
-                          viewerId={viewer.id}
-                          nameOf={nameOf}
-                          attachedPlace={documentPlace}
-                        />
-                        {message.threadId && ' · thread'} · {formatDate(message.createdAt)}
-                      </>
-                    }
-                  />
-                );
-              })}
-            </section>
-            {results.hasNextPage && (
-              <div className="flex justify-center p-3">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={results.isFetchingNextPage}
-                  onClick={() => void results.fetchNextPage()}
-                >
-                  Show more
-                </Button>
-              </div>
-            )}
-          </>
+          <SearchResults
+            workspace={workspace}
+            viewer={viewer}
+            query={query}
+            results={results}
+            pages={pages}
+          />
         )}
       </div>
     </div>
+  );
+}
+
+type SearchResultsProps = {
+  workspace: Workspace;
+  viewer: Viewer;
+  query: string;
+  results: UseInfiniteQueryResult<InfiniteData<Message[]>>;
+  pages: UseQueryResult<PageMatch[]>;
+};
+
+/** Pages, then messages, or whatever stands in for them: a spinner, a retry, or "no results". */
+function SearchResults({ workspace, viewer, query, results, pages }: SearchResultsProps) {
+  const members = useMembers(workspace.id);
+  const documentPlace = useDocumentPlace(workspace.id);
+  const openChannel = useOpenChannel(workspace.slug);
+  const nameOf = nameLookup(members.byId);
+  const messages = results.data?.pages.flat() ?? [];
+  const matchedPages = pages.data ?? [];
+  const failed = results.isLoadingError || pages.isLoadingError;
+  const retry = () => {
+    if (results.isLoadingError) void results.refetch();
+    if (pages.isLoadingError) void pages.refetch();
+  };
+
+  if (messages.length === 0 && matchedPages.length === 0) {
+    if (results.isPending || pages.isPending) return <Loading className="p-6" />;
+    if (failed) return <LoadError onRetry={retry} />;
+    return (
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>No results</EmptyTitle>
+          <EmptyDescription className="wrap-anywhere">Nothing matches “{query}”.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
+
+  return (
+    <>
+      {matchedPages.length > 0 && (
+        <section aria-label="Pages" className="pb-2">
+          <GroupHeading>Pages</GroupHeading>
+          {matchedPages.map((page) => (
+            <Item
+              key={page.id}
+              render={
+                <Link
+                  to="/$workspace/doc/$documentId"
+                  params={{ workspace: workspace.slug, documentId: page.id }}
+                />
+              }
+              className="rounded-none"
+            >
+              <ItemMedia>
+                <DocumentIcon document={page} />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle>{documentTitle(page)}</ItemTitle>
+                {page.snippet && <ItemDescription>{page.snippet}</ItemDescription>}
+              </ItemContent>
+            </Item>
+          ))}
+        </section>
+      )}
+      <section aria-label="Messages">
+        {matchedPages.length > 0 && messages.length > 0 && <GroupHeading>Messages</GroupHeading>}
+        {messages.map((message) => (
+          <MessagePreview
+            key={message.id}
+            message={message}
+            members={members.byId}
+            onOpen={() => void openChannel(message.channelId, messageSearch(message))}
+            place={
+              <>
+                <ChannelPlace
+                  channelId={message.channelId}
+                  workspaceId={workspace.id}
+                  viewerId={viewer.id}
+                  nameOf={nameOf}
+                  attachedPlace={documentPlace}
+                />
+                {message.threadId && ' · thread'} · {formatDate(message.createdAt)}
+              </>
+            }
+          />
+        ))}
+      </section>
+      {results.hasNextPage && (
+        <div className="flex justify-center p-3">
+          <Button
+            variant="outline"
+            size="sm"
+            loading={results.isFetchingNextPage}
+            onClick={() => void results.fetchNextPage()}
+          >
+            Show more
+          </Button>
+        </div>
+      )}
+      {failed && <LoadError className="p-4" onRetry={retry} />}
+    </>
   );
 }

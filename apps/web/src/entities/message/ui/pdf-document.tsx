@@ -61,7 +61,7 @@ function PdfPage({
       ref={canvas}
       aria-label={`Page ${number}`}
       style={{ width, height }}
-      className="shrink-0 bg-white shadow-2xl"
+      className="shrink-0 bg-white shadow-dialog"
     />
   );
 }
@@ -141,7 +141,7 @@ export function PdfDocument({ url, name }: { url: string; name: string }) {
 
   return (
     <div className="flex size-full flex-col">
-      <div ref={container} className="min-h-0 flex-1 overflow-auto" aria-label={name}>
+      <div ref={container} role="region" aria-label={name} className="min-h-0 flex-1 overflow-auto">
         <div className="mx-auto flex w-max min-w-full flex-col items-center gap-4 px-4 pb-4">
           {failed && <p className="mt-24 text-sm text-white/70">This PDF couldn’t be opened.</p>}
           {!failed && !document && <Spinner className="mt-24 size-6 text-white/70" />}

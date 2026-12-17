@@ -9,8 +9,8 @@ export function BotTileMenu({ callId, seat }: { callId: string; seat: Call['bots
     <ActionsMenu
       label={`${seat.name} options`}
       variant="secondary"
-      triggerClassName="absolute top-2 right-2 bg-black/55 text-white hover:bg-black/70"
-      className="min-w-52"
+      triggerClassName="absolute top-2 right-2 bg-black/60 text-white hover:bg-black/75"
+
       actions={[
         seat.listening
           ? {

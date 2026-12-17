@@ -1,32 +1,30 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { z } from 'zod';
 import { auth, AuthError } from '@/shared/api';
-import { NewPassword, useAppForm } from '@/shared/form';
+import {
+  passwordHint,
+  passwordMismatch,
+  passwordPair,
+  passwordsMatch,
+  useAppForm,
+} from '@/shared/form';
+import { z } from 'zod';
 import { useDocumentTitle } from '@/shared/lib';
 import { AuthLayout } from '@/shared/ui';
 
-const Schema = z
-  .object({
-    password: NewPassword,
-    confirmPassword: z.string(),
-  })
-  .refine((value) => value.password === value.confirmPassword, {
-    message: 'The passwords don’t match',
-    path: ['confirmPassword'],
-  });
+const Schema = z.object(passwordPair).refine(passwordsMatch, passwordMismatch);
 
 export function ResetPasswordPage({ token }: { token: string }) {
   useDocumentTitle('Choose a new password');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const form = useAppForm({
-    defaultValues: { password: '', confirmPassword: '' },
+    defaultValues: { newPassword: '', confirmPassword: '' },
     validators: { onSubmit: Schema },
     onSubmit: async ({ value }) => {
       try {
-        await auth.resetPassword({ token, password: value.password });
+        await auth.resetPassword({ token, password: value.newPassword });
         queryClient.clear();
         toast.success('Password changed. You’re signed in.');
         await navigate({ to: '/' });
@@ -52,13 +50,13 @@ export function ResetPasswordPage({ token }: { token: string }) {
     >
       <form.AppForm>
         <form.Form className="grid gap-4">
-          <form.AppField name="password">
+          <form.AppField name="newPassword">
             {(field) => (
               <field.TextField
                 label="New password"
                 type="password"
                 autoComplete="new-password"
-                description="At least 10 characters."
+                description={passwordHint}
               />
             )}
           </form.AppField>

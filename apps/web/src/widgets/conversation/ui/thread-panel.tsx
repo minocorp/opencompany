@@ -1,23 +1,26 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useInfiniteQuery, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
 import { Checkbox } from '@opencompany/ui/components/checkbox';
 import { Spinner } from '@opencompany/ui/components/spinner';
 import { cn } from '@opencompany/ui/lib/utils';
 import type { Channel } from '@/entities/channel';
 import { nameLookup } from '@/entities/member';
-import { messageQuery, repliesQuery } from '@/entities/message';
-import { SidePanel } from '@/shared/ui';
+import { messageQuery, repliesQuery, type Message } from '@/entities/message';
+import { isNotFound } from '@/shared/api';
+import { LoadError, SidePanel } from '@/shared/ui';
 import { draftKey } from '../model/drafts.ts';
 import { useOutgoing, useSendMessage } from '../model/send.ts';
 import { useTypingNotice } from '../model/typing.ts';
 import { useUploads } from '../model/uploads.ts';
 import { buildRows, editLastOwn, mergeOutgoing } from '../lib/rows.ts';
+import { CommandForm } from './command-form.tsx';
 import { Composer } from './composer.tsx';
 import { MessageRow, type RowContext } from './message-row.tsx';
 import { RunStrip } from './run-strip.tsx';
+import { Timeline } from './timeline.tsx';
 import { TypingIndicator } from './typing-indicator.tsx';
 import { usePrivateRows } from './use-private-rows.tsx';
-import { useSlashAssist } from './use-slash-assist.tsx';
+import { useSlashAssist } from './use-slash-assist.ts';
 
 export function ThreadPanel({
   channel,
@@ -42,7 +45,6 @@ export function ThreadPanel({
   const uploads = useUploads(context.workspace.id);
   const notifyTyping = useTypingNotice(root.data?.channelId ?? '', threadId);
   const outgoing = useOutgoing(root.data?.channelId ?? '', threadId, context.viewerId);
-  const scroller = useRef<HTMLDivElement>(null);
   const [broadcastIn, setBroadcastIn] = useState<string | null>(null);
   const alsoInChannel = broadcastIn === threadId;
   const broadcastable = channel.kind !== 'issue' && channel.kind !== 'document';
@@ -51,7 +53,6 @@ export function ThreadPanel({
     workspaceId: context.workspace.id,
     channel,
     threadId,
-    members: context.members,
     send: (body) => send(channel.id, threadId, body, []),
   });
   const privateRows = usePrivateRows({
@@ -63,80 +64,47 @@ export function ThreadPanel({
     messages: loaded,
     enabled: commandable,
   });
-  const rows = buildRows(mergeOutgoing(loaded, outgoing), false, undefined, privateRows);
+  const rows = buildRows(mergeOutgoing(loaded, outgoing), true, undefined, privateRows);
 
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = replies;
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  const focusShown = Boolean(focusMessageId && loaded.some(({ id }) => id === focusMessageId));
-  const focused = useRef(false);
-  useLayoutEffect(() => {
-    const element = scroller.current;
-    if (!element) return;
-    if (focusShown && !focused.current) {
-      focused.current = true;
-      element
-        .querySelector(`[data-message-id="${focusMessageId}"]`)
-        ?.scrollIntoView({ block: 'center' });
-      return;
-    }
-    if (!focused.current) element.scrollTop = element.scrollHeight;
-  }, [rows.length, focusShown, focusMessageId]);
+  const focusInThread = focusMessageId && loaded.some(({ id }) => id === focusMessageId);
+  const threadContext = { ...context, openThread: undefined };
 
   return (
     <SidePanel
       label="Thread"
       title={
         <>
-          Thread
-          <span className="truncate text-sm font-normal text-muted-foreground">{place}</span>
+          Thread <span className="font-normal text-muted-foreground">{place}</span>
         </>
       }
       onClose={onClose}
     >
-      <div ref={scroller} className="flex-1 overflow-y-auto pb-2">
-        {root.isPending ? (
-          <div className="flex justify-center p-6">
-            <Spinner />
-          </div>
-        ) : root.isError ? (
-          <p className="p-4 text-sm text-muted-foreground">This thread is not available.</p>
-        ) : (
-          <>
-            <MessageRow
-              message={root.data}
-              compact={false}
-              delivery="sent"
-              context={{ ...context, openThread: undefined }}
-            />
-            <div className="flex items-center gap-3 px-4 py-2">
-              <span className="text-xs text-muted-foreground">
-                {root.data.replyCount} {root.data.replyCount === 1 ? 'reply' : 'replies'}
-              </span>
-            </div>
-            {rows.map((row) =>
-              row.kind === 'message' ? (
-                <MessageRow
-                  key={row.key}
-                  message={row.message}
-                  compact={row.compact}
-                  delivery={row.delivery}
-                  context={{ ...context, openThread: undefined }}
-                />
-              ) : row.kind === 'activity' ? (
-                <div key={row.key}>{row.content}</div>
-              ) : null,
-            )}
-          </>
+      <Timeline
+        rows={rows}
+        intro={<ThreadRoot root={root} context={threadContext} />}
+        hasOlder={false}
+        loadingOlder={false}
+        loadOlder={() => {}}
+        focusKey={focusInThread ? focusMessageId : undefined}
+        renderMessage={(row) => (
+          <MessageRow
+            message={row.message}
+            compact={row.compact}
+            delivery={row.delivery}
+            context={threadContext}
+          />
         )}
-      </div>
+      />
       {root.data && context.canPost && !root.data.deletedAt && (
         <div className="px-4 pt-2 pb-1">
           <RunStrip channelId={root.data.channelId} threadId={threadId} context={context} />
-          {slash.commandForm}
-          <div className={cn(slash.commandForm && 'hidden')}>
+          {slash.form && <CommandForm key={slash.form.command.key} {...slash.form} />}
+          <div className={cn(slash.form && 'hidden')}>
             <Composer
               key={threadId}
               placeholder="Reply…"
@@ -157,26 +125,49 @@ export function ThreadPanel({
               }
             />
           </div>
-          <div className="flex items-center gap-3">
-            {broadcastable && (
-              <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
-                <Checkbox
-                  checked={alsoInChannel}
-                  onCheckedChange={(checked) => setBroadcastIn(checked ? threadId : null)}
-                />
-                Also send to {place}
-              </label>
-            )}
-            <div className="min-w-0 flex-1">
-              <TypingIndicator
-                channelId={root.data.channelId}
-                threadId={threadId}
-                nameOf={nameLookup(context.members)}
+          {broadcastable && (
+            <label className="flex min-w-0 cursor-pointer items-center gap-2 py-0.5 text-xs text-muted-foreground">
+              <Checkbox
+                checked={alsoInChannel}
+                onCheckedChange={(checked) => setBroadcastIn(checked ? threadId : null)}
               />
-            </div>
-          </div>
+              <span className="truncate">Also send to {place}</span>
+            </label>
+          )}
+          <TypingIndicator
+            channelId={root.data.channelId}
+            threadId={threadId}
+            nameOf={nameLookup(context.members)}
+          />
         </div>
       )}
     </SidePanel>
+  );
+}
+
+/** The thread's first message and how many replies follow it. */
+function ThreadRoot({ root, context }: { root: UseQueryResult<Message>; context: RowContext }) {
+  if (root.isPending)
+    return (
+      <div className="flex justify-center p-6">
+        <Spinner />
+      </div>
+    );
+  if (root.isError)
+    return isNotFound(root.error) ? (
+      <p className="px-4 py-3 text-sm text-muted-foreground">This thread is not available.</p>
+    ) : (
+      <LoadError className="py-8" onRetry={() => void root.refetch()} />
+    );
+  const { replyCount } = root.data;
+  return (
+    <>
+      <MessageRow message={root.data} compact={false} delivery="sent" context={context} />
+      {replyCount > 0 && (
+        <p className="px-4 py-2 text-xs text-muted-foreground">
+          {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
+        </p>
+      )}
+    </>
   );
 }

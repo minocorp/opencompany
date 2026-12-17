@@ -36,83 +36,69 @@ export type MenuAction = {
   destructive?: boolean;
 } & ({ onSelect: () => void; choices?: never } | { choices: MenuChoices; onSelect?: never });
 
-function split(actions: MenuAction[]) {
-  return [
-    actions.filter((action) => !action.destructive),
-    actions.filter((action) => action.destructive),
-  ] as const;
+/** The parts of a dropdown or a context menu that a list of actions needs. */
+const kits = {
+  dropdown: {
+    Item: DropdownMenuItem,
+    Separator: DropdownMenuSeparator,
+    Sub: DropdownMenuSub,
+    SubTrigger: DropdownMenuSubTrigger,
+    SubContent: DropdownMenuSubContent,
+    RadioGroup: DropdownMenuRadioGroup,
+    RadioItem: DropdownMenuRadioItem,
+  },
+  context: {
+    Item: ContextMenuItem,
+    Separator: ContextMenuSeparator,
+    Sub: ContextMenuSub,
+    SubTrigger: ContextMenuSubTrigger,
+    SubContent: ContextMenuSubContent,
+    RadioGroup: ContextMenuRadioGroup,
+    RadioItem: ContextMenuRadioItem,
+  },
+};
+
+/** Actions in order, with destructive ones last behind a gap. */
+function MenuActions({ actions, kit }: { actions: MenuAction[]; kit: keyof typeof kits }) {
+  const { Item, Separator, Sub, SubTrigger, SubContent, RadioGroup, RadioItem } = kits[kit];
+  const safe = actions.filter((action) => !action.destructive);
+  const destructive = actions.filter((action) => action.destructive);
+  const item = ({ label, icon: Icon, destructive, onSelect, choices }: MenuAction) =>
+    choices ? (
+      <Sub key={label}>
+        <SubTrigger>
+          <Icon /> {label}
+        </SubTrigger>
+        <SubContent>
+          <RadioGroup value={choices.value} onValueChange={choices.onChoose}>
+            {choices.options.map((option) => (
+              <RadioItem key={option.value} value={option.value}>
+                {option.label}
+              </RadioItem>
+            ))}
+          </RadioGroup>
+        </SubContent>
+      </Sub>
+    ) : (
+      <Item key={label} variant={destructive ? 'destructive' : 'default'} onClick={onSelect}>
+        <Icon /> {label}
+      </Item>
+    );
+  return (
+    <>
+      {safe.map(item)}
+      {safe.length > 0 && destructive.length > 0 && <Separator />}
+      {destructive.map(item)}
+    </>
+  );
 }
 
 export function ContextMenuActions({ actions }: { actions: MenuAction[] }) {
-  const [safe, destructive] = split(actions);
-  const item = ({ label, icon: Icon, destructive, onSelect, choices }: MenuAction) =>
-    choices ? (
-      <ContextMenuSub key={label}>
-        <ContextMenuSubTrigger>
-          <Icon /> {label}
-        </ContextMenuSubTrigger>
-        <ContextMenuSubContent className="min-w-40">
-          <ContextMenuRadioGroup value={choices.value} onValueChange={choices.onChoose}>
-            {choices.options.map((option) => (
-              <ContextMenuRadioItem key={option.value} value={option.value}>
-                {option.label}
-              </ContextMenuRadioItem>
-            ))}
-          </ContextMenuRadioGroup>
-        </ContextMenuSubContent>
-      </ContextMenuSub>
-    ) : (
-      <ContextMenuItem
-        key={label}
-        variant={destructive ? 'destructive' : 'default'}
-        onClick={onSelect}
-      >
-        <Icon /> {label}
-      </ContextMenuItem>
-    );
-  return (
-    <>
-      {safe.map(item)}
-      {safe.length > 0 && destructive.length > 0 && <ContextMenuSeparator />}
-      {destructive.map(item)}
-    </>
-  );
+  return <MenuActions actions={actions} kit="context" />;
 }
 
-export function DropdownMenuActions({ actions }: { actions: MenuAction[] }) {
-  const [safe, destructive] = split(actions);
-  const item = ({ label, icon: Icon, destructive, onSelect, choices }: MenuAction) =>
-    choices ? (
-      <DropdownMenuSub key={label}>
-        <DropdownMenuSubTrigger>
-          <Icon /> {label}
-        </DropdownMenuSubTrigger>
-        <DropdownMenuSubContent className="min-w-40">
-          <DropdownMenuRadioGroup value={choices.value} onValueChange={choices.onChoose}>
-            {choices.options.map((option) => (
-              <DropdownMenuRadioItem key={option.value} value={option.value}>
-                {option.label}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuSubContent>
-      </DropdownMenuSub>
-    ) : (
-      <DropdownMenuItem
-        key={label}
-        variant={destructive ? 'destructive' : 'default'}
-        onClick={onSelect}
-      >
-        <Icon /> {label}
-      </DropdownMenuItem>
-    );
-  return (
-    <>
-      {safe.map(item)}
-      {safe.length > 0 && destructive.length > 0 && <DropdownMenuSeparator />}
-      {destructive.map(item)}
-    </>
-  );
+function DropdownMenuActions({ actions }: { actions: MenuAction[] }) {
+  return <MenuActions actions={actions} kit="dropdown" />;
 }
 
 export function ActionsMenu({

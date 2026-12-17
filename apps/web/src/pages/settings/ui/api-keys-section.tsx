@@ -13,14 +13,13 @@ export function ApiKeysSection() {
   const [creating, setCreating] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const list = orpc.apiKeys.list.queryOptions();
-  const { data: keys = [] } = useQuery({ ...list, refetchOnMount: 'always' });
+  const keys = useQuery({ ...list, refetchOnMount: 'always' });
   const refresh = () => queryClient.invalidateQueries({ queryKey: list.queryKey });
-  const create = useMutation(orpc.apiKeys.create.mutationOptions({ onSuccess: refresh }));
+  const create = useMutation(
+    orpc.apiKeys.create.mutationOptions({ onSuccess: refresh, onError: toastError }),
+  );
   const revoke = useMutation(
-    orpc.apiKeys.revoke.mutationOptions({
-      onSuccess: refresh,
-      onError: toastError,
-    }),
+    orpc.apiKeys.revoke.mutationOptions({ onSuccess: refresh, onError: toastError }),
   );
 
   return (
@@ -34,7 +33,7 @@ export function ApiKeysSection() {
       }
     >
       <KeyRows
-        keys={keys}
+        query={keys}
         showLastUsed
         action={(key) => (
           <ConfirmButton
@@ -42,7 +41,7 @@ export function ApiKeysSection() {
             title={`Revoke ${key.name}?`}
             description="Anything using this key stops working immediately."
             confirm="Revoke"
-            onConfirm={() => revoke.mutate({ id: key.id })}
+            onConfirm={() => revoke.mutateAsync({ id: key.id })}
           />
         )}
       />
@@ -52,15 +51,7 @@ export function ApiKeysSection() {
         title="Create an API key"
         description="Name it after where it will be used."
         submit="Create"
-        onSubmit={async ({ name }) => {
-          try {
-            const created = await create.mutateAsync({ name });
-            setCreating(false);
-            setToken(created.token);
-          } catch (error) {
-            toastError(error);
-          }
-        }}
+        onSubmit={async ({ name }) => setToken((await create.mutateAsync({ name })).token)}
       />
       <SecretDialog
         secret={token}

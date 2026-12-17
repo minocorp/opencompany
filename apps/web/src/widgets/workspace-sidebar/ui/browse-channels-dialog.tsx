@@ -58,7 +58,7 @@ export function BrowseChannelsDialog({
             </p>
           )}
           {available.map((channel) => (
-            <Item key={channel.id} size="sm">
+            <Item key={channel.id}>
               <ChannelIcon channel={channel} className="size-4 text-muted-foreground" />
               <ItemContent>
                 <ItemTitle>{channel.name}</ItemTitle>

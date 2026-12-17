@@ -12,6 +12,7 @@ const sections: { title: string; shortcuts: [string, string[]][] }[] = [
     shortcuts: [
       ['Command menu', [modifier, 'K']],
       ['New issue', ['C']],
+      ['Show or hide the sidebar', [modifier, 'B']],
       ['Keyboard shortcuts', ['?']],
     ],
   },
@@ -78,7 +79,7 @@ export function ShortcutsHost() {
 
   return (
     <Dialog open={open} onOpenChange={setShortcutsOpen}>
-      <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogTitle>Keyboard shortcuts</DialogTitle>
         <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
           {sections.map((section) => (

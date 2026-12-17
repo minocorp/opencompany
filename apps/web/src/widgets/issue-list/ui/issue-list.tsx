@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRightIcon, PlusIcon } from 'lucide-react';
+import { PlusIcon } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { Button } from '@opencompany/ui/components/button';
-import { cn } from '@opencompany/ui/lib/utils';
 import { labelsQuery, teamsQuery, type Issue } from '@/entities/issue';
 import type { Workspace } from '@/entities/workspace';
+import { GroupHeading } from '@/shared/ui';
 import { useListKeyboard } from '../model/keyboard.ts';
 import { BulkActions } from './bulk-actions.tsx';
 import { IssueRow } from './issue-row.tsx';
@@ -66,39 +66,27 @@ export function IssueList({ groups, workspace }: { groups: IssueGroup[]; workspa
         const collapsed = isCollapsed(group);
         return (
           <section key={group.key} aria-label={group.title}>
-            <header className="group/group sticky top-0 z-20 flex h-9 items-center gap-2 bg-background/95 px-4 text-sm backdrop-blur">
-              <button
-                type="button"
-                aria-expanded={!collapsed}
-                className="flex min-w-0 flex-1 items-center gap-2 self-stretch text-left"
-                onClick={() => toggle(group.key)}
-              >
-                <span className="absolute inset-y-0 left-0 flex w-4 items-center justify-center">
-                  <ChevronRightIcon
-                    className={cn(
-                      'size-3 text-muted-foreground transition-transform',
-                      collapsed
-                        ? 'pointer-fine:opacity-100'
-                        : 'rotate-90 pointer-fine:opacity-0 pointer-fine:group-hover/group:opacity-100',
-                    )}
-                  />
-                </span>
-                {group.icon}
-                <h2 className="truncate font-medium">{group.title}</h2>
-                <span className="text-muted-foreground tabular-nums">{group.issues.length}</span>
-              </button>
-              {group.onCreate && (
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="-m-1.5"
-                  aria-label={`New issue in ${group.title}`}
-                  onClick={group.onCreate}
-                >
-                  <PlusIcon />
-                </Button>
-              )}
-            </header>
+            <GroupHeading
+              icon={group.icon}
+              count={group.issues.length}
+              open={!collapsed}
+              onOpenChange={() => toggle(group.key)}
+              action={
+                group.onCreate && (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="-mr-1.5"
+                    aria-label={`New issue in ${group.title}`}
+                    onClick={group.onCreate}
+                  >
+                    <PlusIcon />
+                  </Button>
+                )
+              }
+            >
+              {group.title}
+            </GroupHeading>
             {!collapsed &&
               group.issues.map((issue) => (
                 <IssueRow

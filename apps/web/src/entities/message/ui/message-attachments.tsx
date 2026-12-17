@@ -1,5 +1,6 @@
 import { DownloadIcon, FileIcon, FileTextIcon, PlayIcon } from 'lucide-react';
 import { useState } from 'react';
+import { Button } from '@opencompany/ui/components/button';
 import { formatBytes } from '@/shared/lib';
 import type { Attachment } from '../api/messages.ts';
 import { fileUrl, fitWithin, isAudio, viewerKind } from '../lib/files.ts';
@@ -12,13 +13,10 @@ const textualKinds = new Set(['text', 'markdown', 'csv']);
 const isTextual = (file: Attachment) => textualKinds.has(viewerKind(file) ?? '');
 
 function FileCard({ file, onOpen }: { file: Attachment; onOpen?: () => void }) {
+  const Icon = onOpen ? FileTextIcon : FileIcon;
   const details = (
     <>
-      {onOpen ? (
-        <FileTextIcon className="size-5 shrink-0 text-muted-foreground" />
-      ) : (
-        <FileIcon className="size-5 shrink-0 text-muted-foreground" />
-      )}
+      <Icon className="size-4 shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{file.name}</span>
         <span className="block text-xs text-muted-foreground">{formatBytes(file.size)}</span>
@@ -44,16 +42,30 @@ function FileCard({ file, onOpen }: { file: Attachment; onOpen?: () => void }) {
           {details}
         </a>
       )}
-      <a
-        href={fileUrl(file)}
-        download={file.name}
-        aria-label={`Download ${file.name}`}
-        className="relative z-10 rounded p-1 text-muted-foreground opacity-0 group-hover/file:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100"
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        className="relative z-10 text-muted-foreground transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/file:opacity-100 focus-visible:opacity-100"
+        render={
+          <a href={fileUrl(file)} download={file.name} aria-label={`Download ${file.name}`} />
+        }
       >
-        <DownloadIcon className="size-4" />
-      </a>
+        <DownloadIcon />
+      </Button>
     </div>
   );
+}
+
+function FileAttachment({ file, onOpen }: { file: Attachment; onOpen: () => void }) {
+  if (isTextual(file)) return <TextAttachment file={file} onOpen={onOpen} />;
+  if (isAudio(file))
+    return (
+      <div className="flex w-72 max-w-full flex-col gap-1">
+        <FileCard file={file} />
+        <audio src={fileUrl(file)} controls preload="none" className="w-full" />
+      </div>
+    );
+  return <FileCard file={file} {...(viewerKind(file) && { onOpen })} />;
 }
 
 export function MessageAttachments({ attachments }: { attachments: Attachment[] }) {
@@ -88,7 +100,7 @@ export function MessageAttachments({ attachments }: { attachments: Attachment[] 
                       muted
                       width={size?.width ?? bounds.width}
                       height={size?.height}
-                      className="block h-auto max-h-70 w-auto max-w-full bg-black object-contain"
+                      className="block max-h-70 max-w-full bg-black object-contain"
                     />
                     <span className="absolute inset-0 m-auto flex size-12 items-center justify-center rounded-full bg-black/60 text-white">
                       <PlayIcon className="size-5 fill-current" />
@@ -101,7 +113,7 @@ export function MessageAttachments({ attachments }: { attachments: Attachment[] 
                     loading="lazy"
                     width={size?.width}
                     height={size?.height}
-                    className="block h-auto max-h-70 w-auto max-w-full object-contain"
+                    className="block max-h-70 max-w-full object-contain"
                   />
                 )}
               </button>
@@ -109,22 +121,9 @@ export function MessageAttachments({ attachments }: { attachments: Attachment[] 
           })}
         </div>
       )}
-      {others.map((file) =>
-        isTextual(file) ? (
-          <TextAttachment key={file.id} file={file} onOpen={() => setOpenId(file.id)} />
-        ) : isAudio(file) ? (
-          <div key={file.id} className="flex w-80 max-w-full flex-col gap-1">
-            <FileCard file={file} />
-            <audio src={fileUrl(file)} controls preload="none" className="w-full" />
-          </div>
-        ) : (
-          <FileCard
-            key={file.id}
-            file={file}
-            {...(viewerKind(file) && { onOpen: () => setOpenId(file.id) })}
-          />
-        ),
-      )}
+      {others.map((file) => (
+        <FileAttachment key={file.id} file={file} onOpen={() => setOpenId(file.id)} />
+      ))}
       <FileViewer files={viewable} openId={openId} onOpenChange={setOpenId} />
     </div>
   );

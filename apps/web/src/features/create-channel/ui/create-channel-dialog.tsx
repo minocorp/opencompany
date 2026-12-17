@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { Button } from '@opencompany/ui/components/button';
 import {
   Dialog,
   DialogContent,
@@ -9,10 +8,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@opencompany/ui/components/dialog';
-import { Field, FieldLabel } from '@opencompany/ui/components/field';
+import { Field, FieldLabel, FieldLegend, FieldSet } from '@opencompany/ui/components/field';
+import { ToggleGroup, ToggleGroupItem } from '@opencompany/ui/components/toggle-group';
 import { categoriesQuery, CategoryPicker, type Channel } from '@/entities/channel';
 import { orpc, toastError } from '@/shared/api';
 import { useAppForm } from '@/shared/form';
+
+const kinds = ['public', 'private'] as const;
 
 const Schema = z.object({
   name: z
@@ -82,22 +84,19 @@ export function CreateChannelDialog({
             </form.AppField>
             <form.Field name="kind">
               {(field) => (
-                <Field>
-                  <FieldLabel>Visibility</FieldLabel>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(['public', 'private'] as const).map((kind) => (
-                      <Button
-                        key={kind}
-                        type="button"
-                        variant={field.state.value === kind ? 'default' : 'secondary'}
-                        aria-pressed={field.state.value === kind}
-                        onClick={() => field.handleChange(kind)}
-                      >
-                        {kind === 'public' ? 'Public' : 'Private'}
-                      </Button>
-                    ))}
-                  </div>
-                </Field>
+                <FieldSet>
+                  <FieldLegend variant="label">Visibility</FieldLegend>
+                  <ToggleGroup
+                    value={[field.state.value]}
+                    onValueChange={(next) => {
+                      const kind = kinds.find((candidate) => candidate === next[0]);
+                      if (kind) field.handleChange(kind);
+                    }}
+                  >
+                    <ToggleGroupItem value="public">Public</ToggleGroupItem>
+                    <ToggleGroupItem value="private">Private</ToggleGroupItem>
+                  </ToggleGroup>
+                </FieldSet>
               )}
             </form.Field>
             {categories.length > 0 && (

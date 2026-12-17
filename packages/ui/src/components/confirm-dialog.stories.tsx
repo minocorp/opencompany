@@ -40,3 +40,28 @@ export const Default: Story = {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   },
 };
+
+export const StaysOpenWhenItFails: Story = {
+  args: { onConfirm: fn(() => Promise.reject(new Error('offline'))) },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Delete' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    await expect(args.onConfirm).toHaveBeenCalledOnce();
+    await waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: 'Delete' })).toBeEnabled(),
+    );
+    await expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+  },
+};
+
+export const LongTitle: Story = {
+  args: {
+    title: 'Delete Quarterly-planning-notes-for-the-dispatch-board-redesign-final-v2?',
+    description: 'Its subpages move to the top level.',
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Delete' }));
+    await screen.findByRole('alertdialog');
+  },
+};

@@ -5,9 +5,12 @@ import {
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
 } from '@opencompany/ui/components/sidebar';
 import { cn } from '@opencompany/ui/lib/utils';
 
+/** A collapsible group of rows. Its `action` and chevron show on hover, and always on touch. */
 export function SidebarSection({
   label,
   collapsed,
@@ -30,7 +33,7 @@ export function SidebarSection({
   const content = collapsed ? peek : children;
   return (
     <SidebarGroup {...groupProps} className={cn('group/section py-1', groupProps?.className)}>
-      <div className="flex items-center">
+      <div className="flex items-center gap-1">
         <SidebarGroupLabel
           render={
             <button
@@ -46,13 +49,13 @@ export function SidebarSection({
           <span className="truncate">{label}</span>
           <ChevronRightIcon
             className={cn(
-              'size-3! shrink-0 opacity-0 transition group-hover/section:opacity-100',
+              'size-3! shrink-0 transition group-hover/section:opacity-100 pointer-fine:opacity-0',
               !collapsed && 'rotate-90',
             )}
           />
         </SidebarGroupLabel>
         {action && (
-          <div className="flex opacity-0 transition group-hover/section:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100">
+          <div className="mr-1 flex transition group-hover/section:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100 pointer-fine:opacity-0">
             {action}
           </div>
         )}
@@ -66,26 +69,13 @@ export function SidebarSection({
   );
 }
 
-export function SectionAction({
-  label,
-  onClick,
-  children,
-  ...props
-}: {
-  label: string;
-  onClick?: () => void;
-  children?: ReactNode;
-} & Record<string, unknown>) {
+/** What a section shows while it has nothing yet: the way to add the first. */
+export function EmptyRow({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      className="mr-1 flex size-5 items-center justify-center rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground [&>svg]:size-4"
-      {...props}
-    >
-      {children}
-    </button>
+    <SidebarMenuItem>
+      <SidebarMenuButton className="text-sidebar-foreground/70" onClick={onClick}>
+        {children}
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   );
 }

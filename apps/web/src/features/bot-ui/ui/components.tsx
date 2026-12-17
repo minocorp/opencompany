@@ -10,10 +10,14 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@opencompany/ui/components/button';
 import { Checkbox } from '@opencompany/ui/components/checkbox';
 import { ConfirmDialog } from '@opencompany/ui/components/confirm-dialog';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@opencompany/ui/components/field';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from '@opencompany/ui/components/field';
 import { Input } from '@opencompany/ui/components/input';
-import { Separator } from '@opencompany/ui/components/separator';
-import { Spinner } from '@opencompany/ui/components/spinner';
 import { Textarea } from '@opencompany/ui/components/textarea';
 import { cn } from '@opencompany/ui/lib/utils';
 import { channelsQuery } from '@/entities/channel';
@@ -89,7 +93,7 @@ function Image({ element }: Props<{ url: string; alt: string; width?: number; he
       height={element.props.height}
       loading="lazy"
       referrerPolicy="no-referrer"
-      className="max-h-80 max-w-full rounded-md border object-contain"
+      className="max-h-80 max-w-full rounded-md object-contain"
     />
   );
 }
@@ -103,11 +107,11 @@ function Context({ element }: Props<{ text: string }>) {
 }
 
 function Divider() {
-  return <Separator className="my-1 bg-transparent" />;
+  return <div aria-hidden className="my-1" />;
 }
 
 function Actions({ children }: Props<object>) {
-  return <div className="flex flex-wrap gap-2 [&>*]:min-h-11 sm:[&>*]:min-h-8">{children}</div>;
+  return <div className="flex flex-wrap gap-2">{children}</div>;
 }
 
 function Form({ element, children }: Props<{ title?: string }>) {
@@ -122,6 +126,10 @@ function Form({ element, children }: Props<{ title?: string }>) {
     </div>
   );
 }
+
+/** The style comes from a bot's JSON, so anything unknown falls back to outline. */
+const buttonVariant = (style: unknown) =>
+  style === 'primary' ? 'default' : style === 'danger' ? 'destructive' : 'outline';
 
 function ButtonElement({
   element,
@@ -144,18 +152,11 @@ function ButtonElement({
       <Button
         type="button"
         size="sm"
-        variant={
-          element.props.style === 'primary'
-            ? 'default'
-            : element.props.style === 'danger'
-              ? 'destructive'
-              : 'outline'
-        }
-        disabled={element.props.disabled === true || busy}
-        aria-busy={busy}
+        variant={buttonVariant(element.props.style)}
+        loading={busy}
+        disabled={element.props.disabled === true}
         onClick={press}
       >
-        {busy && <Spinner className="size-3.5" />}
         {text(element.props.label)}
       </Button>
       {confirm && (
@@ -175,6 +176,12 @@ function ButtonElement({
 
 type InputProps = { label: string; required?: boolean; description?: string };
 
+/** What a control needs to point at its error message. */
+const errorAria = (id: string, error: string | undefined) => ({
+  'aria-invalid': Boolean(error),
+  'aria-describedby': error ? `${id}-error` : undefined,
+});
+
 function Labelled({
   id,
   label,
@@ -182,23 +189,43 @@ function Labelled({
   error,
   children,
   required,
+  inline = false,
 }: {
   id: string;
   label: string;
   description?: string | undefined;
   error?: string | undefined;
   required?: boolean | undefined;
+  inline?: boolean;
   children: ReactNode;
 }) {
-  return (
-    <Field data-invalid={Boolean(error)}>
-      <FieldLabel htmlFor={id}>
-        {label}
-        {required && <span aria-hidden="true">*</span>}
-      </FieldLabel>
-      {children}
+  const heading = (
+    <FieldLabel htmlFor={id}>
+      {label}
+      {required && <span aria-hidden="true">*</span>}
+    </FieldLabel>
+  );
+  const notes = (
+    <>
       {description && <FieldDescription>{description}</FieldDescription>}
       {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+    </>
+  );
+  if (inline)
+    return (
+      <Field orientation="horizontal" data-invalid={Boolean(error)}>
+        {children}
+        <FieldContent>
+          {heading}
+          {notes}
+        </FieldContent>
+      </Field>
+    );
+  return (
+    <Field data-invalid={Boolean(error)}>
+      {heading}
+      {children}
+      {notes}
     </Field>
   );
 }
@@ -219,8 +246,7 @@ function TextInput({
     placeholder: element.props.placeholder,
     maxLength: element.props.maxLength,
     required: element.props.required,
-    'aria-invalid': Boolean(error),
-    'aria-describedby': error ? `${id}-error` : undefined,
+    ...errorAria(id, error),
   };
   return (
     <Labelled
@@ -241,18 +267,26 @@ function TextInput({
 
 function CheckboxElement({ element, bindings }: Props<InputProps & { checked?: boolean }>) {
   const id = useId();
+  const { errors } = useSurroundings();
   const [checked, setChecked] = useBoundProp<boolean>(element.props.checked, bindings?.checked);
+  const error = errors[element.props.elementKey];
   return (
-    <div className="flex items-center gap-2">
+    <Labelled
+      inline
+      id={id}
+      label={text(element.props.label)}
+      description={element.props.description}
+      error={error}
+      required={element.props.required}
+    >
       <Checkbox
         id={id}
         checked={checked === true}
+        required={element.props.required}
         onCheckedChange={(next) => setChecked(next === true)}
+        {...errorAria(id, error)}
       />
-      <label htmlFor={id} className="text-sm">
-        {text(element.props.label)}
-      </label>
-    </div>
+    </Labelled>
   );
 }
 
@@ -288,7 +322,7 @@ function useChoices(
         choices: members.list.map((member) => ({
           value: member.userId,
           label: member.name,
-          icon: <MemberAvatar member={member} className="size-4" />,
+          icon: <MemberAvatar member={member} size="xs" />,
         })),
       };
     case 'channels':
@@ -345,9 +379,9 @@ function Select({ element, bindings }: Props<SelectProps>) {
           <Button
             id={id}
             type="button"
-            variant="outline"
-            size="sm"
-            className="w-full justify-start gap-2 font-normal sm:w-64"
+            variant="field"
+            className="w-full sm:w-64"
+            {...errorAria(id, error)}
           >
             {chosen.length === 1 && chosen[0]!.icon}
             <span className={cn('truncate', chosen.length === 0 && 'text-muted-foreground')}>
@@ -394,6 +428,7 @@ function DateTimeInput({
         value={local}
         required={element.props.required}
         className="sm:w-64"
+        {...errorAria(id, error)}
         onChange={(event) =>
           setValue(
             datetime && event.target.value

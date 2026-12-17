@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { auth, AuthError } from '@/shared/api';
-import { Email, Name, NewPassword, useAppForm } from '@/shared/form';
+import { Email, Name, NewPassword, passwordHint, useAppForm } from '@/shared/form';
 import { safeRedirect, useDocumentTitle } from '@/shared/lib';
 import { AuthLayout, GoogleOption } from '@/shared/ui';
 
@@ -67,7 +67,7 @@ export function SignUpPage({ redirect }: { redirect: string | undefined }) {
                 label="Password"
                 type="password"
                 autoComplete="new-password"
-                description="At least 10 characters."
+                description={passwordHint}
               />
             )}
           </form.AppField>

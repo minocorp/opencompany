@@ -7,7 +7,7 @@ import { messageQuery, messagesQuery, type Message } from '@/entities/message';
 import type { Viewer } from '@/entities/session';
 import { isManager, type Workspace } from '@/entities/workspace';
 import { orpc, toastError } from '@/shared/api';
-import { Loading } from '@/shared/ui';
+import { Loading, LoadError } from '@/shared/ui';
 import { buildRows, editLastOwn, mergeOutgoing, type ActivityItem } from '../lib/rows.ts';
 import { draftKey } from '../model/drafts.ts';
 import { useMarkRead } from '../model/mark-read.ts';
@@ -15,6 +15,7 @@ import { useToggleReaction } from '../model/reactions.ts';
 import { useOutgoing, useSendMessage } from '../model/send.ts';
 import { useTypingNotice } from '../model/typing.ts';
 import { useUploads } from '../model/uploads.ts';
+import { CommandForm } from './command-form.tsx';
 import { Composer } from './composer.tsx';
 import { MessageRow, type RowContext } from './message-row.tsx';
 import { ThreadPanel } from './thread-panel.tsx';
@@ -22,7 +23,7 @@ import { Timeline } from './timeline.tsx';
 import { RunStrip } from './run-strip.tsx';
 import { TypingIndicator } from './typing-indicator.tsx';
 import { usePrivateRows } from './use-private-rows.tsx';
-import { useSlashAssist } from './use-slash-assist.tsx';
+import { useSlashAssist } from './use-slash-assist.ts';
 
 export function Conversation({
   workspace,
@@ -85,7 +86,6 @@ export function Conversation({
     workspaceId: workspace.id,
     channel,
     threadId: null,
-    members: members.byId,
     send: (body) => sender.send(channel.id, null, body, []),
   });
   const privateRows = usePrivateRows({
@@ -205,9 +205,11 @@ export function Conversation({
     <div className="flex h-full min-h-0">
       <section className={cn('flex min-w-0 flex-1 flex-col', threadId && 'hidden md:flex')}>
         {header}
-        {history.isPending ? (
-          <Loading className="flex-1" />
-        ) : (
+        {history.isPending && <Loading className="flex-1" />}
+        {history.isLoadingError && (
+          <LoadError className="flex-1" onRetry={() => void history.refetch()} />
+        )}
+        {history.data && (
           <Timeline
             key={channel.id}
             rows={rows}
@@ -241,9 +243,9 @@ export function Conversation({
         {!comments && (
           <div className="px-4 pt-2 pb-1">
             <RunStrip channelId={channel.id} threadId={null} context={context} />
-            {slash.commandForm}
+            {slash.form && <CommandForm key={slash.form.command.key} {...slash.form} />}
             {canPost ? (
-              <div className={cn(slash.commandForm && 'hidden')}>{composer('chat')}</div>
+              <div className={cn(slash.form && 'hidden')}>{composer('chat')}</div>
             ) : (
               unavailable
             )}

@@ -6,30 +6,36 @@ import { AppFrame, BotUi, isRenderable } from '@/features/bot-ui';
 import { useBotMarkdown } from '@/features/rich-text';
 import type { RowContext } from './message-row.tsx';
 
-export function MessageContent({ message, context }: { message: Message; context: RowContext }) {
+function Content({ message, context }: { message: Message; context: RowContext }) {
   const markdown = useBotMarkdown(context.workspace, context.viewerId);
+  if (message.call)
+    return (
+      <CallCard
+        call={message.call}
+        channelId={message.channelId}
+        starterId={message.authorId}
+        viewerId={context.viewerId}
+        members={context.members}
+        direct={context.direct}
+      />
+    );
+  if (message.ui && message.authorId && isRenderable(message.ui))
+    return (
+      <BotUi
+        ui={message.ui}
+        botId={message.authorId}
+        workspaceId={context.workspace.id}
+        source={{ messageId: message.id }}
+        markdown={markdown}
+      />
+    );
+  return message.body && markdown(message.body);
+}
+
+export function MessageContent({ message, context }: { message: Message; context: RowContext }) {
   return (
     <>
-      {message.call ? (
-        <CallCard
-          call={message.call}
-          channelId={message.channelId}
-          starterId={message.authorId}
-          viewerId={context.viewerId}
-          members={context.members}
-          direct={context.direct}
-        />
-      ) : message.ui && message.authorId && isRenderable(message.ui) ? (
-        <BotUi
-          ui={message.ui}
-          botId={message.authorId}
-          workspaceId={context.workspace.id}
-          source={{ messageId: message.id }}
-          markdown={markdown}
-        />
-      ) : (
-        message.body && markdown(message.body)
-      )}
+      <Content message={message} context={context} />
       {message.app && message.authorId && (
         <AppFrame
           botId={message.authorId}
@@ -42,7 +48,7 @@ export function MessageContent({ message, context }: { message: Message; context
       )}
       {message.streaming && (
         <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Spinner className="size-3" />
+          <Spinner />
           Writing…
         </span>
       )}

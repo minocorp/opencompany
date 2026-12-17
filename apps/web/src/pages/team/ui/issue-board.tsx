@@ -9,7 +9,7 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core';
 import { PlusIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@opencompany/ui/components/button';
 import { cn } from '@opencompany/ui/lib/utils';
 import {
@@ -44,6 +44,7 @@ export function IssueBoard({
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor),
   );
+  const inStatus = (status: IssueStatus) => issues.filter((issue) => issue.statusId === status.id);
   const dragging = issues.find((issue) => issue.id === draggingId);
   const card = (issue: Issue, overlay = false) => (
     <IssueCard
@@ -70,15 +71,15 @@ export function IssueBoard({
       onDragCancel={() => setDraggingId(null)}
       onDragEnd={drop}
     >
-      <div className="flex h-full min-h-0 gap-3 overflow-x-auto p-3">
+      <div className="flex h-full min-h-0 gap-3 overflow-x-auto px-4 py-3">
         {team.statuses.map((status) => (
           <Column
             key={status.id}
             status={status}
-            count={issues.filter((issue) => issue.statusId === status.id).length}
+            count={inStatus(status).length}
             onCreate={() => onCreate(status.id)}
           >
-            {issues.filter((issue) => issue.statusId === status.id).map((issue) => card(issue))}
+            {inStatus(status).map((issue) => card(issue))}
           </Column>
         ))}
       </div>
@@ -96,7 +97,7 @@ function Column({
   status: IssueStatus;
   count: number;
   onCreate: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: status.id });
   return (
@@ -108,14 +109,14 @@ function Column({
         isOver && 'bg-muted',
       )}
     >
-      <header className="flex h-10 items-center gap-2 px-3 text-sm">
+      <header className="flex h-9 items-center gap-2 px-3 text-sm">
         <StatusIcon status={status} />
-        <h2 className="font-medium">{status.name}</h2>
-        <span className="text-muted-foreground">{count}</span>
+        <h2 className="min-w-0 truncate font-medium">{status.name}</h2>
+        <span className="text-muted-foreground tabular-nums">{count}</span>
         <Button
           variant="ghost"
           size="icon-xs"
-          className="ml-auto"
+          className="-mr-1.5 ml-auto"
           aria-label={`New issue in ${status.name}`}
           onClick={onCreate}
         >

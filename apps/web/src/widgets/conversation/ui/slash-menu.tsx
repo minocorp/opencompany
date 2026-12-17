@@ -1,94 +1,87 @@
-import { useEffect, useRef } from 'react';
-import { cn } from '@opencompany/ui/lib/utils';
+import { SuggestionList, SuggestionOption } from '@/features/rich-text';
 import { MemberAvatar, type Member } from '@/entities/member';
 import { signature, type SlashCommand } from '../model/commands.ts';
+
+/** What sits above the composer while a slash command is being typed. */
+export type SlashSuggestion =
+  | {
+      kind: 'menu';
+      commands: SlashCommand[];
+      highlighted: number;
+      onHighlight: (index: number) => void;
+      onChoose: (command: SlashCommand) => void;
+    }
+  | { kind: 'hint'; command: SlashCommand };
 
 function SourceIcon({ command, members }: { command: SlashCommand; members: Map<string, Member> }) {
   const bot = command.source.kind === 'bot' ? members.get(command.source.botId) : undefined;
   return bot ? (
-    <MemberAvatar member={bot} className="size-5" />
+    <MemberAvatar member={bot} size="xs" />
   ) : (
-    <span aria-hidden className="size-5 shrink-0" />
+    <span aria-hidden className="size-4 shrink-0" />
   );
 }
 
-export function SlashMenu({
+function SlashMenu({
   commands,
   highlighted,
   members,
   onHighlight,
   onChoose,
-}: {
-  commands: SlashCommand[];
-  highlighted: number;
-  members: Map<string, Member>;
-  onHighlight: (index: number) => void;
-  onChoose: (command: SlashCommand) => void;
-}) {
-  const list = useRef<HTMLDivElement>(null);
+}: Extract<SlashSuggestion, { kind: 'menu' }> & { members: Map<string, Member> }) {
   const withIcons = commands.some(({ source }) => source.kind === 'bot');
-  useEffect(() => {
-    list.current
-      ?.querySelector(`[data-index="${highlighted}"]`)
-      ?.scrollIntoView({ block: 'nearest' });
-  }, [highlighted]);
-
   return (
-    <div
-      ref={list}
-      role="listbox"
-      aria-label="Commands"
-      className="absolute inset-x-0 bottom-full z-20 mb-1 max-h-72 overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-popover"
+    <SuggestionList
+      label="Commands"
+      empty={commands.length === 0 ? 'No matching commands' : undefined}
+      className="absolute inset-x-0 bottom-full z-20 mb-1"
     >
-      {commands.length === 0 ? (
-        <p className="px-2 py-1.5 text-sm text-muted-foreground">No matching commands</p>
-      ) : (
-        commands.map((command, index) => (
-          <div
-            key={command.key}
-            role="option"
-            tabIndex={-1}
-            data-index={index}
-            aria-selected={index === highlighted}
-            className={cn(
-              'flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm',
-              index === highlighted && 'bg-accent text-accent-foreground',
-            )}
-            onMouseMove={() => onHighlight(index)}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => onChoose(command)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') onChoose(command);
-            }}
-          >
-            {withIcons && <SourceIcon command={command} members={members} />}
-            <span className="shrink-0 font-medium">/{command.name}</span>
-            {command.options.length > 0 && (
-              <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                {signature(command.options)}
-              </span>
-            )}
-            <span className="min-w-0 flex-1 truncate text-muted-foreground">
-              {command.description}
+      {commands.map((command, index) => (
+        <SuggestionOption
+          key={command.key}
+          selected={index === highlighted}
+          onHover={() => onHighlight(index)}
+          onSelect={() => onChoose(command)}
+        >
+          {withIcons && <SourceIcon command={command} members={members} />}
+          <span className="shrink-0 font-medium">/{command.name}</span>
+          {command.options.length > 0 && (
+            <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">
+              {signature(command.options)}
             </span>
-            {command.source.kind === 'bot' && (
-              <span className="shrink-0 text-xs text-muted-foreground">
-                {command.source.botName}
-              </span>
-            )}
-          </div>
-        ))
-      )}
+          )}
+          <span className="min-w-0 flex-1 truncate text-muted-foreground">
+            {command.description}
+          </span>
+          {command.source.kind === 'bot' && (
+            <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
+              {command.source.botName}
+            </span>
+          )}
+        </SuggestionOption>
+      ))}
+    </SuggestionList>
+  );
+}
+
+function CommandHint({ command }: { command: SlashCommand }) {
+  return (
+    <div className="absolute inset-x-0 bottom-full z-10 mb-1 flex items-center gap-2 overflow-hidden rounded-lg bg-popover px-3 py-1.5 text-xs text-muted-foreground shadow-popover">
+      <span className="shrink-0 font-medium text-foreground">/{command.name}</span>
+      <span className="min-w-0 truncate font-mono">{signature(command.options)}</span>
+      <span className="min-w-0 truncate">{command.description}</span>
     </div>
   );
 }
 
-export function CommandHint({ command }: { command: SlashCommand }) {
-  return (
-    <div className="absolute inset-x-0 bottom-full z-10 mb-1 flex items-center gap-2 truncate rounded-lg bg-popover px-3 py-1.5 text-xs text-muted-foreground shadow-popover">
-      <span className="font-medium text-foreground">/{command.name}</span>
-      <span className="font-mono">{signature(command.options)}</span>
-      <span className="truncate">{command.description}</span>
-    </div>
-  );
+export function SlashAssist({
+  suggestion,
+  members,
+}: {
+  suggestion: SlashSuggestion | null;
+  members: Map<string, Member>;
+}) {
+  if (!suggestion) return null;
+  if (suggestion.kind === 'hint') return <CommandHint command={suggestion.command} />;
+  return <SlashMenu {...suggestion} members={members} />;
 }

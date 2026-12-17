@@ -1,5 +1,6 @@
 import { useMediaDeviceSelect } from '@livekit/components-react';
 import { ChevronUpIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import {
@@ -22,11 +23,24 @@ const names: Record<MediaDeviceKind, string> = {
   videoinput: 'Camera',
 };
 
+type Devices = { kind: MediaDeviceKind; select: ReturnType<typeof useMediaDeviceSelect> };
+
 /**
- * Picks which microphone, speaker or camera the call uses, and whether noise is filtered out of
- * the microphone; the picks are kept for next time.
+ * Picks which microphone, speaker or camera the call uses; the pick is kept for next time.
+ * `children` adds settings below the devices, such as noise suppression.
  */
-export function DeviceMenu({ label, kinds }: { label: string; kinds: MediaDeviceKind[] }) {
+function DeviceMenu({
+  label,
+  groups,
+  children,
+}: {
+  label: string;
+  groups: Devices[];
+  children?: ReactNode;
+}) {
+  const available = groups.filter(({ select }) => select.devices.length > 0);
+  // With no device, or before permission is given, there is nothing to pick.
+  if (available.length === 0) return null;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -42,41 +56,55 @@ export function DeviceMenu({ label, kinds }: { label: string; kinds: MediaDevice
         <ChevronUpIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" className="w-72">
-        {kinds.map((kind) => (
-          <Devices key={kind} kind={kind} />
+        {available.map(({ kind, select }) => (
+          <DropdownMenuGroup key={kind}>
+            <DropdownMenuLabel>{names[kind]}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={select.activeDeviceId}
+              onValueChange={(value) => {
+                const deviceId = String(value);
+                select.setActiveMediaDevice(deviceId).then(
+                  () => devicePreference.choose(kind, deviceId),
+                  () => toast.error(`That ${names[kind].toLowerCase()} didn’t work`),
+                );
+              }}
+            >
+              {select.devices.map((device) => (
+                <DropdownMenuRadioItem key={device.deviceId} value={device.deviceId} closeOnClick>
+                  <span className="truncate">{device.label || names[kind]}</span>
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuGroup>
         ))}
-        {kinds.includes('audioinput') && noiseFilterSupported && <NoiseSuppression />}
+        {children}
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
-function Devices({ kind }: { kind: MediaDeviceKind }) {
-  const { devices, activeDeviceId, setActiveMediaDevice } = useMediaDeviceSelect({ kind });
-  if (devices.length === 0) return null;
+export function AudioDeviceMenu() {
+  const input = useMediaDeviceSelect({ kind: 'audioinput' });
+  const output = useMediaDeviceSelect({ kind: 'audiooutput' });
   return (
-    <DropdownMenuGroup>
-      <DropdownMenuLabel>{names[kind]}</DropdownMenuLabel>
-      <DropdownMenuRadioGroup
-        value={activeDeviceId}
-        onValueChange={(value) => {
-          const deviceId = String(value);
-          setActiveMediaDevice(deviceId).then(
-            () => devicePreference.choose(kind, deviceId),
-            () => toast.error(`That ${names[kind].toLowerCase()} didn’t work`),
-          );
-        }}
-      >
-        {devices.map((device) => (
-          <DropdownMenuRadioItem key={device.deviceId} value={device.deviceId} closeOnClick>
-            <span className="truncate">{device.label || names[kind]}</span>
-          </DropdownMenuRadioItem>
-        ))}
-      </DropdownMenuRadioGroup>
-    </DropdownMenuGroup>
+    <DeviceMenu
+      label="Microphone and speaker"
+      groups={[
+        { kind: 'audioinput', select: input },
+        { kind: 'audiooutput', select: output },
+      ]}
+    >
+      {noiseFilterSupported && <NoiseSuppression />}
+    </DeviceMenu>
   );
 }
 
+export function CameraDeviceMenu() {
+  const camera = useMediaDeviceSelect({ kind: 'videoinput' });
+  return <DeviceMenu label="Camera" groups={[{ kind: 'videoinput', select: camera }]} />;
+}
+
+/** Filters typing, fans and other sounds out of the microphone. */
 function NoiseSuppression() {
   const { noiseSuppression } = useDevicePreference();
   return (

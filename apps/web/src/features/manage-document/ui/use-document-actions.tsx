@@ -80,7 +80,7 @@ export function useDocumentActions(
             : 'The page and its comments are removed for everyone.'
         }
         confirm="Delete"
-        onConfirm={() => remove.mutate({ documentId: document.id })}
+        onConfirm={() => remove.mutateAsync({ documentId: document.id })}
       />
     </>
   );

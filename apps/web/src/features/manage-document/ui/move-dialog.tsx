@@ -9,11 +9,21 @@ import {
   CommandList,
 } from '@opencompany/ui/components/command';
 import {
+  ancestorsOf,
   descendantIds,
   DocumentIcon,
   documentTitle,
   type DocumentSummary,
 } from '@/entities/document';
+
+/** Every word typed must appear in the page's title or in one of the pages above it. */
+const matches = (keywords: string[] | undefined, search: string) => {
+  const haystack = (keywords ?? []).join(' ').toLowerCase();
+  return search
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => haystack.includes(word));
+};
 
 export function MoveDialog({
   document,
@@ -43,26 +53,35 @@ export function MoveDialog({
       title={`Move ${documentTitle(document)}`}
       description="Pick the page to move it into"
     >
-      <Command>
+      <Command filter={(_, search, keywords) => (matches(keywords, search) ? 1 : 0)}>
         <CommandInput placeholder="Move to…" />
         <CommandList>
           <CommandEmpty>No pages found</CommandEmpty>
           <CommandGroup>
             {document.parentId && (
-              <CommandItem value="top level" onSelect={() => choose(null)}>
+              <CommandItem value="top-level" keywords={['top level']} onSelect={() => choose(null)}>
                 <CornerLeftUpIcon /> Top level
               </CommandItem>
             )}
-            {targets.map((target) => (
-              <CommandItem
-                key={target.id}
-                value={`${documentTitle(target)} ${target.id}`}
-                onSelect={() => choose(target.id)}
-              >
-                <DocumentIcon document={target} />
-                <span className="truncate">{documentTitle(target)}</span>
-              </CommandItem>
-            ))}
+            {targets.map((target) => {
+              const parents = ancestorsOf(documents, target.id).map(documentTitle);
+              return (
+                <CommandItem
+                  key={target.id}
+                  value={target.id}
+                  keywords={[documentTitle(target), ...parents]}
+                  onSelect={() => choose(target.id)}
+                >
+                  <DocumentIcon document={target} />
+                  <span className="truncate">{documentTitle(target)}</span>
+                  {parents.length > 0 && (
+                    <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                      {parents.join(' / ')}
+                    </span>
+                  )}
+                </CommandItem>
+              );
+            })}
           </CommandGroup>
         </CommandList>
       </Command>

@@ -192,7 +192,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
           description="You’ll hang up on the call you’re in and join this one."
           confirm="Switch calls"
           tone="default"
-          onConfirm={() => void switching?.()}
+          onConfirm={() => switching?.()}
         />
       </RoomContext>
     </SessionContext>

@@ -16,7 +16,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@opencompany/ui/components/dropdown-menu';
-import { Field, FieldLabel } from '@opencompany/ui/components/field';
+import { Field, FieldLabel, useFieldId } from '@opencompany/ui/components/field';
 import { Input } from '@opencompany/ui/components/input';
 import { currentStatus } from '@/entities/member';
 import type { Viewer } from '@/entities/session';
@@ -85,50 +85,29 @@ export function StatusDialog({
               />
             </div>
           </Field>
-          {!emoji && !text && (
-            <div className="grid gap-1">
-              {presets.map((preset) => (
-                <Button
-                  key={preset.text}
-                  type="button"
-                  variant="ghost"
-                  className="justify-start"
-                  onClick={() => {
-                    setEmoji(preset.emoji);
-                    setText(preset.text);
-                    setClearAfter(preset.clearAfter);
-                  }}
-                >
-                  <span className="text-base">{preset.emoji}</span> {preset.text}
-                  <span className="ml-auto text-xs text-muted-foreground">
-                    {clearAfterChoices.find(({ value }) => value === preset.clearAfter)?.label}
-                  </span>
-                </Button>
-              ))}
-            </div>
-          )}
+          <div className="grid gap-1">
+            {presets.map((preset) => (
+              <Button
+                key={preset.text}
+                type="button"
+                variant="ghost"
+                className="justify-start"
+                onClick={() => {
+                  setEmoji(preset.emoji);
+                  setText(preset.text);
+                  setClearAfter(preset.clearAfter);
+                }}
+              >
+                <span className="text-base">{preset.emoji}</span> {preset.text}
+                <span className="ml-auto text-xs text-muted-foreground">
+                  {clearAfterChoices.find(({ value }) => value === preset.clearAfter)?.label}
+                </span>
+              </Button>
+            ))}
+          </div>
           <Field>
             <FieldLabel>Clear after</FieldLabel>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={<Button type="button" variant="outline" className="justify-between" />}
-              >
-                {clearAfterChoices.find(({ value }) => value === clearAfter)?.label}
-                <ChevronDownIcon />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="min-w-48">
-                <DropdownMenuRadioGroup
-                  value={clearAfter}
-                  onValueChange={(value: ClearAfter) => setClearAfter(value)}
-                >
-                  {clearAfterChoices.map(({ value, label }) => (
-                    <DropdownMenuRadioItem key={value} value={value}>
-                      {label}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <ClearAfterPicker value={clearAfter} onChange={setClearAfter} />
           </Field>
           <DialogFooter>
             {current && (
@@ -141,12 +120,39 @@ export function StatusDialog({
                 Clear status
               </Button>
             )}
-            <Button type="submit" disabled={update.isPending || (!emoji && !text.trim())}>
+            <Button type="submit" loading={update.isPending} disabled={!emoji && !text.trim()}>
               Save
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ClearAfterPicker({
+  value,
+  onChange,
+}: {
+  value: ClearAfter;
+  onChange: (value: ClearAfter) => void;
+}) {
+  const id = useFieldId();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button id={id} type="button" variant="field" />}>
+        {clearAfterChoices.find((choice) => choice.value === value)?.label}
+        <ChevronDownIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        <DropdownMenuRadioGroup value={value} onValueChange={(next: ClearAfter) => onChange(next)}>
+          {clearAfterChoices.map((choice) => (
+            <DropdownMenuRadioItem key={choice.value} value={choice.value}>
+              {choice.label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

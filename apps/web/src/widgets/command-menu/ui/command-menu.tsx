@@ -30,7 +30,7 @@ import {
   type ReactNode,
   type SetStateAction,
 } from 'react';
-import { avatarGradient } from '@opencompany/ui/components/avatar';
+import { Button } from '@opencompany/ui/components/button';
 import {
   Command,
   CommandDialog,
@@ -69,7 +69,7 @@ import {
 } from '@/entities/issue';
 import { MemberAvatar, useMembers, type Member } from '@/entities/member';
 import type { Viewer } from '@/entities/session';
-import type { Workspace } from '@/entities/workspace';
+import { TeamAvatar, type Workspace } from '@/entities/workspace';
 import { CreateChannelDialog } from '@/features/create-channel';
 import { openCreateIssue } from '@/features/create-issue';
 import { openShortcuts } from '@/features/keyboard-shortcuts';
@@ -182,14 +182,17 @@ export function CommandMenu({ workspace, viewer }: { workspace: Workspace; viewe
       >
         <Command onKeyDown={back}>
           {page !== 'root' && (
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="xs"
+              aria-label="Back to commands"
+              className="mx-2 mt-2 w-fit"
               onClick={() => setPage('root')}
-              className="mx-2 mt-2 flex w-fit items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
             >
-              <ArrowLeftIcon className="size-3" />
+              <ArrowLeftIcon />
               {current?.identifier}
-            </button>
+            </Button>
           )}
           <CommandInput
             value={search}
@@ -383,7 +386,7 @@ function RootPage({
                 item(
                   `person ${member.name} ${member.userId}`,
                   `Message ${member.name}`,
-                  <MemberAvatar member={member} className="size-4" />,
+                  <MemberAvatar member={member} size="xs" />,
                   run(() => onMessage(member.userId)),
                 ),
               )}
@@ -398,11 +401,7 @@ function RootPage({
           item(
             `team ${team.name} ${team.key}`,
             team.name,
-            <span
-              aria-hidden
-              className="size-4 shrink-0 rounded-[28%]"
-              style={{ backgroundImage: avatarGradient(team.id) }}
-            />,
+            <TeamAvatar team={team} />,
             go('/$workspace/team/$teamKey', { teamKey: team.key }),
           ),
         )}
@@ -504,7 +503,7 @@ function IssuePage({
             item(
               `assignee ${member.name} ${member.userId}`,
               member.name,
-              <MemberAvatar member={member} className="size-4" />,
+              <MemberAvatar member={member} size="xs" />,
               run(() => update(issue, { assigneeId: member.userId })),
             ),
           )}

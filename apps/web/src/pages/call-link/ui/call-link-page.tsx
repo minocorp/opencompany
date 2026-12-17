@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Button } from '@opencompany/ui/components/button';
 import { Input } from '@opencompany/ui/components/input';
 import { Spinner } from '@opencompany/ui/components/spinner';
+import { cn } from '@opencompany/ui/lib/utils';
 import {
   callLinkQuery,
   devicePreference,
@@ -13,9 +14,9 @@ import {
   type CallLinkLookup,
 } from '@/entities/call';
 import { CallProvider, CallStage, JoinRequests, useCallSession } from '@/features/call';
-import { auth, client, errorMessage, orpc, toastError } from '@/shared/api';
+import { auth, client, errorMessage, isNotFound, orpc, toastError } from '@/shared/api';
 import { useDocumentTitle } from '@/shared/lib';
-import { AuthScreen, LoadingScreen } from '@/shared/ui';
+import { AuthScreen, LoadingScreen, objectTitle } from '@/shared/ui';
 import { callToJoin } from '../lib/admission.ts';
 import { CameraPreview } from './camera-preview.tsx';
 
@@ -30,7 +31,7 @@ export function CallLinkPage({ code }: { code: string }) {
 function Screen({ children }: { children: ReactNode }) {
   return (
     <AuthScreen>
-      <div className="grid w-full max-w-sm gap-6 p-6">{children}</div>
+      <div className="grid w-full max-w-sm grid-cols-[minmax(0,1fr)] gap-6 p-6">{children}</div>
     </AuthScreen>
   );
 }
@@ -50,6 +51,11 @@ function CallLink({ code }: { code: string }) {
     return (
       <Screen>
         <Heading title="This link doesn’t work" detail={errorMessage(lookup.error)} />
+        {!isNotFound(lookup.error) && (
+          <Button variant="outline" size="lg" onClick={() => void lookup.refetch()}>
+            Try again
+          </Button>
+        )}
       </Screen>
     );
   if (!lookup.data) return <LoadingScreen />;
@@ -84,8 +90,8 @@ function CallLink({ code }: { code: string }) {
 function Heading({ title, detail }: { title: string; detail: string }) {
   return (
     <div className="grid gap-1 text-center">
-      <h1 className="text-xl font-semibold">{title}</h1>
-      <p className="text-sm text-muted-foreground">{detail}</p>
+      <h1 className={cn(objectTitle, 'break-words text-balance')}>{title}</h1>
+      <p className="text-sm break-words text-muted-foreground">{detail}</p>
     </div>
   );
 }
@@ -97,30 +103,31 @@ function DeviceSetup() {
     devicePreference.set({ [device]: !preference[device] });
   return (
     <div className="grid gap-3">
-      <div className="flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-muted">
+      <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-muted">
         {preference.camera ? (
-          <CameraPreview deviceId={preference.deviceIds.videoinput} />
+          <CameraPreview
+            key={preference.deviceIds.videoinput}
+            deviceId={preference.deviceIds.videoinput}
+          />
         ) : (
           <p className="text-sm text-muted-foreground">Your camera is off</p>
         )}
       </div>
       <div className="flex justify-center gap-2">
         <Button
-          variant={preference.microphone ? 'default' : 'secondary'}
+          variant={preference.microphone ? 'secondary' : 'destructive'}
           size="icon-lg"
           className="rounded-full"
           aria-label={preference.microphone ? 'Join muted' : 'Join with microphone on'}
-          aria-pressed={preference.microphone}
           onClick={() => toggle('microphone')}
         >
           {preference.microphone ? <MicIcon /> : <MicOffIcon />}
         </Button>
         <Button
-          variant={preference.camera ? 'default' : 'secondary'}
+          variant={preference.camera ? 'secondary' : 'ghost'}
           size="icon-lg"
-          className="rounded-full"
+          className={cn('rounded-full', !preference.camera && 'text-muted-foreground')}
           aria-label={preference.camera ? 'Join with camera off' : 'Join with camera on'}
-          aria-pressed={preference.camera}
           onClick={() => toggle('camera')}
         >
           {preference.camera ? <VideoIcon /> : <VideoOffIcon />}
@@ -152,12 +159,18 @@ function Lobby({ code, link }: { code: string; link: CallLinkLookup }) {
 
   if (link.access === 'member')
     return (
-      <div className="grid gap-4">
+      <form
+        className="grid gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void session.enter(code);
+        }}
+      >
         <DeviceSetup />
-        <Button size="lg" disabled={session.connecting} onClick={() => void session.enter(code)}>
+        <Button type="submit" size="lg" loading={session.connecting}>
           {link.activeCallId ? 'Join now' : 'Start the call'}
         </Button>
-      </div>
+      </form>
     );
 
   if (!link.guestsAllowed)
@@ -197,7 +210,8 @@ function Lobby({ code, link }: { code: string; link: CallLinkLookup }) {
       <Button
         type="submit"
         size="lg"
-        disabled={knock.isPending || (link.access === 'anonymous' && !name.trim())}
+        loading={knock.isPending}
+        disabled={link.access === 'anonymous' && !name.trim()}
       >
         Ask to join
       </Button>
@@ -238,12 +252,15 @@ function Waiting({ requestId, onEnd }: { requestId: string; onEnd: () => void })
   }, [request, join, onEnd]);
 
   return (
-    <div className="grid justify-items-center gap-3 text-center">
+    <div role="status" className="grid justify-items-center gap-3 text-center">
       <Spinner />
       <p className="text-sm">
         {request?.callId ? 'Asking to be let in…' : 'Waiting for someone to start the call…'}
       </p>
       <p className="text-xs text-muted-foreground">You’ll join as soon as a member lets you in.</p>
+      <Button variant="ghost" size="sm" onClick={onEnd}>
+        Cancel
+      </Button>
     </div>
   );
 }

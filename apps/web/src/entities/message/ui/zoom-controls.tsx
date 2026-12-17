@@ -32,7 +32,7 @@ const control = 'rounded-full text-white hover:bg-white/15 hover:text-white disa
 export function ZoomControls({ zoom, resetLabel }: { zoom: Zoom; resetLabel: string }) {
   return (
     <div className="flex h-14 shrink-0 items-center justify-center">
-      <div className="flex items-center gap-0.5 rounded-full bg-black/70 p-1 text-white shadow-lg ring-1 ring-white/10 backdrop-blur">
+      <div className="flex items-center gap-0.5 rounded-full bg-black/70 p-1 text-white shadow-popover backdrop-blur">
         <Button
           variant="ghost"
           size="icon-sm"

@@ -1,4 +1,6 @@
 import { ChevronRightIcon } from 'lucide-react';
+import { AvatarGroup } from '@opencompany/ui/components/avatar';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { MemberAvatar, type Member } from '@/entities/member';
 import type { Message } from '@/entities/message';
 import { formatRelative, formatTimestamp } from '@/shared/lib';
@@ -19,27 +21,26 @@ export function ThreadSummary({
       onClick={onOpen}
       className="group/thread mt-1 -ml-1 flex w-full max-w-md cursor-pointer items-center gap-2 rounded-md p-1 text-left text-xs transition-colors hover:bg-muted/60"
     >
-      <span className="flex -space-x-1">
+      <AvatarGroup>
         {repliers.map((member) => (
-          <MemberAvatar
-            key={member.userId}
-            member={member}
-            className="size-5 ring-2 ring-background"
-          />
+          <MemberAvatar key={member.userId} member={member} size="xs" />
         ))}
-      </span>
+      </AvatarGroup>
       <span className="font-semibold text-primary">
         {message.replyCount} {message.replyCount === 1 ? 'reply' : 'replies'}
       </span>
       {message.lastReplyAt && (
-        <span className="text-muted-foreground" title={formatTimestamp(message.lastReplyAt)}>
-          <span className="group-hover/thread:hidden">
-            Last reply {formatRelative(message.lastReplyAt)}
-          </span>
-          <span className="hidden group-hover/thread:inline">View thread</span>
-        </span>
+        <Tooltip>
+          <TooltipTrigger render={<span className="text-muted-foreground" />}>
+            <span className="group-hover/thread:hidden">
+              Last reply {formatRelative(message.lastReplyAt)}
+            </span>
+            <span className="hidden group-hover/thread:inline">View thread</span>
+          </TooltipTrigger>
+          <TooltipContent>{formatTimestamp(message.lastReplyAt)}</TooltipContent>
+        </Tooltip>
       )}
-      <ChevronRightIcon className="ml-auto size-3.5 text-muted-foreground opacity-0 transition-opacity group-hover/thread:opacity-100" />
+      <ChevronRightIcon className="ml-auto size-4 text-muted-foreground opacity-0 transition-opacity group-hover/thread:opacity-100" />
     </button>
   );
 }
