@@ -1,0 +1,1311 @@
+[
+  {
+    "seq": 1,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:23.909Z",
+    "type": "workspace.created",
+    "data": {
+      "name": "Acme",
+      "slug": "acme"
+    }
+  },
+  {
+    "seq": 2,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:23.909Z",
+    "type": "team.created",
+    "data": {
+      "teamId": "01a2942e-c968-7702-aaea-f53e8d38a73b",
+      "name": "Acme",
+      "key": "ACM"
+    }
+  },
+  {
+    "seq": 3,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:24.140Z",
+    "type": "member.joined",
+    "data": {
+      "userId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+      "role": "member",
+      "invitationId": "01a2942e-c986-774c-87ea-eed42f976295"
+    }
+  },
+  {
+    "seq": 4,
+    "actorId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+    "createdAt": "2026-12-20T16:00:24.348Z",
+    "type": "member.joined",
+    "data": {
+      "userId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+      "role": "member",
+      "invitationId": "01a2942e-ca56-7a1a-a51b-d2096766e34c"
+    }
+  },
+  {
+    "seq": 5,
+    "actorId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc",
+    "createdAt": "2026-12-20T16:00:24.551Z",
+    "type": "member.joined",
+    "data": {
+      "userId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc",
+      "role": "member",
+      "invitationId": "01a2942e-cb24-7d97-990f-b5dc0a17d736"
+    }
+  },
+  {
+    "seq": 6,
+    "actorId": "01a2942e-cc9d-789e-822d-cba4218b3015",
+    "createdAt": "2026-12-20T16:00:24.757Z",
+    "type": "member.joined",
+    "data": {
+      "userId": "01a2942e-cc9d-789e-822d-cba4218b3015",
+      "role": "member",
+      "invitationId": "01a2942e-cbf0-76fd-aeeb-b6389186f4a9"
+    }
+  },
+  {
+    "seq": 7,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:24.766Z",
+    "type": "category.changed",
+    "data": {
+      "categoryId": "01a2942e-ccbf-7a9f-ba97-8bc669302441"
+    }
+  },
+  {
+    "seq": 8,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:24.775Z",
+    "type": "channel.created",
+    "data": {
+      "channelId": "01a2942e-ccc9-7833-aa9d-78218034a491",
+      "kind": "public",
+      "name": "general"
+    }
+  },
+  {
+    "seq": 9,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:24.788Z",
+    "type": "channel.created",
+    "data": {
+      "channelId": "01a2942e-ccd5-7bea-b58e-f0f11aefe7ce",
+      "kind": "public",
+      "name": "engineering"
+    }
+  },
+  {
+    "seq": 10,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:24.798Z",
+    "type": "channel.created",
+    "data": {
+      "channelId": "01a2942e-ccdf-7e4e-b9bd-d8fec85e13c5",
+      "kind": "public",
+      "name": "design"
+    }
+  },
+  {
+    "seq": 11,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:24.808Z",
+    "type": "channel.created",
+    "data": {
+      "channelId": "01a2942e-ccea-7150-973f-c94764605fda",
+      "kind": "public",
+      "name": "random"
+    }
+  },
+  {
+    "seq": 12,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:24.820Z",
+    "type": "channel.member_joined",
+    "data": {
+      "channelId": "01a2942e-ccc9-7833-aa9d-78218034a491",
+      "userId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98"
+    }
+  },
+  {
+    "seq": 13,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:24.827Z",
+    "type": "channel.member_joined",
+    "data": {
+      "channelId": "01a2942e-ccd5-7bea-b58e-f0f11aefe7ce",
+      "userId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98"
+    }
+  },
+  {
+    "seq": 14,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:24.834Z",
+    "type": "channel.member_joined",
+    "data": {
+      "channelId": "01a2942e-ccdf-7e4e-b9bd-d8fec85e13c5",
+      "userId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98"
+    }
+  },
+  {
+    "seq": 15,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:24.841Z",
+    "type": "channel.member_joined",
+    "data": {
+      "channelId": "01a2942e-ccea-7150-973f-c94764605fda",
+      "userId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98"
+    }
+  },
+  {
+    "seq": 16,
+    "actorId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+    "createdAt": "2026-12-20T16:00:24.848Z",
+    "type": "channel.member_joined",
+    "data": {
+      "channelId": "01a2942e-ccc9-7833-aa9d-78218034a491",
+      "userId": "01a2942e-cb03-7154-8852-eb1733d5b915"
+    }
+  },
+  {
+    "seq": 17,
+    "actorId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+    "createdAt": "2026-12-20T16:00:24.856Z",
+    "type": "channel.member_joined",
+    "data": {
+      "channelId": "01a2942e-ccd5-7bea-b58e-f0f11aefe7ce",
+      "userId": "01a2942e-cb03-7154-8852-eb1733d5b915"
+    }
+  },
+  {
+    "seq": 18,
+    "actorId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+    "createdAt": "2026-12-20T16:00:24.863Z",
+    "type": "channel.member_joined",
+    "data": {
+      "channelId": "01a2942e-ccdf-7e4e-b9bd-d8fec85e13c5",
+      "userId": "01a2942e-cb03-7154-8852-eb1733d5b915"
+    }
+  },
+  {
+    "seq": 19,
+    "actorId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+    "createdAt": "2026-12-20T16:00:24.871Z",
+    "type": "channel.member_joined",
+    "data": {
+      "channelId": "01a2942e-ccea-7150-973f-c94764605fda",
+      "userId": "01a2942e-cb03-7154-8852-eb1733d5b915"
+    }
+  },
+  {
+    "seq": 20,
+    "actorId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc",
+    "createdAt": "2026-12-20T16:00:24.879Z",
+    "type": "channel.member_joined",
+    "data": {
+      "channelId": "01a2942e-ccc9-7833-aa9d-78218034a491",
+      "userId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc"
+    }
+  },
+  {
+    "seq": 21,
+    "actorId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc",
+    "createdAt": "2026-12-20T16:00:24.887Z",
+    "type": "channel.member_joined",
+    "data": {
+      "channelId": "01a2942e-ccd5-7bea-b58e-f0f11aefe7ce",
+      "userId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc"
+    }
+  },
+  {
+    "seq": 22,
+    "actorId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc",
+    "createdAt": "2026-12-20T16:00:24.896Z",
+    "type": "channel.member_joined",
+    "data": {
+      "channelId": "01a2942e-ccdf-7e4e-b9bd-d8fec85e13c5",
+      "userId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc"
+    }
+  },
+  {
+    "seq": 23,
+    "actorId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc",
+    "createdAt": "2026-12-20T16:00:24.903Z",
+    "type": "channel.member_joined",
+    "data": {
+      "channelId": "01a2942e-ccea-7150-973f-c94764605fda",
+      "userId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc"
+    }
+  },
+  {
+    "seq": 24,
+    "actorId": "01a2942e-cc9d-789e-822d-cba4218b3015",
+    "createdAt": "2026-12-20T16:00:24.911Z",
+    "type": "channel.member_joined",
+    "data": {
+      "channelId": "01a2942e-ccc9-7833-aa9d-78218034a491",
+      "userId": "01a2942e-cc9d-789e-822d-cba4218b3015"
+    }
+  },
+  {
+    "seq": 25,
+    "actorId": "01a2942e-cc9d-789e-822d-cba4218b3015",
+    "createdAt": "2026-12-20T16:00:24.919Z",
+    "type": "channel.member_joined",
+    "data": {
+      "channelId": "01a2942e-ccd5-7bea-b58e-f0f11aefe7ce",
+      "userId": "01a2942e-cc9d-789e-822d-cba4218b3015"
+    }
+  },
+  {
+    "seq": 26,
+    "actorId": "01a2942e-cc9d-789e-822d-cba4218b3015",
+    "createdAt": "2026-12-20T16:00:24.926Z",
+    "type": "channel.member_joined",
+    "data": {
+      "channelId": "01a2942e-ccdf-7e4e-b9bd-d8fec85e13c5",
+      "userId": "01a2942e-cc9d-789e-822d-cba4218b3015"
+    }
+  },
+  {
+    "seq": 27,
+    "actorId": "01a2942e-cc9d-789e-822d-cba4218b3015",
+    "createdAt": "2026-12-20T16:00:24.934Z",
+    "type": "channel.member_joined",
+    "data": {
+      "channelId": "01a2942e-ccea-7150-973f-c94764605fda",
+      "userId": "01a2942e-cc9d-789e-822d-cba4218b3015"
+    }
+  },
+  {
+    "seq": 28,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:24.942Z",
+    "type": "message.created",
+    "data": {
+      "message": {
+        "id": "01a2942e-cd6f-72f0-9f01-bc997f81dbbe",
+        "channelId": "01a2942e-ccc9-7833-aa9d-78218034a491",
+        "threadId": null,
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "Welcome to **Acme** on opencompany 👋",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": [],
+        "attachments": [],
+        "reactions": [],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:24.942Z"
+      }
+    }
+  },
+  {
+    "seq": 29,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:25.018Z",
+    "type": "message.created",
+    "data": {
+      "message": {
+        "id": "01a2942e-cdbb-758c-8cd7-687c0bdd9a7f",
+        "channelId": "01a2942e-ccc9-7833-aa9d-78218034a491",
+        "threadId": null,
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "Glad to be here. The new office playlist is in #random.",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": [],
+        "attachments": [],
+        "reactions": [],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:25.018Z"
+      }
+    }
+  },
+  {
+    "seq": 30,
+    "actorId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+    "createdAt": "2026-12-20T16:00:25.098Z",
+    "type": "message.created",
+    "data": {
+      "message": {
+        "id": "01a2942e-ce0a-7f95-bc73-7d44feee6b75",
+        "channelId": "01a2942e-ccd5-7bea-b58e-f0f11aefe7ce",
+        "threadId": null,
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "Morning! Deploy for 0.9 is done. Release notes are on the docs site.",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": [],
+        "attachments": [],
+        "reactions": [],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:25.098Z"
+      }
+    }
+  },
+  {
+    "seq": 31,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:25.181Z",
+    "type": "message.created",
+    "data": {
+      "message": {
+        "id": "01a2942e-ce5d-7d1a-8fe2-76ef3821f7aa",
+        "channelId": "01a2942e-ccd5-7bea-b58e-f0f11aefe7ce",
+        "threadId": null,
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "<@01a2942e-c944-7e3a-b7b5-e6b39b9bca8f> can you review the push relay PR today? It handles the APNs hand-off for the iOS app.",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 3,
+        "lastReplyAt": "2026-12-20T16:00:25.431Z",
+        "replierIds": [
+          "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+          "01a2942e-cb03-7154-8852-eb1733d5b915",
+          "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f"
+        ],
+        "mentions": ["01a2942e-c944-7e3a-b7b5-e6b39b9bca8f"],
+        "attachments": [],
+        "reactions": [],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:25.181Z"
+      }
+    }
+  },
+  {
+    "seq": 32,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:25.196Z",
+    "type": "notification.created",
+    "data": {
+      "notificationId": "01a2942e-ce6e-7865-b0b6-8ef0980db348"
+    }
+  },
+  {
+    "seq": 33,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:25.261Z",
+    "type": "message.created",
+    "data": {
+      "message": {
+        "id": "01a2942e-ceae-7779-bc3d-9bae435cf289",
+        "channelId": "01a2942e-ccd5-7bea-b58e-f0f11aefe7ce",
+        "threadId": "01a2942e-ce5d-7d1a-8fe2-76ef3821f7aa",
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "On it. I want to double check the VAPID audience before we merge.",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": [],
+        "attachments": [],
+        "reactions": [],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:25.261Z"
+      }
+    }
+  },
+  {
+    "seq": 35,
+    "actorId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+    "createdAt": "2026-12-20T16:00:25.346Z",
+    "type": "message.created",
+    "data": {
+      "message": {
+        "id": "01a2942e-cf03-79b0-8238-e313c134345d",
+        "channelId": "01a2942e-ccd5-7bea-b58e-f0f11aefe7ce",
+        "threadId": "01a2942e-ce5d-7d1a-8fe2-76ef3821f7aa",
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "The relay verifies `aud` against its own origin, so a token minted for another relay fails.",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": [],
+        "attachments": [],
+        "reactions": [],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:25.346Z"
+      }
+    }
+  },
+  {
+    "seq": 36,
+    "actorId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+    "createdAt": "2026-12-20T16:00:25.362Z",
+    "type": "notification.created",
+    "data": {
+      "notificationId": "01a2942e-cf13-7e9d-bf5b-0b8270f17878"
+    }
+  },
+  {
+    "seq": 38,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:25.431Z",
+    "type": "message.created",
+    "data": {
+      "message": {
+        "id": "01a2942e-cf58-72d3-a946-f463fbcea730",
+        "channelId": "01a2942e-ccd5-7bea-b58e-f0f11aefe7ce",
+        "threadId": "01a2942e-ce5d-7d1a-8fe2-76ef3821f7aa",
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "Perfect, thanks both 🙏",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": [],
+        "attachments": [],
+        "reactions": [],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:25.431Z"
+      }
+    }
+  },
+  {
+    "seq": 39,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:25.447Z",
+    "type": "notification.created",
+    "data": {
+      "notificationId": "01a2942e-cf68-7408-907e-6c08982833da"
+    }
+  },
+  {
+    "seq": 41,
+    "actorId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc",
+    "createdAt": "2026-12-20T16:00:25.513Z",
+    "type": "message.created",
+    "data": {
+      "message": {
+        "id": "01a2942e-cfaa-7838-bb23-d97a267c3fe1",
+        "channelId": "01a2942e-ccd5-7bea-b58e-f0f11aefe7ce",
+        "threadId": null,
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "Mockups for the mobile inbox are ready:\n\n- Unread and All tabs\n- Swipe to mark done\n- Grouped by day",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": [],
+        "attachments": [],
+        "reactions": [],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:25.513Z"
+      }
+    }
+  },
+  {
+    "seq": 42,
+    "actorId": "01a2942e-cc9d-789e-822d-cba4218b3015",
+    "createdAt": "2026-12-20T16:00:25.596Z",
+    "type": "message.created",
+    "data": {
+      "message": {
+        "id": "01a2942e-cffd-7451-bd7c-460da1c845d5",
+        "channelId": "01a2942e-ccd5-7bea-b58e-f0f11aefe7ce",
+        "threadId": null,
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-cc9d-789e-822d-cba4218b3015",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "Looks great. Shipping the timeline with `defaultScrollAnchor` keeps it pinned to the bottom.",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": [],
+        "attachments": [],
+        "reactions": [
+          {
+            "emoji": "👍",
+            "userIds": [
+              "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+              "01a2942e-ca34-7cec-8fd1-067faa4ddf98"
+            ]
+          },
+          {
+            "emoji": "🎉",
+            "userIds": ["01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc"]
+          }
+        ],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:25.596Z"
+      }
+    }
+  },
+  {
+    "seq": 43,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:25.696Z",
+    "type": "reaction.added",
+    "data": {
+      "message": {
+        "id": "01a2942e-cffd-7451-bd7c-460da1c845d5",
+        "channelId": "01a2942e-ccd5-7bea-b58e-f0f11aefe7ce",
+        "threadId": null,
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-cc9d-789e-822d-cba4218b3015",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "Looks great. Shipping the timeline with `defaultScrollAnchor` keeps it pinned to the bottom.",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": [],
+        "attachments": [],
+        "reactions": [
+          {
+            "emoji": "👍",
+            "userIds": [
+              "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+              "01a2942e-ca34-7cec-8fd1-067faa4ddf98"
+            ]
+          },
+          {
+            "emoji": "🎉",
+            "userIds": ["01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc"]
+          }
+        ],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:25.596Z"
+      },
+      "emoji": "👍",
+      "userId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f"
+    }
+  },
+  {
+    "seq": 44,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:25.721Z",
+    "type": "reaction.added",
+    "data": {
+      "message": {
+        "id": "01a2942e-cffd-7451-bd7c-460da1c845d5",
+        "channelId": "01a2942e-ccd5-7bea-b58e-f0f11aefe7ce",
+        "threadId": null,
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-cc9d-789e-822d-cba4218b3015",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "Looks great. Shipping the timeline with `defaultScrollAnchor` keeps it pinned to the bottom.",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": [],
+        "attachments": [],
+        "reactions": [
+          {
+            "emoji": "👍",
+            "userIds": [
+              "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+              "01a2942e-ca34-7cec-8fd1-067faa4ddf98"
+            ]
+          },
+          {
+            "emoji": "🎉",
+            "userIds": ["01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc"]
+          }
+        ],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:25.596Z"
+      },
+      "emoji": "👍",
+      "userId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98"
+    }
+  },
+  {
+    "seq": 45,
+    "actorId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc",
+    "createdAt": "2026-12-20T16:00:25.738Z",
+    "type": "reaction.added",
+    "data": {
+      "message": {
+        "id": "01a2942e-cffd-7451-bd7c-460da1c845d5",
+        "channelId": "01a2942e-ccd5-7bea-b58e-f0f11aefe7ce",
+        "threadId": null,
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-cc9d-789e-822d-cba4218b3015",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "Looks great. Shipping the timeline with `defaultScrollAnchor` keeps it pinned to the bottom.",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": [],
+        "attachments": [],
+        "reactions": [
+          {
+            "emoji": "👍",
+            "userIds": [
+              "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+              "01a2942e-ca34-7cec-8fd1-067faa4ddf98"
+            ]
+          },
+          {
+            "emoji": "🎉",
+            "userIds": ["01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc"]
+          }
+        ],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:25.596Z"
+      },
+      "emoji": "🎉",
+      "userId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc"
+    }
+  },
+  {
+    "seq": 46,
+    "actorId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+    "createdAt": "2026-12-20T16:00:25.753Z",
+    "type": "message.created",
+    "data": {
+      "message": {
+        "id": "01a2942e-d09a-73ac-85e2-5d2b3b0645d4",
+        "channelId": "01a2942e-ccd5-7bea-b58e-f0f11aefe7ce",
+        "threadId": null,
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "Typing indicators work again on the web. <@01a2942e-c944-7e3a-b7b5-e6b39b9bca8f> iOS next?",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": ["01a2942e-c944-7e3a-b7b5-e6b39b9bca8f"],
+        "attachments": [],
+        "reactions": [],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:25.753Z"
+      }
+    }
+  },
+  {
+    "seq": 47,
+    "actorId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+    "createdAt": "2026-12-20T16:00:25.767Z",
+    "type": "notification.created",
+    "data": {
+      "notificationId": "01a2942e-d0a8-77d2-93bb-8c1f24a31efd"
+    }
+  },
+  {
+    "seq": 48,
+    "actorId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc",
+    "createdAt": "2026-12-20T16:00:25.832Z",
+    "type": "message.created",
+    "data": {
+      "message": {
+        "id": "01a2942e-d0e9-75f2-9638-32dea8621fe1",
+        "channelId": "01a2942e-ccdf-7e4e-b9bd-d8fec85e13c5",
+        "threadId": null,
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "New avatar gradients landed. Each person gets a stable pair of colors.",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": [],
+        "attachments": [],
+        "reactions": [],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:25.832Z"
+      }
+    }
+  },
+  {
+    "seq": 49,
+    "actorId": "01a2942e-cc9d-789e-822d-cba4218b3015",
+    "createdAt": "2026-12-20T16:00:25.913Z",
+    "type": "message.created",
+    "data": {
+      "message": {
+        "id": "01a2942e-d13a-73ba-86ee-945477f31703",
+        "channelId": "01a2942e-ccea-7150-973f-c94764605fda",
+        "threadId": null,
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-cc9d-789e-822d-cba4218b3015",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "Lunch at noon? 🍜",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": [],
+        "attachments": [],
+        "reactions": [],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:25.913Z"
+      }
+    }
+  },
+  {
+    "seq": 50,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:26.002Z",
+    "type": "channel.created",
+    "data": {
+      "channelId": "01a2942e-d193-7be4-a8e0-6178af3a9484",
+      "kind": "direct",
+      "name": null
+    }
+  },
+  {
+    "seq": 51,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:26.023Z",
+    "type": "message.created",
+    "data": {
+      "message": {
+        "id": "01a2942e-d1a8-7c63-9a38-261d9a0bfeda",
+        "channelId": "01a2942e-d193-7be4-a8e0-6178af3a9484",
+        "threadId": null,
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "Hey! Do you have five minutes after standup?",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": [],
+        "attachments": [],
+        "reactions": [],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:26.023Z"
+      }
+    }
+  },
+  {
+    "seq": 52,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:26.102Z",
+    "type": "message.created",
+    "data": {
+      "message": {
+        "id": "01a2942e-d1f7-7059-9fc7-90fad75c659a",
+        "channelId": "01a2942e-d193-7be4-a8e0-6178af3a9484",
+        "threadId": null,
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "Want to walk through the TestFlight checklist together.",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": [],
+        "attachments": [],
+        "reactions": [],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:26.102Z"
+      }
+    }
+  },
+  {
+    "seq": 53,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.174Z",
+    "type": "channel.created",
+    "data": {
+      "channelId": "01a2942e-d23f-722f-95ee-2e63c4396a1b",
+      "kind": "direct",
+      "name": null
+    }
+  },
+  {
+    "seq": 54,
+    "actorId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+    "createdAt": "2026-12-20T16:00:26.190Z",
+    "type": "message.created",
+    "data": {
+      "message": {
+        "id": "01a2942e-d24f-734a-b796-ba92ef6f6bd9",
+        "channelId": "01a2942e-d23f-722f-95ee-2e63c4396a1b",
+        "threadId": null,
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "Pushed the fix for the flaky test.",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": [],
+        "attachments": [],
+        "reactions": [],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:26.190Z"
+      }
+    }
+  },
+  {
+    "seq": 55,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.266Z",
+    "type": "message.created",
+    "data": {
+      "message": {
+        "id": "01a2942e-d29b-752e-a895-c847b1125aa2",
+        "channelId": "01a2942e-d23f-722f-95ee-2e63c4396a1b",
+        "threadId": null,
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "Thanks, merging now.",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": [],
+        "attachments": [],
+        "reactions": [],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:26.266Z"
+      }
+    }
+  },
+  {
+    "seq": 56,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.358Z",
+    "type": "label.created",
+    "data": {
+      "labelId": "01a2942e-d2f7-79f4-a2ae-7ac33393c64e"
+    }
+  },
+  {
+    "seq": 57,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.379Z",
+    "type": "label.created",
+    "data": {
+      "labelId": "01a2942e-d30c-7640-9dba-c3f9652892eb"
+    }
+  },
+  {
+    "seq": 58,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.394Z",
+    "type": "label.created",
+    "data": {
+      "labelId": "01a2942e-d31b-73d6-a786-b35a5faf8cd6"
+    }
+  },
+  {
+    "seq": 59,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.429Z",
+    "type": "project.created",
+    "data": {
+      "projectId": "01a2942e-d33e-7dbe-9d4a-53b2a090aa8e"
+    }
+  },
+  {
+    "seq": 60,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.447Z",
+    "type": "project.created",
+    "data": {
+      "projectId": "01a2942e-d350-78f5-ba24-627642c15e1d"
+    }
+  },
+  {
+    "seq": 61,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:26.463Z",
+    "type": "issue.created",
+    "data": {
+      "issueId": "01a2942e-d364-78e3-8068-73e02d2c7eaa",
+      "identifier": "ACM-1"
+    }
+  },
+  {
+    "seq": 62,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:26.480Z",
+    "type": "notification.created",
+    "data": {
+      "notificationId": "01a2942e-d371-73b7-8d11-e80a30557da3"
+    }
+  },
+  {
+    "seq": 63,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.484Z",
+    "type": "issue.created",
+    "data": {
+      "issueId": "01a2942e-d377-7a1f-a7ac-067f1438fa9a",
+      "identifier": "ACM-2"
+    }
+  },
+  {
+    "seq": 64,
+    "actorId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+    "createdAt": "2026-12-20T16:00:26.498Z",
+    "type": "issue.created",
+    "data": {
+      "issueId": "01a2942e-d385-766c-81c4-473634c956da",
+      "identifier": "ACM-3"
+    }
+  },
+  {
+    "seq": 65,
+    "actorId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+    "createdAt": "2026-12-20T16:00:26.507Z",
+    "type": "notification.created",
+    "data": {
+      "notificationId": "01a2942e-d38c-7919-af79-ba5efb488583"
+    }
+  },
+  {
+    "seq": 66,
+    "actorId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc",
+    "createdAt": "2026-12-20T16:00:26.513Z",
+    "type": "issue.created",
+    "data": {
+      "issueId": "01a2942e-d394-7a05-9265-8c0506d604a1",
+      "identifier": "ACM-4"
+    }
+  },
+  {
+    "seq": 67,
+    "actorId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc",
+    "createdAt": "2026-12-20T16:00:26.522Z",
+    "type": "notification.created",
+    "data": {
+      "notificationId": "01a2942e-d39a-7ed1-8322-0f76d924e685"
+    }
+  },
+  {
+    "seq": 68,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.528Z",
+    "type": "issue.created",
+    "data": {
+      "issueId": "01a2942e-d3a2-7dff-ad4d-b756d2ef1f11",
+      "identifier": "ACM-5"
+    }
+  },
+  {
+    "seq": 69,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.542Z",
+    "type": "issue.created",
+    "data": {
+      "issueId": "01a2942e-d3b1-7c09-a274-0e9ab204269c",
+      "identifier": "ACM-6"
+    }
+  },
+  {
+    "seq": 71,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:26.558Z",
+    "type": "issue.created",
+    "data": {
+      "issueId": "01a2942e-d3c0-7d22-8c2a-1d98c4c3fd6b",
+      "identifier": "ACM-7"
+    }
+  },
+  {
+    "seq": 73,
+    "actorId": "01a2942e-cc9d-789e-822d-cba4218b3015",
+    "createdAt": "2026-12-20T16:00:26.571Z",
+    "type": "issue.created",
+    "data": {
+      "issueId": "01a2942e-d3ce-7b11-9e17-c4c81b07d8de",
+      "identifier": "ACM-8"
+    }
+  },
+  {
+    "seq": 75,
+    "actorId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc",
+    "createdAt": "2026-12-20T16:00:26.586Z",
+    "type": "issue.created",
+    "data": {
+      "issueId": "01a2942e-d3dc-7287-8985-e4a05a9541bd",
+      "identifier": "ACM-9"
+    }
+  },
+  {
+    "seq": 76,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.598Z",
+    "type": "issue.created",
+    "data": {
+      "issueId": "01a2942e-d3e9-7b94-b34a-08ddab304c77",
+      "identifier": "ACM-10"
+    }
+  },
+  {
+    "seq": 78,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:26.612Z",
+    "type": "message.created",
+    "data": {
+      "message": {
+        "id": "01a2942e-d3f4-7c13-8d6d-443f4ba69a99",
+        "channelId": "01a2942e-d363-7be2-a2e8-2a6c132be1f7",
+        "threadId": null,
+        "alsoInChannel": false,
+        "threadPreview": null,
+        "authorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+        "webhook": null,
+        "toolUse": null,
+        "call": null,
+        "runId": null,
+        "body": "<@01a2942e-c944-7e3a-b7b5-e6b39b9bca8f> the relay is deployed to staging, you can test against it.",
+        "ui": null,
+        "app": null,
+        "streaming": false,
+        "interrupted": false,
+        "replyCount": 0,
+        "lastReplyAt": null,
+        "replierIds": [],
+        "mentions": ["01a2942e-c944-7e3a-b7b5-e6b39b9bca8f"],
+        "attachments": [],
+        "reactions": [],
+        "editedAt": null,
+        "deletedAt": null,
+        "createdAt": "2026-12-20T16:00:26.612Z"
+      }
+    }
+  },
+  {
+    "seq": 79,
+    "actorId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "createdAt": "2026-12-20T16:00:26.621Z",
+    "type": "notification.created",
+    "data": {
+      "notificationId": "01a2942e-d3fe-7283-a2ff-1490ec74f88a"
+    }
+  },
+  {
+    "seq": 80,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.721Z",
+    "type": "document.created",
+    "data": {
+      "documentId": "01a2942e-d461-71af-965f-c900bd3228b4"
+    }
+  },
+  {
+    "seq": 81,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.741Z",
+    "type": "document.created",
+    "data": {
+      "documentId": "01a2942e-d475-717b-81bc-2c96e5016a73"
+    }
+  },
+  {
+    "seq": 82,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.754Z",
+    "type": "document.created",
+    "data": {
+      "documentId": "01a2942e-d482-7982-a42d-fa9867fe3feb"
+    }
+  },
+  {
+    "seq": 83,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.765Z",
+    "type": "favorite.changed",
+    "data": {
+      "favoriteId": "01a2942e-d48f-7049-9128-f993cb435eac"
+    }
+  },
+  {
+    "seq": 84,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.777Z",
+    "type": "favorite.changed",
+    "data": {
+      "favoriteId": "01a2942e-d49a-7cfd-a8c0-144733598a5c"
+    }
+  },
+  {
+    "seq": 85,
+    "actorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.788Z",
+    "type": "favorite.changed",
+    "data": {
+      "favoriteId": "01a2942e-d4a5-78e9-af38-7df9ee0d8268"
+    }
+  }
+]

@@ -6,23 +6,24 @@ import type { Database } from '@opencompany/db';
 import { generateToken, hashToken } from './token.ts';
 
 /**
- * The desktop app signs in with Google in the system browser (RFC 8252). The browser comes back
- * to the app with a one-time code, which only the app that made the challenge can redeem (RFC 7636).
+ * The desktop and mobile apps sign in through the system browser (RFC 8252). The browser comes
+ * back to the app with a one-time code, which only the app that made the challenge can redeem
+ * (RFC 7636).
  */
 const codeLifetime = 60 * 1000;
 
 export const Challenge = z.string().regex(/^[\w-]{43}$/);
 
-export const DesktopRedemption = z.object({
+export const AppRedemption = z.object({
   code: z.string().min(1).max(200),
   verifier: z.string().regex(/^[\w-]{43,128}$/),
 });
 
-export function desktopReturn(params: Record<string, string>) {
+export function appReturn(params: Record<string, string>) {
   return `opencompany://auth?${new URLSearchParams(params).toString()}`;
 }
 
-export async function issueDesktopCode(db: Database, userId: string, challenge: string) {
+export async function issueAppCode(db: Database, userId: string, challenge: string) {
   const code = generateToken();
   await db.delete(desktopSignIns).where(lte(desktopSignIns.expiresAt, new Date()));
   await db.insert(desktopSignIns).values({
@@ -34,7 +35,7 @@ export async function issueDesktopCode(db: Database, userId: string, challenge: 
   return code;
 }
 
-export async function redeemDesktopCode(db: Database, code: string, verifier: string) {
+export async function redeemAppCode(db: Database, code: string, verifier: string) {
   const [issued] = await db
     .delete(desktopSignIns)
     .where(

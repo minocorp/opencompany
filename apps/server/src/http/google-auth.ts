@@ -3,7 +3,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { userIdentities, users } from '@opencompany/db/schema';
-import { Challenge, desktopReturn, issueDesktopCode } from '../auth/desktop.ts';
+import { appReturn, Challenge, issueAppCode } from '../auth/app-sign-in.ts';
 import type { ExternalIdentity } from '../auth/google.ts';
 import { mayJoin } from '../auth/join.ts';
 import type { Services } from '../services.ts';
@@ -76,7 +76,7 @@ export function googleAuth(services: Services) {
   }
 
   function fail(c: Context, flow: Pick<Flow, 'intent' | 'redirect' | 'challenge'>, error: Failure) {
-    if (flow.challenge) return c.redirect(desktopReturn({ error, redirect: flow.redirect }));
+    if (flow.challenge) return c.redirect(appReturn({ error, redirect: flow.redirect }));
     return c.redirect(
       flow.intent === 'link' ? withError(flow.redirect, error) : signInPage(flow.redirect, error),
     );
@@ -84,8 +84,8 @@ export function googleAuth(services: Services) {
 
   async function enter(c: Context, userId: string, { redirect, challenge }: Flow) {
     if (challenge) {
-      const code = await issueDesktopCode(db, userId, challenge);
-      return c.redirect(desktopReturn({ code, redirect }));
+      const code = await issueAppCode(db, userId, challenge);
+      return c.redirect(appReturn({ code, redirect }));
     }
     const headers = await startSession(services, c, userId);
     c.header('Set-Cookie', headers['Set-Cookie'], { append: true });
@@ -193,7 +193,7 @@ export function googleAuth(services: Services) {
       deleteCookie(c, flowCookie, cookieOptions);
       if (!google || !flow) return c.redirect(signInPage('/', 'google_failed'));
       if (c.req.query('error')) {
-        if (flow.challenge) return c.redirect(desktopReturn({ redirect: flow.redirect }));
+        if (flow.challenge) return c.redirect(appReturn({ redirect: flow.redirect }));
         return c.redirect(flow.intent === 'link' ? flow.redirect : signInPage(flow.redirect));
       }
 

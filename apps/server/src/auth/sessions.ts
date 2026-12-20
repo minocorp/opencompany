@@ -9,12 +9,18 @@ const seenEvery = 60 * 60 * 1000;
 
 export const guestLifetime = 12 * 60 * 60 * 1000;
 
+export const appSessionPrefix = 'ocs_';
+
 export async function createSession(
   db: Database,
   userId: string,
-  { duration = lifetime, userAgent }: { duration?: number; userAgent?: string | undefined } = {},
+  {
+    duration = lifetime,
+    userAgent,
+    prefix = '',
+  }: { duration?: number; userAgent?: string | undefined; prefix?: string } = {},
 ) {
-  const token = generateToken();
+  const token = generateToken(prefix);
   const expiresAt = new Date(Date.now() + duration);
   await db.insert(sessions).values({
     userId,
@@ -44,7 +50,12 @@ export async function validateSession(db: Database, token: string, { renew = fal
       .update(sessions)
       .set({ lastSeenAt: new Date(now), ...(renewed && { expiresAt: renewed }) })
       .where(eq(sessions.id, row.session.id));
-  return { user: row.user, sessionId: row.session.id, renewed };
+  return {
+    user: row.user,
+    sessionId: row.session.id,
+    createdAt: row.session.createdAt,
+    renewed,
+  };
 }
 
 /** Returns the ids it deleted, so their open streams can be ended once this commits. */

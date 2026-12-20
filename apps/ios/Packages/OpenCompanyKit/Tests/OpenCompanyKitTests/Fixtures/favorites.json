@@ -1,0 +1,29 @@
+[
+  {
+    "id": "01a2942e-d48f-7049-9128-f993cb435eac",
+    "position": "a0",
+    "channelId": "01a2942e-ccd5-7bea-b58e-f0f11aefe7ce",
+    "documentId": null,
+    "issue": null
+  },
+  {
+    "id": "01a2942e-d49a-7cfd-a8c0-144733598a5c",
+    "position": "a1",
+    "channelId": null,
+    "documentId": null,
+    "issue": {
+      "id": "01a2942e-d364-78e3-8068-73e02d2c7eaa",
+      "identifier": "ACM-1",
+      "title": "Push notifications through the relay",
+      "teamId": "01a2942e-c968-7702-aaea-f53e8d38a73b",
+      "statusId": "01a2942e-c969-7fb1-b3c0-9392ff642b5a"
+    }
+  },
+  {
+    "id": "01a2942e-d4a5-78e9-af38-7df9ee0d8268",
+    "position": "a2",
+    "channelId": null,
+    "documentId": "01a2942e-d461-71af-965f-c900bd3228b4",
+    "issue": null
+  }
+]

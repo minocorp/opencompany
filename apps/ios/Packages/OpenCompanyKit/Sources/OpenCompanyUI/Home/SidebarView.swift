@@ -1,0 +1,77 @@
+import OpenCompanyKit
+import SwiftUI
+
+struct SidebarView: View {
+    @Environment(Router.self) private var router
+    @Environment(AccountSession.self) private var account
+    @Environment(WorkspaceSession.self) private var session
+
+    var body: some View {
+        @Bindable var router = router
+        List(selection: $router.selection) {
+            Section {
+                NavigationLink(value: Route.inbox) {
+                    Label("Inbox", systemImage: "tray").badge(session.unreadInbox)
+                }
+                NavigationLink(value: Route.myIssues) {
+                    Label("My issues", systemImage: "circle.inset.filled")
+                }
+                NavigationLink(value: Route.search) {
+                    Label("Search", systemImage: "magnifyingglass")
+                }
+                NavigationLink(value: Route.projects) {
+                    Label("Projects", systemImage: "hexagon")
+                }
+            }
+            SidebarSections()
+        }
+        .listStyle(.sidebar)
+        .navigationTitle(account.workspaces.value.first { $0.id == session.id }?.name ?? "Home")
+        .toolbarTitleMenu { WorkspaceMenu() }
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Menu {
+                    Button("New message", systemImage: "bubble.left") { router.sheet = .newMessage }
+                    Button("New issue", systemImage: "plus.circle") { router.sheet = .newIssue(teamId: nil, projectId: nil) }
+                } label: {
+                    Label("New", systemImage: "square.and.pencil")
+                }
+                Button {
+                    router.sheet = .settings
+                } label: {
+                    Avatar(seed: account.account.userId, path: account.me.value?.avatarId.map { "avatars/\(account.account.userId)/\($0)" }, size: 28)
+                }
+                .accessibilityLabel("Settings")
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) { ConnectionBanner() }
+    }
+}
+
+private struct SidebarSections: View {
+    @Environment(Directory.self) private var directory
+
+    var body: some View {
+        let channels = directory.channels.filter { $0.archivedAt == nil }
+        let rooms = channels.filter { ($0.kind == .public || $0.kind == .private) && $0.joined }
+            .sorted { ($0.position ?? "", $0.name ?? "") < ($1.position ?? "", $1.name ?? "") }
+        let directs = channels.filter { $0.kind == .direct && !$0.hidden }
+            .sorted { ($0.lastMessageId ?? $0.id) > ($1.lastMessageId ?? $1.id) }
+        if !directory.favorites.isEmpty {
+            Section("Favorites") { ForEach(directory.favorites) { FavoriteRow(favorite: $0) } }
+        }
+        Section("Channels") { ForEach(rooms) { ChannelRow(channel: $0) } }
+        if !directs.isEmpty {
+            Section("Direct messages") { ForEach(directs) { ChannelRow(channel: $0) } }
+        }
+        if !directory.teams.isEmpty {
+            Section("Teams") {
+                ForEach(directory.teams) { team in
+                    NavigationLink(value: Route.team(team.id)) {
+                        PlaceRow(title: team.name) { Avatar(team: team, size: 24) }
+                    }
+                }
+            }
+        }
+    }
+}

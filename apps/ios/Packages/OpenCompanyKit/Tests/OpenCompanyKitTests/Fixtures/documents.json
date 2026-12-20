@@ -1,0 +1,41 @@
+[
+  {
+    "id": "01a2942e-d482-7982-a42d-fa9867fe3feb",
+    "workspaceId": "01a2942e-c966-78e2-85f9-1b5e8b2e2089",
+    "parentId": "01a2942e-d461-71af-965f-c900bd3228b4",
+    "position": "a0",
+    "title": "Release checklist",
+    "icon": null,
+    "channelId": "01a2942e-d483-71c8-9224-091f22c02bbd",
+    "creatorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "editorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.754Z",
+    "updatedAt": "2026-12-20T16:00:26.754Z"
+  },
+  {
+    "id": "01a2942e-d461-71af-965f-c900bd3228b4",
+    "workspaceId": "01a2942e-c966-78e2-85f9-1b5e8b2e2089",
+    "parentId": null,
+    "position": "a0",
+    "title": "Mobile app plan",
+    "icon": "📱",
+    "channelId": "01a2942e-d462-7a6e-ae70-29398912c413",
+    "creatorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "editorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.721Z",
+    "updatedAt": "2026-12-20T16:00:26.721Z"
+  },
+  {
+    "id": "01a2942e-d475-717b-81bc-2c96e5016a73",
+    "workspaceId": "01a2942e-c966-78e2-85f9-1b5e8b2e2089",
+    "parentId": null,
+    "position": "a1",
+    "title": "Onboarding",
+    "icon": "👋",
+    "channelId": "01a2942e-d475-7eef-aad2-69beae1b220e",
+    "creatorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "editorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "createdAt": "2026-12-20T16:00:26.741Z",
+    "updatedAt": "2026-12-20T16:00:26.741Z"
+  }
+]

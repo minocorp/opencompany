@@ -1,0 +1,4 @@
+OpenCompany.xcodeproj/
+build/
+.build/
+.swiftpm/
