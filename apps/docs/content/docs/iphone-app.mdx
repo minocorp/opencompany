@@ -1,0 +1,26 @@
+---
+title: iPhone and iPad app
+description: Read and answer conversations, clear your inbox and move issues along from your phone.
+---
+
+Open the app and enter your company's server address, or paste an invite link. You sign in on your server's own sign-in page, so a saved password, a passkey or Google sign-in works the same as in the browser. Add more servers from **Settings**.
+
+## What the app does
+
+- Channels, direct messages and threads, with mentions, reactions, edits and replies.
+- The inbox, with **Unread** and **All** views. Swipe an item to mark it done.
+- Your issues: change the status, priority, assignee, labels, project and due date, comment, or create a new one.
+- Projects and their issues, and pages to read.
+- Search across messages, issues and pages.
+
+Messages you send while offline wait on the phone and go out when you're back online. Members, bots, API keys and workspace settings stay on the web. **Settings** links to them.
+
+On iPad the app shows a sidebar, and threads open beside the conversation.
+
+## Notifications
+
+Apple only delivers notifications from servers that hold the app's signing key, and a self-hosted server can't hold that key. So your server sends each notification to a relay that minocorp runs at `push.minocorp.io`, and the relay hands it to Apple.
+
+Your server encrypts each notification for your phone before it leaves. The relay and Apple only ever see the encrypted text, and the phone decrypts it. The relay stores nothing. Your server holds a delivery address with your phone's push token sealed inside. Only the relay can open that address, and it only accepts notifications signed by your server.
+
+Your server needs outbound HTTPS to `push.minocorp.io`. There is nothing to configure.
