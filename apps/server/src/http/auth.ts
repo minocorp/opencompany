@@ -4,10 +4,16 @@ import { and, eq, gt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { oauthConnections, passwordResets, sessions, users } from '@opencompany/db/schema';
 import { sessionCookie } from '../auth/cookie.ts';
+import { bearerToken } from '../auth/actor.ts';
 import { AppRedemption, redeemAppCode } from '../auth/app-sign-in.ts';
 import { hashPassword, verifyPassword } from '../auth/password.ts';
 import { mayJoin } from '../auth/join.ts';
-import { deleteSession, deleteSessions, guestLifetime } from '../auth/sessions.ts';
+import {
+  appSessionPrefix,
+  deleteSession,
+  deleteSessions,
+  guestLifetime,
+} from '../auth/sessions.ts';
 import { generateToken, hashToken } from '../auth/token.ts';
 import { PersonName } from '../lib/text.ts';
 import { passwordResetMail } from '../mail/templates.ts';
@@ -68,7 +74,12 @@ export function auth(services: Services) {
   return new Hono()
     .use(bodyLimit({ maxSize: maxBodySize }))
     .get('/options', (c) =>
-      c.json({ signUp: signUpMode, passwordReset: mailer !== null, google: google !== null }),
+      c.json({
+        signUp: signUpMode,
+        passwordReset: mailer !== null,
+        google: google !== null,
+        mobile: true,
+      }),
     )
     .post('/sign-up', async (c) => {
       const input = await parseJson(c, SignUp);
@@ -161,7 +172,10 @@ export function auth(services: Services) {
       return c.json(guest!, 201, await startSession(services, c, guest!.id, guestLifetime));
     })
     .post('/sign-out', async (c) => {
-      const token = sessionCookie.read(c.req.raw.headers);
+      const bearer = bearerToken(c.req.raw.headers);
+      const token = bearer?.startsWith(appSessionPrefix)
+        ? bearer
+        : sessionCookie.read(c.req.raw.headers);
       if (token) await revocations.endSessions(await deleteSession(db, token));
       return c.body(null, 204, { 'Set-Cookie': sessionCookie.clear(secureCookies) });
     });

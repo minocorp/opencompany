@@ -6,7 +6,7 @@ import { grantedScopes, type Scope } from '../modules/bots/manifest.ts';
 import { validateApiKey } from './api-keys.ts';
 import { sessionCookie } from './cookie.ts';
 import { validateAccessToken } from './oauth.ts';
-import { validateSession } from './sessions.ts';
+import { appSessionPrefix, validateSession } from './sessions.ts';
 
 export const MemberKind = z.enum(['human', 'bot']);
 
@@ -38,18 +38,28 @@ export type Actor = z.infer<typeof Actor> & {
 
 export type MemberActor = Actor & { kind: z.infer<typeof MemberKind> };
 
-/** Pass `renewed` where the response can carry a new cookie; only then is the session extended. */
+/** Pass `renewed` where the response can set a cookie; only then is a cookie session extended. */
 export async function identify(
   headers: Headers,
   db: Database,
   renewed?: (token: string, expiresAt: Date) => void,
 ): Promise<Actor | null> {
   const bearer = bearerToken(headers);
+  if (bearer?.startsWith(appSessionPrefix)) return identifySession(db, bearer, true);
   if (bearer) return identifyBearer(db, bearer);
 
   const token = sessionCookie.read(headers);
   if (!token) return null;
-  const session = await validateSession(db, token, { renew: renewed !== undefined });
+  return identifySession(db, token, renewed !== undefined, renewed);
+}
+
+async function identifySession(
+  db: Database,
+  token: string,
+  renew: boolean,
+  renewed?: (token: string, expiresAt: Date) => void,
+) {
+  const session = await validateSession(db, token, { renew });
   if (!session) return null;
   if (session.renewed) renewed?.(token, session.renewed);
   return toActor(session.user, session.sessionId, null);

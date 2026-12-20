@@ -20,6 +20,7 @@ describe('sign-up and password reset', () => {
       signUp: 'invite',
       passwordReset: true,
       google: true,
+      mobile: true,
     });
     const first = await signUp('first@example.com');
     expect(first.status).toBe(201);
