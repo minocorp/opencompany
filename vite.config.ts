@@ -26,7 +26,13 @@ function boundary(layer: string): Rule {
 export default defineConfig({
   lint: {
     plugins: ['eslint', 'typescript', 'unicorn', 'oxc', 'import', 'react', 'jsx-a11y'],
-    ignorePatterns: ['**/dist/**', '**/coverage/**', '**/storybook-static/**', '**/*.gen.ts'],
+    ignorePatterns: [
+      '**/dist/**',
+      '**/coverage/**',
+      '**/storybook-static/**',
+      '**/*.gen.ts',
+      'docs/mobile/mockup/**',
+    ],
     options: { typeAware: true, typeCheck: true },
     rules: {
       'jsx-a11y/prefer-tag-over-role': 'off',
