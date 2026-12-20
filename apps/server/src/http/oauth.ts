@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { z } from 'zod';
-import { Challenge } from '../auth/desktop.ts';
+import { Challenge } from '../auth/app-sign-in.ts';
 import { approve, redeemCode, refresh, revoke } from '../auth/oauth.ts';
 import {
   allowsRedirect,

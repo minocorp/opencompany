@@ -4,7 +4,7 @@ import { and, eq, gt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { oauthConnections, passwordResets, sessions, users } from '@opencompany/db/schema';
 import { sessionCookie } from '../auth/cookie.ts';
-import { DesktopRedemption, redeemDesktopCode } from '../auth/desktop.ts';
+import { AppRedemption, redeemAppCode } from '../auth/app-sign-in.ts';
 import { hashPassword, verifyPassword } from '../auth/password.ts';
 import { mayJoin } from '../auth/join.ts';
 import { deleteSession, deleteSessions, guestLifetime } from '../auth/sessions.ts';
@@ -144,9 +144,9 @@ export function auth(services: Services) {
       return c.body(null, 204, await startSession(services, c, confirmed.userId));
     })
     .post('/desktop', async (c) => {
-      const input = await parseJson(c, DesktopRedemption);
+      const input = await parseJson(c, AppRedemption);
       if (!input.success) return invalidInput(c, input.error);
-      const userId = await redeemDesktopCode(db, input.data.code, input.data.verifier);
+      const userId = await redeemAppCode(db, input.data.code, input.data.verifier);
       if (!userId) return c.json({ error: 'invalid_code' }, 400);
       return c.body(null, 204, await startSession(services, c, userId));
     })
