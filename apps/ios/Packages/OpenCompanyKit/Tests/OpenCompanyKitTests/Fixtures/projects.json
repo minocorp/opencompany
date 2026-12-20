@@ -1,0 +1,36 @@
+[
+  {
+    "id": "01a2942e-d350-78f5-ba24-627642c15e1d",
+    "workspaceId": "01a2942e-c966-78e2-85f9-1b5e8b2e2089",
+    "name": "Docs site",
+    "description": "Guides for self-hosting",
+    "status": "planned",
+    "leadId": null,
+    "creatorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "startDate": null,
+    "targetDate": null,
+    "scope": 0,
+    "started": 0,
+    "completed": 0,
+    "health": null,
+    "createdAt": "2026-12-20T16:00:26.447Z",
+    "updatedAt": "2026-12-20T16:00:26.447Z"
+  },
+  {
+    "id": "01a2942e-d33e-7dbe-9d4a-53b2a090aa8e",
+    "workspaceId": "01a2942e-c966-78e2-85f9-1b5e8b2e2089",
+    "name": "Mobile app",
+    "description": "Native iPhone and iPad app with push notifications",
+    "status": "planned",
+    "leadId": null,
+    "creatorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "startDate": null,
+    "targetDate": null,
+    "scope": 6,
+    "started": 3,
+    "completed": 1,
+    "health": null,
+    "createdAt": "2026-12-20T16:00:26.429Z",
+    "updatedAt": "2026-12-20T16:00:26.429Z"
+  }
+]

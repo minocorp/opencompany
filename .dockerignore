@@ -11,3 +11,4 @@
 .vite-hooks/_
 apps/server/data
 apps/desktop/release
+apps/ios

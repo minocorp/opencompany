@@ -1,0 +1,20 @@
+[
+  {
+    "id": "01a2942e-d2f7-79f4-a2ae-7ac33393c64e",
+    "workspaceId": "01a2942e-c966-78e2-85f9-1b5e8b2e2089",
+    "name": "Bug",
+    "color": "#e5484d"
+  },
+  {
+    "id": "01a2942e-d30c-7640-9dba-c3f9652892eb",
+    "workspaceId": "01a2942e-c966-78e2-85f9-1b5e8b2e2089",
+    "name": "Feature",
+    "color": "#3e63dd"
+  },
+  {
+    "id": "01a2942e-d31b-73d6-a786-b35a5faf8cd6",
+    "workspaceId": "01a2942e-c966-78e2-85f9-1b5e8b2e2089",
+    "name": "iOS",
+    "color": "#30a46c"
+  }
+]

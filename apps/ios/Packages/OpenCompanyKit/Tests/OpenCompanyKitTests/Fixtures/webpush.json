@@ -1,0 +1,7 @@
+{
+  "privateKey": "9BKmauYFty3-ocl7MYLUmBhIcRAVjcvp1BLQLLBf0n8",
+  "publicKey": "BGl0YCagOlyAwgDZnAmDMETa_NUrCIvNkpH-J0kiW4VxLgL-siWMDQN738R_S-lurpjwNIOiqUdGu6qiBVYi5U4",
+  "auth": "7HRh1rIeJTF3Tq5wrYgVLQ",
+  "body": "UlPmhmKKPJ3SUevxwYrwVwAAEABBBAotDt-7SJ4y4e-4FdsND0WbE7bGzasHZoX9aRFoZUQHe6avbtKAA8xO23VvlPsMmZajEUidGK7KpRogH7bZaJSV0Nb_rVvPC4ukvZiAeBw0D7PThbUf1F8ikTFUdIXYmzhYNMxGFmM1LytMs3TEQgY-HSbnXM4fcf0Un-8bKHE0Qpvf3pmsMQ0vIzGovXiPkfJUTkvqFqo13pGCOeYud0IsAnxd19rzG9j5izXdqD6f1rxtiAJkto3TB-m2e_MJbm7DGs5Dn710tTFEbE8iGLVWJ8lrXevvoVorZEQlVsQBHM1d--hMA_H3W1FnbOsm858VV56wJ7l2S9KY6WZ2g3_rX5u69XlaVZH6gBN6wsvzNugnI8WdljNKSeMDvibTGh_z4VROf8vQp0O4E9HM9llm-Rl-HuBQVDdo6Q",
+  "payload": "{\"title\":\"Sara Lee in #engineering\",\"body\":\"Can you review the push relay PR today?\",\"url\":\"/acme/c/01a2942e-6d2e-7b59-b0d3-6dcfc9f551ab?thread=01a2942e-6d2e-7b59-b0d3-6dcfc9f551ac\",\"tag\":\"thread:01a2942e-6d2e-7b59-b0d3-6dcfc9f551ac\"}"
+}

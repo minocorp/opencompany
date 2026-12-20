@@ -1,0 +1,20 @@
+[
+  {
+    "id": "01a2942e-c966-78e2-85f9-1b5e8b2e2089",
+    "name": "Acme",
+    "slug": "acme",
+    "logoId": null,
+    "transcriptsAllowed": true,
+    "transcriptRetentionDays": null,
+    "role": "owner"
+  },
+  {
+    "id": "01a2942e-c975-7495-8891-77211d31f47a",
+    "name": "Weekend Lab",
+    "slug": "lab",
+    "logoId": null,
+    "transcriptsAllowed": true,
+    "transcriptRetentionDays": null,
+    "role": "owner"
+  }
+]

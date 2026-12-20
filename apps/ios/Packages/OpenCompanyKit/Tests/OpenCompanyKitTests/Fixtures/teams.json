@@ -1,0 +1,47 @@
+[
+  {
+    "id": "01a2942e-c968-7702-aaea-f53e8d38a73b",
+    "workspaceId": "01a2942e-c966-78e2-85f9-1b5e8b2e2089",
+    "name": "Acme",
+    "key": "ACM",
+    "cycleWeeks": null,
+    "cyclesStartOn": null,
+    "statuses": [
+      {
+        "id": "01a2942e-c969-7bb5-bd8a-3ac25aa29262",
+        "name": "Backlog",
+        "category": "backlog",
+        "color": "#a1a1aa",
+        "position": 0
+      },
+      {
+        "id": "01a2942e-c969-7f45-875c-6c57bab829b8",
+        "name": "Todo",
+        "category": "unstarted",
+        "color": "#d4d4d8",
+        "position": 1
+      },
+      {
+        "id": "01a2942e-c969-7fb1-b3c0-9392ff642b5a",
+        "name": "In Progress",
+        "category": "started",
+        "color": "#eab308",
+        "position": 2
+      },
+      {
+        "id": "01a2942e-c969-7fdb-8b6a-b792783b7735",
+        "name": "Done",
+        "category": "completed",
+        "color": "#22c55e",
+        "position": 3
+      },
+      {
+        "id": "01a2942e-c969-7ffc-91ad-c4095a2e6cb8",
+        "name": "Canceled",
+        "category": "canceled",
+        "color": "#71717a",
+        "position": 4
+      }
+    ]
+  }
+]

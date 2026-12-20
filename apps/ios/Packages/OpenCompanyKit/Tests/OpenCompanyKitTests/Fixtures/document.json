@@ -1,0 +1,14 @@
+{
+  "id": "01a2942e-d461-71af-965f-c900bd3228b4",
+  "workspaceId": "01a2942e-c966-78e2-85f9-1b5e8b2e2089",
+  "parentId": null,
+  "position": "a0",
+  "title": "Mobile app plan",
+  "icon": "📱",
+  "channelId": "01a2942e-d462-7a6e-ae70-29398912c413",
+  "creatorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+  "editorId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+  "createdAt": "2026-12-20T16:00:26.721Z",
+  "updatedAt": "2026-12-20T16:00:26.721Z",
+  "markdown": "# Mobile app plan\n\nThe iOS app is a native SwiftUI client for opencompany servers.\n\n## Goals\n\n- Read and answer conversations quickly\n- Triage the inbox with one hand\n- Keep issues moving from anywhere\n\n## Push notifications\n\nServers send standard **Web Push** to the relay, which forwards ciphertext to APNs. The notification service extension decrypts it on the device, so the relay never sees message text.\n\n```\nserver → relay → APNs → device\n```\n\n> Ship to TestFlight first, then the App Store."
+}

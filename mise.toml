@@ -1,0 +1,41 @@
+[tools]
+xcodegen = "2.49.1"
+
+[tasks."ios:generate"]
+description = "Generate apps/ios/OpenCompany.xcodeproj from project.yml"
+dir = "apps/ios"
+run = "xcodegen generate"
+
+[tasks."ios:colors"]
+description = "Regenerate the iOS color catalog from the design tokens in packages/ui"
+run = "node apps/ios/tools/colors.ts"
+
+[tasks."ios:icon"]
+description = "Render the iOS app icon"
+run = "swift apps/ios/tools/app-icon.swift apps/ios/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+
+[tasks."ios:test"]
+description = "Test OpenCompanyKit and build the app and its UI tests on IOS_DESTINATION (default: an iPhone 17 simulator)"
+dir = "apps/ios"
+depends = ["ios:generate"]
+run = [
+  "cd Packages/OpenCompanyKit && xcodebuild test -scheme OpenCompanyKit-Package -destination \"${IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 17}\"",
+  "xcodebuild build-for-testing -project OpenCompany.xcodeproj -scheme OpenCompany -destination \"${IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 17}\"",
+]
+
+[tasks."ios:tour"]
+description = "Walk through every screen against the server in OPENCOMPANY_SERVER as OPENCOMPANY_EMAIL and OPENCOMPANY_PASSWORD; screenshots land in apps/ios/build/Tour.xcresult"
+dir = "apps/ios"
+depends = ["ios:generate"]
+run = """
+rm -rf build/Tour.xcresult
+TEST_RUNNER_OPENCOMPANY_SERVER="$OPENCOMPANY_SERVER" TEST_RUNNER_OPENCOMPANY_EMAIL="$OPENCOMPANY_EMAIL" TEST_RUNNER_OPENCOMPANY_PASSWORD="$OPENCOMPANY_PASSWORD" \
+  xcodebuild test -project OpenCompany.xcodeproj -scheme OpenCompany -destination "${IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 17}" \
+  -only-testing:OpenCompanyUITests -resultBundlePath build/Tour.xcresult
+"""
+
+[tasks."ios:archive"]
+description = "Archive the iOS app for the App Store; needs the Apple Distribution certificate and both App Store profiles"
+dir = "apps/ios"
+depends = ["ios:generate"]
+run = "xcodebuild archive -project OpenCompany.xcodeproj -scheme OpenCompany -configuration Release -destination 'generic/platform=iOS' -archivePath build/OpenCompany.xcarchive CURRENT_PROJECT_VERSION=${BUILD_NUMBER:-1}"

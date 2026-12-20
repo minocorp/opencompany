@@ -348,6 +348,9 @@ importers:
 
   .:
     devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
       knip:
         specifier: ^6.55.0
         version: 6.55.0

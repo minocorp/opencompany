@@ -1,0 +1,52 @@
+[
+  {
+    "userId": "01a2942e-c944-7e3a-b7b5-e6b39b9bca8f",
+    "kind": "human",
+    "name": "Alex Kim",
+    "email": "alex@example.com",
+    "role": "owner",
+    "avatarId": null,
+    "status": null,
+    "timeZone": null
+  },
+  {
+    "userId": "01a2942e-cc9d-789e-822d-cba4218b3015",
+    "kind": "human",
+    "name": "Dev Patel",
+    "email": "dev@example.com",
+    "role": "member",
+    "avatarId": null,
+    "status": null,
+    "timeZone": null
+  },
+  {
+    "userId": "01a2942e-cb03-7154-8852-eb1733d5b915",
+    "kind": "human",
+    "name": "Jun Park",
+    "email": "jun@example.com",
+    "role": "member",
+    "avatarId": null,
+    "status": null,
+    "timeZone": null
+  },
+  {
+    "userId": "01a2942e-cbd0-7edd-afd4-bcadcbf6a0cc",
+    "kind": "human",
+    "name": "Mina Choi",
+    "email": "mina@example.com",
+    "role": "member",
+    "avatarId": null,
+    "status": null,
+    "timeZone": null
+  },
+  {
+    "userId": "01a2942e-ca34-7cec-8fd1-067faa4ddf98",
+    "kind": "human",
+    "name": "Sara Lee",
+    "email": "sara@example.com",
+    "role": "member",
+    "avatarId": null,
+    "status": null,
+    "timeZone": null
+  }
+]
