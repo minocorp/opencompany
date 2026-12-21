@@ -43,6 +43,7 @@ describe('APNs client', () => {
   const notification = {
     token: 'cd'.repeat(32),
     environment: 'production' as const,
+    pushType: 'alert' as const,
     priority: 10 as const,
     expiration: 1_700_000_000,
     collapseId: 'thread',
@@ -80,6 +81,15 @@ describe('APNs client', () => {
         Buffer.from(signature, 'base64url'),
       ),
     ).toBe(true);
+  });
+
+  it('sends VoIP pushes to the VoIP topic', async () => {
+    await apns.send({ ...notification, pushType: 'voip', collapseId: undefined });
+    const [{ headers }] = received.splice(0) as [Received];
+    expect(headers).toMatchObject({
+      'apns-topic': 'ai.minocorp.opencompany.voip',
+      'apns-push-type': 'voip',
+    });
   });
 
   it('reports why APNs refused', async () => {

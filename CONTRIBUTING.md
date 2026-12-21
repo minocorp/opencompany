@@ -46,7 +46,7 @@ How the parts work:
 
 - **Live updates.** Events, presence, typing and page edits travel between server instances over PostgreSQL `LISTEN/NOTIFY`, so there is no Redis.
 - **Search** uses the `pg_trgm` extension, which ships with PostgreSQL. Migrations enable it.
-- **Push.** The server creates its web push keys on first use. Browsers need HTTPS or `localhost`.
+- **Push.** The server creates its web push keys on first use. Browsers need HTTPS or `localhost`. Besides `title`, `body`, `url` and `tag`, each push carries an `event` describing what happened and a `badge`, the person's unread inbox count, so the iOS app can word and count notifications itself. A subscription with `purpose: 'calls'` gets only the rings of direct calls; the iOS app reaches APNs through `apps/push-relay`, which turns those into VoIP pushes.
 - **Attachments** that were never sent within a day, and those of deleted messages, are deleted every hour.
 - **Comments** on an issue are messages in a hidden channel, so mentions, attachments, reactions and push work as in chat.
 - **Pages** are edited together with [Yjs](https://yjs.dev) through [Hocuspocus](https://tiptap.dev/docs/hocuspocus) and stored in PostgreSQL. Bots read and write them as Markdown.

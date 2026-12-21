@@ -5,6 +5,7 @@ const Sealed = z.object({
   token: z.string().regex(/^[0-9a-f]{64,200}$/),
   environment: z.enum(['production', 'development']),
   server: z.base64url(),
+  pushType: z.enum(['alert', 'voip']).default('alert'),
 });
 
 export type Device = z.infer<typeof Sealed>;
@@ -16,7 +17,7 @@ export function keyHash(publicKey: Buffer) {
   return createHash('sha256').update(publicKey).digest('base64url');
 }
 
-export function sealEndpoint(secret: Buffer, device: Device) {
+export function sealEndpoint(secret: Buffer, device: z.input<typeof Sealed>) {
   const iv = randomBytes(ivLength);
   const cipher = createCipheriv('aes-256-gcm', secret, iv);
   const body = Buffer.concat([cipher.update(JSON.stringify(device), 'utf8'), cipher.final()]);

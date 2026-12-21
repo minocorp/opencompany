@@ -15,6 +15,7 @@ const Subscription = z.object({
   deviceToken: z.string().regex(/^[0-9a-fA-F]{64,200}$/),
   environment: z.enum(['production', 'development']),
   serverKey: z.base64url(),
+  pushType: z.enum(['alert', 'voip']).default('alert'),
 });
 
 const Topic = z.string().regex(/^[\w-]{1,32}$/);
@@ -50,6 +51,7 @@ export function createRelay({
         token: input.data.deviceToken.toLowerCase(),
         environment: input.data.environment,
         server: keyHash(server),
+        pushType: input.data.pushType,
       });
       return c.json({ endpoint: `${origin}/v1/push/${id}` }, 201);
     })
@@ -74,17 +76,21 @@ export function createRelay({
         const ttl = ttlOf(c.req.header('ttl'));
         const urgency = c.req.header('urgency')?.toLowerCase();
         const topic = Topic.safeParse(c.req.header('topic'));
+        const voip = device.pushType === 'voip';
+        const m = body.toString('base64url');
         try {
           const delivery = await apns.send({
             token: device.token,
             environment: device.environment,
-            priority: urgency === 'very-low' || urgency === 'low' ? 5 : 10,
+            pushType: device.pushType,
+            priority: !voip && (urgency === 'very-low' || urgency === 'low') ? 5 : 10,
             expiration: ttl === 0 ? 0 : Math.floor(now() / 1000) + ttl,
-            collapseId: topic.success ? topic.data : undefined,
-            payload: JSON.stringify({
-              aps: { alert: fallbackAlert, sound: 'default', 'mutable-content': 1 },
-              m: body.toString('base64url'),
-            }),
+            collapseId: !voip && topic.success ? topic.data : undefined,
+            payload: JSON.stringify(
+              voip
+                ? { m }
+                : { aps: { alert: fallbackAlert, sound: 'default', 'mutable-content': 1 }, m },
+            ),
           });
           if (delivery.status === 200) return c.body(null, 201, { TTL: String(ttl) });
           if (delivery.status === 410 || goneReasons.has(delivery.reason ?? ''))

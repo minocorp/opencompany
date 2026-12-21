@@ -2,10 +2,16 @@ import Foundation
 import GRDB
 
 extension WorkspaceSession {
-    public func send(_ text: String, in channelId: String, thread threadId: String? = nil, alsoInChannel: Bool = false) {
+    public func send(
+        _ text: String,
+        in channelId: String,
+        thread threadId: String? = nil,
+        alsoInChannel: Bool = false,
+        attachments: [DraftAttachment] = []
+    ) {
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty else { return }
-        let draft = Draft(channelId: channelId, threadId: threadId, alsoInChannel: alsoInChannel, body: body)
+        guard !body.isEmpty || !attachments.isEmpty else { return }
+        let draft = Draft(channelId: channelId, threadId: threadId, alsoInChannel: alsoInChannel, body: body, attachments: attachments)
         let scope = id
         lastTypingSent[Self.place(channelId, threadId)] = nil
         Task {
@@ -19,6 +25,11 @@ extension WorkspaceSession {
         draft.failed = false
         let scope = id
         let pending = draft
+        for attachment in draft.attachments where attachment.fileId == nil {
+            if let job = UploadStore.job(attachment.id), job.failure != nil {
+                Uploads.app.retry(job.id)
+            }
+        }
         Task {
             await enqueue { db in try db.save(pending, in: scope) }.value
             await deliver(pending)
@@ -28,6 +39,30 @@ extension WorkspaceSession {
     public func discard(_ draft: Draft) {
         let scope = id
         enqueue { db in try db.remove(Draft.self, keys: [draft.id], in: scope) }
+        let ids = draft.attachments.map(\.id)
+        if !ids.isEmpty { Task { await Uploads.app.cancel(ids) } }
+    }
+
+    func adopt(_ shared: [SharedDraft]) async {
+        let scope = id
+        let drafts = shared.filter { $0.workspaceId == scope }.map(\.draft)
+        guard !drafts.isEmpty else { return }
+        await enqueue { db in try db.save(drafts, in: scope) }.value
+    }
+
+    public func uploadFinished(_ job: UploadJob) {
+        guard job.workspaceId == id else { return }
+        let scope = id
+        Task {
+            guard let drafts = try? await store.read({ db in try db.fetch(Draft.self, in: scope) }) else { return }
+            for draft in drafts where draft.attachments.contains(where: { $0.id == job.id }) {
+                if job.failure != nil {
+                    await enqueue { db in try db.update(Draft.self, key: draft.id, in: scope) { $0.failed = true } }.value
+                } else if !draft.failed {
+                    await deliver(draft)
+                }
+            }
+        }
     }
 
     func flushOutbox() {
@@ -41,28 +76,46 @@ extension WorkspaceSession {
     }
 
     func deliver(_ draft: Draft, renewing: Bool = true) async {
+        var draft = draft
+        draft.attachments = draft.attachments.map { attachment in
+            var attachment = attachment
+            if attachment.fileId == nil { attachment.fileId = UploadStore.job(attachment.id)?.fileId }
+            return attachment
+        }
+        let scope = id
+        guard draft.isReady else {
+            let failed = draft.attachments.contains { UploadStore.job($0.id).map { $0.failure != nil && $0.failure != .unreachable } ?? true }
+            if failed {
+                let draftId = draft.id
+                await enqueue { db in try db.update(Draft.self, key: draftId, in: scope) { $0.failed = true } }.value
+            }
+            return
+        }
         guard delivering.insert(draft.id).inserted else { return }
         defer { delivering.remove(draft.id) }
-        let scope = id
         do {
             let message = try await client.send(API.send(draft))
+            let sent = draft
             await enqueue { db in
                 try db.save(message, in: scope)
-                try db.remove(Draft.self, keys: [draft.id], in: scope)
+                try db.remove(Draft.self, keys: [sent.id], in: scope)
             }.value
+            UploadStore.remove(draft.attachments.map(\.id))
             await refreshChannel(draft.channelId)
         } catch let error as APIError where renewing && error.status == 400 && error.message.contains("current time") {
             let renewed = draft.renewed()
+            let stale = draft.id
             await enqueue { db in
-                try db.remove(Draft.self, keys: [draft.id], in: scope)
+                try db.remove(Draft.self, keys: [stale], in: scope)
                 try db.save(renewed, in: scope)
             }.value
             delivering.remove(draft.id)
             await deliver(renewed, renewing: false)
         } catch where error.isOffline || error.isCancellation {
         } catch {
+            let draftId = draft.id
             await enqueue { db in
-                try db.update(Draft.self, key: draft.id, in: scope) { $0.failed = true }
+                try db.update(Draft.self, key: draftId, in: scope) { $0.failed = true }
             }.value
         }
     }
@@ -256,6 +309,7 @@ extension IssueChange {
             case "labelIds": issue.labelIds = value.strings ?? issue.labelIds
             case "projectId": issue.projectId = value.string
             case "dueDate": issue.dueDate = value.string
+            case "cycleId": issue.cycleId = value.string
             default: break
             }
         }

@@ -17,14 +17,25 @@ enum Route: Hashable {
     case inbox
     case myIssues
     case search
+    case browseChannels
+    case cycle(String)
+    case calls
 }
 
 enum Sheet: Identifiable, Hashable {
     case settings
     case newIssue(teamId: String?, projectId: String?)
     case newMessage
+    case newChannel
+    case channelInfo(String)
+    case newPage(parentId: String?)
 
     var id: Self { self }
+}
+
+struct SideThread: Hashable {
+    var channel: String
+    var root: String
 }
 
 @MainActor
@@ -39,6 +50,23 @@ final class Router {
     var detail: [Route] = []
     var sheet: Sheet?
     var regular = false
+    var sideThread: SideThread?
+    private(set) var roomy = false
+
+    func openThread(channel: String, root: String) {
+        if regular, roomy {
+            sideThread = SideThread(channel: channel, root: root)
+        } else {
+            open(.thread(channel: channel, root: root))
+        }
+    }
+
+    func setRoomy(_ value: Bool) {
+        roomy = value
+        guard !value, let sideThread else { return }
+        self.sideThread = nil
+        open(.thread(channel: sideThread.channel, root: sideThread.root))
+    }
 
     func open(_ route: Route) {
         if regular {
@@ -68,6 +96,19 @@ final class Router {
         switch route {
         case .thread(let channel, _): home = [.channel(channel), route]
         default: home = [route]
+        }
+    }
+
+    func pop() {
+        if regular {
+            if detail.isEmpty { selection = .inbox } else { detail.removeLast() }
+            return
+        }
+        switch tab {
+        case .home: home = Array(home.dropLast())
+        case .inbox: inbox = Array(inbox.dropLast())
+        case .issues: issues = Array(issues.dropLast())
+        case .search: search = Array(search.dropLast())
         }
     }
 

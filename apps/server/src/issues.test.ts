@@ -243,7 +243,10 @@ describe('issues', () => {
     it('notifies assignees, creators and commenters, and people assigned', async () => {
       const device = (person: string) => `https://push.example.com/issues-${person}`;
       const pushed = (person: string) =>
-        t.pushed.filter((push) => push.endpoint === device(person)).map(({ payload }) => payload);
+        t.pushed
+          .filter((push) => push.endpoint === device(person))
+          .map(({ payload }) => payload)
+          .filter(({ title }) => title.endsWith('Fix login'));
       for (const [person, client] of [
         ['alice', alice],
         ['bob', bob],
@@ -264,14 +267,33 @@ describe('issues', () => {
         body: `${alice.name} assigned this to you`,
         url: `/acme-issues/issue/${issue.identifier}`,
         tag: issue.identifier,
+        event: {
+          type: 'assignment',
+          workspaceId,
+          issueId: issue.id,
+          identifier: issue.identifier,
+          title: 'Fix login',
+          actor: { id: alice.id, name: alice.name },
+        },
+        badge: (await bob.rpc.inbox.unreadCount({ workspaceId })).count,
       });
 
-      await bob.rpc.messages.send({ channelId: issue.channelId, body: 'Looking now' });
+      const comment = await bob.rpc.messages.send({
+        channelId: issue.channelId,
+        body: 'Looking now',
+      });
       await vi.waitFor(() => expect(pushed('alice')).toHaveLength(1));
       expect(pushed('alice')[0]).toMatchObject({
         title: `${issue.identifier} Fix login`,
         body: `${bob.name}: Looking now`,
         url: `/acme-issues/issue/${issue.identifier}`,
+        event: {
+          type: 'comment',
+          messageId: comment.id,
+          issueId: issue.id,
+          identifier: issue.identifier,
+          title: 'Fix login',
+        },
       });
     });
   });

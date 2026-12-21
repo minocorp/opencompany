@@ -2,8 +2,24 @@ import Foundation
 
 public struct ServerOptions: Codable, Hashable, Sendable {
     public var mobile: Bool?
+    public var maxUploadBytes: Int?
+    public var pageEditor: Int?
 
     public var supportsApp: Bool { mobile == true }
+
+    public var supportsPageEditor: Bool { (pageEditor ?? 0) >= 1 }
+
+    public var uploadLimit: Int { maxUploadBytes ?? Self.defaultUploadLimit }
+
+    public static let defaultUploadLimit = 50 * 1024 * 1024
+
+    public static func cached(for accountId: String) -> ServerOptions? {
+        AppGroup.defaults.data(forKey: key(for: accountId)).flatMap { try? JSONDecoder().decode(ServerOptions.self, from: $0) }
+    }
+
+    static func key(for accountId: String) -> String {
+        "options.\(accountId)"
+    }
 }
 
 public struct AppSession: Codable, Hashable, Sendable {
@@ -56,6 +72,7 @@ public struct IssueQuery: Hashable, Sendable {
     public var assigneeId: String?
     public var creatorId: String?
     public var projectId: String?
+    public var cycleId: String?
     public var categories: [StatusCategory] = []
     public var text: String?
     public var limit = 200
@@ -65,6 +82,7 @@ public struct IssueQuery: Hashable, Sendable {
         assigneeId: String? = nil,
         creatorId: String? = nil,
         projectId: String? = nil,
+        cycleId: String? = nil,
         categories: [StatusCategory] = [],
         text: String? = nil
     ) {
@@ -72,6 +90,7 @@ public struct IssueQuery: Hashable, Sendable {
         self.assigneeId = assigneeId
         self.creatorId = creatorId
         self.projectId = projectId
+        self.cycleId = cycleId
         self.categories = categories
         self.text = text
     }
@@ -152,11 +171,19 @@ public enum API {
             var body: String
             var threadId: String?
             var alsoInChannel: Bool?
+            var fileIds: [String]?
         }
+        let fileIds = draft.attachments.compactMap(\.fileId)
         return Endpoint(
             .post,
             "/api/channels/\(draft.channelId)/messages",
-            body: Body(id: draft.id, body: draft.body, threadId: draft.threadId, alsoInChannel: draft.alsoInChannel ? true : nil)
+            body: Body(
+                id: draft.id,
+                body: draft.body,
+                threadId: draft.threadId,
+                alsoInChannel: draft.alsoInChannel ? true : nil,
+                fileIds: fileIds.isEmpty ? nil : fileIds
+            )
         )
     }
 
@@ -221,6 +248,7 @@ public enum API {
             ("assigneeId", query.assigneeId),
             ("creatorId", query.creatorId),
             ("projectId", query.projectId),
+            ("cycleId", query.cycleId),
             ("query", query.text),
             ("limit", String(query.limit)),
         ]
@@ -274,19 +302,24 @@ public enum API {
 
     public static let pushKey = Endpoint<PushKey>(.get, "/api/notifications/push-key")
 
-    public static func subscribe(endpoint: URL, keys: PushSubscriptionKeys) -> Endpoint<Empty> {
+    public static func subscribe(endpoint: URL, keys: PushSubscriptionKeys, purpose: PushPurpose = .alerts) -> Endpoint<Empty> {
         struct Body: Encodable {
             var endpoint: String
             var keys: PushSubscriptionKeys
+            var purpose: PushPurpose
         }
-        return Endpoint(.post, "/api/notifications/subscriptions", body: Body(endpoint: endpoint.absoluteString, keys: keys))
+        return Endpoint(
+            .post,
+            "/api/notifications/subscriptions",
+            body: Body(endpoint: endpoint.absoluteString, keys: keys, purpose: purpose)
+        )
     }
 
     public static func unsubscribe(endpoint: URL) -> Endpoint<Empty> {
         Endpoint(.delete, "/api/notifications/subscriptions", body: ["endpoint": endpoint.absoluteString])
     }
 
-    private static func present(_ fields: [String: String?]) -> [String: String] {
+    static func present(_ fields: [String: String?]) -> [String: String] {
         fields.compactMapValues(\.self)
     }
 
@@ -299,6 +332,10 @@ public enum FavoriteTarget: Hashable, Sendable {
     case channel(String)
     case document(String)
     case issue(String)
+}
+
+public enum PushPurpose: String, Codable, Sendable {
+    case alerts, calls
 }
 
 public struct PushSubscriptionKeys: Codable, Hashable, Sendable {
@@ -328,6 +365,8 @@ public struct IssueChange: Sendable {
     public func project(_ id: String?) -> Self { with("projectId", id.map(JSONValue.string) ?? .null) }
 
     public func dueDate(_ day: String?) -> Self { with("dueDate", day.map(JSONValue.string) ?? .null) }
+
+    public func cycle(_ id: String?) -> Self { with("cycleId", id.map(JSONValue.string) ?? .null) }
 
     private func with(_ key: String, _ value: JSONValue) -> Self {
         var copy = self

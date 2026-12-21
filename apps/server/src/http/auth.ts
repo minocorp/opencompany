@@ -40,8 +40,17 @@ const resetCooldown = 60 * 1000;
 const maxBodySize = 64 * 1024;
 
 export function auth(services: Services) {
-  const { db, secureCookies, mailer, signUpMode, publicUrl, logger, google, revocations } =
-    services;
+  const {
+    db,
+    secureCookies,
+    mailer,
+    signUpMode,
+    publicUrl,
+    logger,
+    google,
+    revocations,
+    maxUploadBytes,
+  } = services;
   const decoyHash = hashPassword(generateToken());
 
   async function createReset(email: string) {
@@ -79,6 +88,8 @@ export function auth(services: Services) {
         passwordReset: mailer !== null,
         google: google !== null,
         mobile: true,
+        maxUploadBytes,
+        pageEditor: 1,
       }),
     )
     .post('/sign-up', async (c) => {

@@ -97,3 +97,27 @@ extension InboxItem: Record {
     public static let kind = "inbox"
     public var sort: String { ServerDate.format(createdAt) }
 }
+
+extension Ephemeral: Record {
+    public static let kind = "ephemeral"
+    public var parent: String? { threadId == nil ? channelId : nil }
+    public var thread: String? { threadId }
+    public var sort: String { ServerDate.format(createdAt) }
+}
+
+extension Bot: Record {
+    public static let kind = "bot"
+    public var sort: String { name.lowercased() }
+}
+
+extension Cycle: Record {
+    public static let kind = "cycle"
+    public var parent: String? { teamId }
+    public var sort: String { startsOn }
+}
+
+extension Call: Record {
+    public static let kind = "call"
+    public var parent: String? { channelId }
+    public var sort: String { ServerDate.format(startedAt) }
+}

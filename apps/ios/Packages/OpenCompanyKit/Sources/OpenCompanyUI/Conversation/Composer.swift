@@ -6,8 +6,9 @@ struct Composer: View {
     var channelId: String
     var threadId: String?
     var channelName: String?
+    var tray: AttachmentTray?
     @Binding var editing: Message?
-    var send: (String, Bool) -> Void
+    var send: (String, Bool, [DraftAttachment]) -> Void
     var save: (Message, String) -> Void
     @Environment(WorkspaceSession.self) private var session
     @Environment(Directory.self) private var directory
@@ -42,12 +43,22 @@ struct Composer: View {
                 }
                 .padding(.horizontal, 6)
             }
-            HStack(alignment: .bottom, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                if let tray, editing == nil, !tray.isEmpty || tray.notice != nil {
+                    AttachmentTrayView(tray: tray)
+                        .padding(.leading, 6)
+                        .padding(.top, 4)
+                }
+                HStack(alignment: .bottom, spacing: 4) {
+                if let tray, editing == nil {
+                    AttachmentMenu(tray: tray)
+                        .padding(.bottom, 3)
+                }
                 TextField(placeholder, text: $text, selection: $selection, axis: .vertical)
                     .lineLimit(1...6)
                     .focused($focused)
                     .padding(.vertical, 9)
-                    .padding(.leading, 6)
+                    .padding(.leading, tray == nil || editing != nil ? 6 : 0)
                     .onChange(of: text) { old, new in
                         if !new.isEmpty, new.count > old.count, editing == nil { session.noteTyping(in: channelId, thread: threadId) }
                     }
@@ -62,8 +73,9 @@ struct Composer: View {
                 .disabled(!canSend)
                 .padding(.bottom, 3)
                 .accessibilityLabel(editing == nil ? "Send" : "Save")
+                }
             }
-            .padding(.leading, 12)
+            .padding(.leading, tray == nil || editing != nil ? 12 : 4)
             .padding(.trailing, 5)
             .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22, style: .continuous))
             if threadId != nil, editing == nil, let channelName {
@@ -88,7 +100,9 @@ struct Composer: View {
     }
 
     private var canSend: Bool {
-        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let written = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        guard editing == nil, let tray else { return written }
+        return (written || !tray.isEmpty) && !tray.isPreparing
     }
 
     private var cursor: String.Index? {
@@ -139,7 +153,7 @@ struct Composer: View {
             save(editing, encoded)
             self.editing = nil
         } else {
-            send(encoded, alsoInChannel)
+            send(encoded, alsoInChannel, tray?.take() ?? [])
         }
         text = ""
         mentioned = []

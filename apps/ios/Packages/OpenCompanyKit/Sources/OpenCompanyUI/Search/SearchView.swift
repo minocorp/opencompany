@@ -86,7 +86,7 @@ struct SearchView: View {
         .background(Color.ocBackground)
         .overlay {
             if query.isEmpty {
-                ContentUnavailableView("Search \(account.workspaces.value.first { $0.id == session.id }?.name ?? "your workspace")", systemImage: "magnifyingglass", description: Text("Find messages, issues and pages."))
+                ContentUnavailableView("Search \(account.workspaces.value.first { $0.id == session.id }?.name ?? String(localized: "your workspace"))", systemImage: "magnifyingglass", description: Text("Find messages, issues and pages."))
             } else if !searching, searched == query, results.isEmpty, channels.isEmpty {
                 ContentUnavailableView.search(text: query)
             }

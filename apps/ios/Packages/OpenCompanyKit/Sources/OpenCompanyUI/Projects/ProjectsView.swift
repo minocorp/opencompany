@@ -61,7 +61,7 @@ private struct ProjectRow: View {
     }
 
     private var meta: String {
-        let lead = project.leadId.map { directory.name($0) } ?? "No lead"
+        let lead = project.leadId.map { directory.name($0) } ?? String(localized: "No lead")
         guard let target = Format.due(project.targetDate) else { return lead }
         return "\(lead) · \(target.label)"
     }

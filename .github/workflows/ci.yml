@@ -25,6 +25,7 @@ jobs:
       - run: pnpm knip
       - run: pnpm --filter @opencompany/web lint:fsd
       - run: node apps/ios/tools/colors.ts && git diff --exit-code -- apps/ios
+      - run: node apps/ios/tools/strings.ts
 
   chart:
     runs-on: ubuntu-latest

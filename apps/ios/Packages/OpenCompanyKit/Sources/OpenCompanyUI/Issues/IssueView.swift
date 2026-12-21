@@ -15,6 +15,10 @@ struct IssueView: View {
     @State private var renaming = false
     @State private var title = ""
     @State private var error: String?
+    @State private var tools: [AvailableTool] = []
+    @State private var run = BotToolRun()
+    @State private var tray = AttachmentTray()
+    @State private var cycles = Live<[Cycle]>([])
 
     var body: some View {
         Group {
@@ -59,6 +63,13 @@ struct IssueView: View {
             await session.refreshIssue(issueId)
             if let channelId = issue.value?.channelId { _ = try? await session.loadMessages(in: channelId) }
         }
+        .task(id: session.generation) { tools = await session.availableTools(.issueAction) }
+        .onChange(of: issue.value?.teamId, initial: true) { _, teamId in
+            guard let teamId, directory.team(teamId)?.usesCycles == true else { return }
+            let scope = session.id
+            cycles.observe(session.store) { db in try db.fetch(Cycle.self, in: scope, .parent(teamId)) }
+            Task { try? await session.loadCycles(teamId) }
+        }
     }
 
     private func content(_ issue: Issue) -> some View {
@@ -84,9 +95,10 @@ struct IssueView: View {
                         }
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityHint("Double-tap to rename")
-                    PropertyChips(draft: draft(issue), showsPlaceholders: true) { change, _ in
+                    PropertyChips(draft: draft(issue), showsPlaceholders: true, cycles: cycles.value) { change, _ in
                         self.change(issue, change)
                     }
+                    BotToolStatus(run: run)
                     if issue.description.isEmpty {
                         Text("No description")
                             .foregroundStyle(Color.ocMutedForeground)
@@ -125,10 +137,11 @@ struct IssueView: View {
         .background(Color.ocBackground)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Composer(
-                placeholder: "Leave a comment",
+                placeholder: String(localized: "Leave a comment"),
                 channelId: issue.channelId,
+                tray: tray,
                 editing: $editing,
-                send: { body, _ in session.send(body, in: issue.channelId) },
+                send: { body, _, attachments in session.send(body, in: issue.channelId, attachments: attachments) },
                 save: { message, body in Task { await perform { try await session.edit(message, body: body) } } }
             )
         }
@@ -147,6 +160,11 @@ struct IssueView: View {
                         Button("Copy link", systemImage: "link") { UIPasteboard.general.url = url }
                         Button("Open in browser", systemImage: "safari") { openURL(url) }
                     }
+                    BotToolsSection(tools: tools) { tool in
+                        Task {
+                            await run.run(tool, surface: .issueAction, context: ToolContext(channelId: issue.channelId, issueId: issue.id), session: session)
+                        }
+                    }
                 } label: {
                     Label("More", systemImage: "ellipsis")
                 }
@@ -162,7 +180,8 @@ struct IssueView: View {
             assigneeId: issue.assigneeId,
             labelIds: issue.labelIds,
             projectId: issue.projectId,
-            dueDate: issue.dueDate
+            dueDate: issue.dueDate,
+            cycleId: issue.cycleId
         )
     }
 
@@ -215,27 +234,27 @@ private struct ActivityRow: View {
 
     private var summary: String {
         switch activity.field {
-        case .created: return "created the issue"
-        case .title: return "renamed it to “\(activity.to?.string ?? "")”"
+        case .created: return String(localized: "created the issue")
+        case .title: return String(localized: "renamed it to “\(activity.to?.string ?? "")”")
         case .status:
             let name = activity.to?.string.flatMap { team?.status($0)?.name }
-            return name.map { "moved it to \($0)" } ?? "changed the status"
+            return name.map { String(localized: "moved it to \($0)") } ?? String(localized: "changed the status")
         case .priority:
             let priority = activity.to?.number.flatMap { Priority(rawValue: Int($0)) } ?? .none
-            return priority == .none ? "removed the priority" : "set the priority to \(priority.label)"
+            return priority == .none ? String(localized: "removed the priority") : String(localized: "set the priority to \(priority.label)")
         case .assignee:
-            guard let id = activity.to?.string else { return "removed the assignee" }
-            return id == activity.actorId ? "took it" : "assigned it to \(directory.name(id))"
-        case .labels: return "changed the labels"
+            guard let id = activity.to?.string else { return String(localized: "removed the assignee") }
+            return id == activity.actorId ? String(localized: "took it") : String(localized: "assigned it to \(directory.name(id))")
+        case .labels: return String(localized: "changed the labels")
         case .dueDate:
-            guard let due = Format.due(activity.to?.string) else { return "removed the due date" }
-            return "set the due date to \(due.label)"
+            guard let due = Format.due(activity.to?.string) else { return String(localized: "removed the due date") }
+            return String(localized: "set the due date to \(due.label)")
         case .project:
-            guard let project = directory.project(activity.to?.string) else { return "removed it from the project" }
-            return "moved it to \(project.name)"
-        case .parent: return "changed the parent issue"
-        case .cycle: return "changed the cycle"
-        case .unknown: return "updated the issue"
+            guard let project = directory.project(activity.to?.string) else { return String(localized: "removed it from the project") }
+            return String(localized: "moved it to \(project.name)")
+        case .parent: return String(localized: "changed the parent issue")
+        case .cycle: return String(localized: "changed the cycle")
+        case .unknown: return String(localized: "updated the issue")
         }
     }
 }

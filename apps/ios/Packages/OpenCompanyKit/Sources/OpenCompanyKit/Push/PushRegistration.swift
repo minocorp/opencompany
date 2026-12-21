@@ -12,12 +12,6 @@ public enum APNsEnvironment: String, Codable, Sendable {
     }
 }
 
-public struct PushMessage: Codable, Hashable, Sendable {
-    public var title: String
-    public var body: String
-    public var url: String?
-    public var tag: String?
-}
 
 public struct PushRelay: Sendable {
     public static let standard = PushRelay(url: URL(string: "https://opencompany-push.minocorp.io")!)
@@ -28,11 +22,16 @@ public struct PushRelay: Sendable {
         self.url = url
     }
 
-    func endpoint(deviceToken: Data, environment: APNsEnvironment, serverKey: String) async throws -> URL {
+    public enum PushType: String, Encodable, Sendable {
+        case alert, voip
+    }
+
+    func endpoint(deviceToken: Data, environment: APNsEnvironment, serverKey: String, type: PushType = .alert) async throws -> URL {
         struct Body: Encodable {
             var deviceToken: String
             var environment: APNsEnvironment
             var serverKey: String
+            var pushType: PushType
         }
         struct Subscription: Decodable, Sendable {
             var endpoint: URL
@@ -40,7 +39,8 @@ public struct PushRelay: Sendable {
         let body = Body(
             deviceToken: deviceToken.map { String(format: "%02x", $0) }.joined(),
             environment: environment,
-            serverKey: serverKey
+            serverKey: serverKey,
+            pushType: type
         )
         let endpoint = Endpoint<Subscription>(.post, "/v1/subscriptions", body: body)
         return try await APIClient(server: url).send(endpoint).endpoint
@@ -56,25 +56,36 @@ public struct PushRegistration: Sendable {
         self.keys = keys
     }
 
-    public func register(_ account: Account, client: APIClient, deviceToken: Data) async throws {
+    public func register(_ account: Account, client: APIClient, deviceToken: Data, purpose: PushPurpose = .alerts) async throws {
         let keys = try keys.keysCreatingIfNeeded(for: account.id)
         let serverKey = try await client.send(API.pushKey).publicKey
-        let endpoint = try await relay.endpoint(deviceToken: deviceToken, environment: .current, serverKey: serverKey)
-        if let previous = savedEndpoint(for: account), previous != endpoint {
+        let endpoint = try await relay.endpoint(
+            deviceToken: deviceToken,
+            environment: .current,
+            serverKey: serverKey,
+            type: purpose == .calls ? .voip : .alert
+        )
+        if let previous = savedEndpoint(for: account, purpose: purpose), previous != endpoint {
             _ = try? await client.send(API.unsubscribe(endpoint: previous))
         }
-        try await client.send(API.subscribe(endpoint: endpoint, keys: keys.subscriptionKeys))
-        AppGroup.defaults.set(endpoint, forKey: "push.endpoint.\(account.id)")
+        try await client.send(API.subscribe(endpoint: endpoint, keys: keys.subscriptionKeys, purpose: purpose))
+        AppGroup.defaults.set(endpoint, forKey: Self.key(account, purpose))
     }
 
     public func unregister(_ account: Account, client: APIClient) async {
-        guard let endpoint = savedEndpoint(for: account) else { return }
-        _ = try? await client.send(API.unsubscribe(endpoint: endpoint))
-        AppGroup.defaults.removeObject(forKey: "push.endpoint.\(account.id)")
+        for purpose in [PushPurpose.alerts, .calls] {
+            guard let endpoint = savedEndpoint(for: account, purpose: purpose) else { continue }
+            _ = try? await client.send(API.unsubscribe(endpoint: endpoint))
+            AppGroup.defaults.removeObject(forKey: Self.key(account, purpose))
+        }
     }
 
-    private func savedEndpoint(for account: Account) -> URL? {
-        AppGroup.defaults.url(forKey: "push.endpoint.\(account.id)")
+    private func savedEndpoint(for account: Account, purpose: PushPurpose) -> URL? {
+        AppGroup.defaults.url(forKey: Self.key(account, purpose))
+    }
+
+    private static func key(_ account: Account, _ purpose: PushPurpose) -> String {
+        purpose == .alerts ? "push.endpoint.\(account.id)" : "push.calls.\(account.id)"
     }
 }
 

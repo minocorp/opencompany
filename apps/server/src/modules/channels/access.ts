@@ -15,10 +15,10 @@ const openKinds: Kind[] = ['public', ...attachedKinds];
 
 export const isOpen = (kind: Kind) => openKinds.includes(kind);
 
-export const membershipOf = (channelId: string | SQLWrapper, userId: string) =>
+export const membershipOf = (channelId: string | SQLWrapper, userId: string | SQLWrapper) =>
   and(eq(channelMembers.channelId, channelId), eq(channelMembers.userId, userId));
 
-export function visibleTo(userId: string) {
+export function visibleTo(userId: string | SQLWrapper) {
   return or(
     inArray(channels.kind, openKinds),
     sql`exists (select 1 from ${channelMembers} where ${membershipOf(channels.id, userId)})`,

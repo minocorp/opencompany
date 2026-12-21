@@ -85,4 +85,17 @@ struct ModelTests {
         #expect(ServerDate.format(date) == "2026-12-20T15:48:21.602Z")
         #expect(ServerDate.parse("2026-12-20T15:48:21Z") != nil)
     }
+
+    @Test func showsMediaLikeTheWeb() {
+        func attachment(_ type: String, width: Int? = nil, height: Int? = nil) -> OpenCompanyKit.Attachment {
+            OpenCompanyKit.Attachment(id: "f", name: "file", contentType: type, size: 1, width: width, height: height)
+        }
+        #expect(attachment("image/jpeg").isImage)
+        #expect(attachment("image/jpeg").aspectRatio == nil)
+        #expect(attachment("image/png", width: 300, height: 200).aspectRatio == 1.5)
+        #expect(!attachment("image/svg+xml").isImage)
+        #expect(attachment("video/mp4").isVideo)
+        #expect(!attachment("video/webm").isVideo)
+        #expect(!attachment("application/pdf").isImage)
+    }
 }

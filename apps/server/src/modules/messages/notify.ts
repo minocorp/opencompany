@@ -8,9 +8,8 @@ export function notifyMessage(
   services: Pick<Services, 'push' | 'announce' | 'inbox'>,
   messageId: string,
 ) {
-  void services.push.notifyMessage(messageId);
   void services.announce.message(messageId);
-  void services.inbox.message(messageId);
+  void services.inbox.message(messageId).then(() => services.push.notifyMessage(messageId));
 }
 
 export async function announceUpdate(

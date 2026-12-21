@@ -10,6 +10,7 @@ struct MessageActions {
     var openThread: ((Message) -> Void)?
     var retry: (Draft) -> Void
     var discard: (Draft) -> Void
+    var tools: [AvailableTool] = []
 }
 
 struct EntryView: View {
@@ -38,6 +39,7 @@ struct MessageRow: View {
     @Environment(Directory.self) private var directory
     @Environment(WorkspaceSession.self) private var session
     @State private var confirmDelete = false
+    @State private var run = BotToolRun()
 
     private static let quickReactions = ["👍", "❤️", "😂", "🎉", "👀", "🙏"]
 
@@ -65,6 +67,16 @@ struct MessageRow: View {
                 if message.authorId == session.meId, message.webhook == nil {
                     Button("Edit", systemImage: "pencil") { actions.edit(message) }
                     Button("Delete", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                }
+                BotToolsSection(tools: actions.tools) { tool in
+                    Task {
+                        await run.run(
+                            tool,
+                            surface: .messageAction,
+                            context: ToolContext(channelId: message.channelId, threadId: message.threadId, messageId: message.id),
+                            session: session
+                        )
+                    }
                 }
             }
         }
@@ -115,11 +127,32 @@ struct MessageRow: View {
                 .italic()
                 .foregroundStyle(Color.ocMutedForeground)
         } else {
-            if !message.body.isEmpty {
+            if let toolUse = message.toolUse {
+                Text("\(directory.name(toolUse.userId)) used /\(toolUse.tool)")
+                    .font(.caption)
+                    .foregroundStyle(Color.ocMutedForeground)
+                    .lineLimit(1)
+            }
+            if let call = message.call {
+                CallCard(call: call, message: message)
+            } else if let ui = message.ui, ui.isRenderable, let botId = message.authorId {
+                BotUIView(ui: ui, botId: botId, source: .message(message.id)).id(ui)
+            } else if !message.body.isEmpty {
                 MarkdownView(source: directory.markdown(message.body), compact: true)
-                    .overlay(alignment: .bottomTrailing) {
-                        if message.streaming { ProgressView().controlSize(.mini).offset(x: 18) }
-                    }
+            }
+            if let app = message.app, let botId = message.authorId {
+                AppFrameView(
+                    botId: botId,
+                    resourceUri: app.resourceUri,
+                    source: .message(message.id),
+                    toolInput: app.toolInput,
+                    toolResult: app.toolResult
+                )
+            }
+            if message.streaming {
+                StreamingDot()
+            } else if message.interrupted {
+                Text("Stopped before finishing").font(.caption).foregroundStyle(Color.ocMutedForeground)
             }
             if message.editedAt != nil {
                 Text("(edited)").font(.caption).foregroundStyle(Color.ocMutedForeground)
@@ -133,7 +166,23 @@ struct MessageRow: View {
             if message.replyCount > 0, !threadRoot, let open = actions.openThread {
                 ThreadSummary(message: message) { open(message) }
             }
+            BotToolStatus(run: run)
         }
+    }
+}
+
+struct StreamingDot: View {
+    var body: some View {
+        Circle()
+            .fill(Color.ocMutedForeground)
+            .frame(width: 8, height: 8)
+            .phaseAnimator([1.0, 0.25]) { dot, opacity in
+                dot.opacity(opacity)
+            } animation: { _ in
+                .easeInOut(duration: 0.6)
+            }
+            .padding(.vertical, 4)
+            .accessibilityLabel("Writing")
     }
 }
 
@@ -178,8 +227,13 @@ struct DraftRow: View {
                 Text(Format.time(draft.createdAt)).font(.caption).foregroundStyle(Color.ocMutedForeground)
             }
         } content: {
-            MarkdownView(source: directory.markdown(draft.body), compact: true)
-                .opacity(draft.failed ? 1 : 0.55)
+            if !draft.body.isEmpty {
+                MarkdownView(source: directory.markdown(draft.body), compact: true)
+                    .opacity(draft.failed ? 1 : 0.55)
+            }
+            if !draft.attachments.isEmpty {
+                DraftAttachments(attachments: draft.attachments)
+            }
             if draft.failed {
                 Menu {
                     Button("Try again", systemImage: "arrow.clockwise") { actions.retry(draft) }
@@ -255,44 +309,5 @@ struct ThreadSummary: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-    }
-}
-
-struct AttachmentList: View {
-    var attachments: [Attachment]
-    @Environment(\.imageLoader) private var loader
-    @Environment(\.openURL) private var openURL
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ForEach(attachments) { attachment in
-                let path = "files/\(attachment.id)/\(attachment.name)"
-                if attachment.isImage, let width = attachment.width, let height = attachment.height {
-                    let ratio = CGFloat(width) / CGFloat(max(1, height))
-                    RemoteImage(url: loader?.url(path), maxPixel: 720) {
-                        Rectangle().fill(Color.ocMuted)
-                    }
-                    .aspectRatio(ratio, contentMode: .fit)
-                    .frame(maxWidth: min(280, 280 * ratio), maxHeight: 280)
-                    .clipShape(.rect(cornerRadius: 12, style: .continuous))
-                    .accessibilityLabel(attachment.name)
-                } else {
-                    HStack(spacing: 10) {
-                        Image(systemName: "doc")
-                            .font(.title3)
-                            .foregroundStyle(Color.ocMutedForeground)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(attachment.name).font(.subheadline.weight(.medium)).lineLimit(1)
-                            Text(Int64(attachment.size), format: .byteCount(style: .file))
-                                .font(.caption)
-                                .foregroundStyle(Color.ocMutedForeground)
-                        }
-                    }
-                    .padding(10)
-                    .frame(maxWidth: 280, alignment: .leading)
-                    .background(Color.ocMuted, in: .rect(cornerRadius: 12, style: .continuous))
-                }
-            }
-        }
     }
 }

@@ -153,12 +153,13 @@ enum Markdown {
 struct MarkdownView: View {
     var source: String
     var compact = false
+    var secondary = false
 
     var body: some View {
         let blocks = MarkdownCache.shared.blocks(source)
         VStack(alignment: .leading, spacing: compact ? 6 : 12) {
             ForEach(blocks) { block in
-                BlockView(block: block, compact: compact)
+                BlockView(block: block, compact: compact, secondary: secondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -168,6 +169,7 @@ struct MarkdownView: View {
 private struct BlockView: View {
     var block: MarkdownBlock
     var compact: Bool
+    var secondary: Bool
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -198,7 +200,7 @@ private struct BlockView: View {
         switch block.kind {
         case .paragraph:
             Text(block.text)
-                .foregroundStyle(block.quote > 0 ? Color.ocMutedForeground : Color.ocForeground)
+                .foregroundStyle(block.quote > 0 || secondary ? Color.ocMutedForeground : Color.ocForeground)
                 .fixedSize(horizontal: false, vertical: true)
         case .heading(let level):
             Text(block.text)

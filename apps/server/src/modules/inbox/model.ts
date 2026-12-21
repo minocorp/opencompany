@@ -1,7 +1,33 @@
-import { and, eq, inArray, isNull } from 'drizzle-orm';
-import { mentions, notifications } from '@opencompany/db/schema';
+import { and, count, eq, inArray, isNull, or, type SQLWrapper } from 'drizzle-orm';
+import { channels, members, mentions, messages, notifications } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import type { Emit } from '../../events/log.ts';
+import { visibleTo } from '../channels/access.ts';
+
+export const unreadFor = (userId: string | SQLWrapper) =>
+  and(
+    isNull(notifications.readAt),
+    or(isNull(notifications.messageId), and(isNull(messages.deletedAt), visibleTo(userId))),
+  );
+
+export async function unreadCounts(db: Database, userIds: string[]) {
+  if (userIds.length === 0) return new Map<string, number>();
+  const rows = await db
+    .select({ userId: notifications.userId, count: count() })
+    .from(notifications)
+    .innerJoin(
+      members,
+      and(
+        eq(members.workspaceId, notifications.workspaceId),
+        eq(members.userId, notifications.userId),
+      ),
+    )
+    .leftJoin(messages, eq(messages.id, notifications.messageId))
+    .leftJoin(channels, eq(channels.id, messages.channelId))
+    .where(and(inArray(notifications.userId, userIds), unreadFor(notifications.userId)))
+    .groupBy(notifications.userId);
+  return new Map(rows.map(({ userId, count }) => [userId, count]));
+}
 
 export async function markNotificationsRead(
   tx: Database,

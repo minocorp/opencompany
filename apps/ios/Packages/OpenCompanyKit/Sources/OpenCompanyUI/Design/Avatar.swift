@@ -43,6 +43,20 @@ public final class ImageLoader {
         return image
     }
 
+    public func download(_ attachment: Attachment) async throws -> URL {
+        let folder = URL.cachesDirectory.appending(path: "Attachments/\(attachment.id)", directoryHint: .isDirectory)
+        let name = attachment.name.replacingOccurrences(of: "/", with: "_")
+        let target = folder.appending(path: name.isEmpty ? "file" : name)
+        if FileManager.default.fileExists(atPath: target.path(percentEncoded: false)) { return target }
+        let request = client.authorized(URLRequest(url: url("files/\(attachment.id)/\(attachment.name)")))
+        let (temporary, response) = try await session.download(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? FileManager.default.removeItem(at: target)
+        try FileManager.default.moveItem(at: temporary, to: target)
+        return target
+    }
+
     @concurrent
     private nonisolated static func fetch(_ request: URLRequest, with session: URLSession, maxPixel: CGFloat) async -> UIImage? {
         guard let (data, response) = try? await session.data(for: request),

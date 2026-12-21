@@ -6,44 +6,34 @@ struct ChannelView: View {
     @Environment(WorkspaceSession.self) private var session
     @Environment(Directory.self) private var directory
     @Environment(Router.self) private var router
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.openURL) private var openURL
     @Environment(AccountSession.self) private var account
     @State private var data = Live(TimelineData())
     @State private var hasOlder = false
     @State private var loadingOlder = false
     @State private var editing: Message?
-    @State private var thread: String?
     @State private var error: String?
+    @State private var tools: [AvailableTool] = []
+    @State private var showsHome = false
+    @State private var tray = AttachmentTray()
 
     private var channel: Channel? { directory.channel(channelId) }
+    private var homeBot: Bot? { channel.flatMap { directory.homeBot(of: $0) } }
 
     var body: some View {
-        let entries = TimelineEntry.build(messages: data.value.messages, drafts: data.value.drafts, me: session.meId)
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                if hasOlder {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .onAppear(perform: loadOlder)
-                } else if let channel {
-                    ChannelIntro(channel: channel)
-                }
-                ForEach(entries) { entry in
-                    EntryView(entry: entry, actions: actions)
-                }
-                TypingRow(channelId: channelId)
+        Group {
+            if showsHome, let bot = homeBot, let home = bot.home {
+                AppFrameView(botId: bot.id, resourceUri: home, source: .home(bot.id), fills: true)
+                    .background(Color.ocBackground)
+            } else {
+                timeline
+                    .modifier(AttachmentDrop(tray: canPost ? tray : nil))
             }
-            .padding(.bottom, 4)
         }
-        .defaultScrollAnchor(.top, for: .alignment)
-        .defaultScrollAnchor(.bottom, for: .initialOffset)
-        .defaultScrollAnchor(.bottom, for: .sizeChanges)
-        .scrollDismissesKeyboard(.interactively)
-        .background(Color.ocBackground)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let channel, !channel.joined, channel.kind == .public {
+            if showsHome && homeBot != nil {
+                EmptyView()
+            } else if let channel, !channel.joined, channel.kind == .public {
                 Button("Join #\(channel.name ?? "channel")") { Task { try? await session.join(channel) } }
                     .buttonStyle(.glassProminent)
                     .controlSize(.large)
@@ -52,30 +42,33 @@ struct ChannelView: View {
                 Composer(
                     placeholder: placeholder,
                     channelId: channelId,
+                    tray: tray,
                     editing: $editing,
-                    send: { body, _ in session.send(body, in: channelId) },
+                    send: { body, _, attachments in session.send(body, in: channelId, attachments: attachments) },
                     save: { message, body in Task { await perform { try await session.edit(message, body: body) } } }
                 )
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) { ConnectionBanner() }
-        .navigationBarTitleDisplayMode(.inline)
-        .inspector(isPresented: Binding { thread != nil && sizeClass == .regular } set: { if !$0 { thread = nil } }) {
-            if let thread {
-                NavigationStack {
-                    ThreadView(channelId: channelId, rootId: thread)
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button("Close", systemImage: "xmark") { self.thread = nil }
-                            }
-                        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            VStack(spacing: 0) {
+                ConnectionBanner()
+                if homeBot != nil {
+                    Picker("View", selection: $showsHome) {
+                        Text("Messages").tag(false)
+                        Text("Home").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
                 }
-                .id(thread)
-                .inspectorColumnWidth(min: 320, ideal: 380, max: 460)
             }
         }
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
+                Button {
+                    router.sheet = .channelInfo(channelId)
+                } label: {
                 VStack(spacing: 0) {
                     HStack(spacing: 4) {
                         if channel?.kind == .public { Image(systemName: "number").font(.footnote.weight(.semibold)).foregroundStyle(Color.ocMutedForeground) }
@@ -88,7 +81,16 @@ struct ChannelView: View {
                         Text(subtitle).font(.caption).foregroundStyle(Color.ocMutedForeground).lineLimit(1)
                     }
                 }
+                .foregroundStyle(Color.ocForeground)
+                }
+                .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
+                .accessibilityHint("Shows channel details")
+            }
+            if let channel {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ChannelCallButton(channel: channel)
+                }
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -118,7 +120,8 @@ struct ChannelView: View {
             data.observe(session.store) { db in
                 TimelineData(
                     messages: try db.fetch(Message.self, in: scope, .parent(channelId), descending: true, limit: 400).reversed(),
-                    drafts: try db.fetch(Draft.self, in: scope, .parent(channelId))
+                    drafts: try db.fetch(Draft.self, in: scope, .parent(channelId)),
+                    ephemerals: try db.fetch(Ephemeral.self, in: scope, .parent(channelId))
                 )
             }
         }
@@ -127,13 +130,51 @@ struct ChannelView: View {
                 hasOlder = try await session.loadMessages(in: channelId)
             } catch {}
         }
+        .task(id: session.generation) { try? await session.loadEphemerals(in: channelId) }
+        .task(id: session.generation) { tools = await session.availableTools(.messageAction, channelId: channelId) }
         .onChange(of: data.value.messages.last?.id, initial: true) { markRead() }
         .onChange(of: channel?.unreadCount) { markRead() }
     }
 
+    private var timeline: some View {
+        let entries = TimelineEntry.build(messages: data.value.messages, drafts: data.value.drafts, me: session.meId)
+        return ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                if hasOlder {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .onAppear(perform: loadOlder)
+                } else if let channel {
+                    ChannelIntro(channel: channel)
+                }
+                ForEach(entries) { entry in
+                    EntryView(entry: entry, actions: actions)
+                }
+                ForEach(data.value.ephemerals.filter { !$0.isExpired }) { ephemeral in
+                    EphemeralRow(ephemeral: ephemeral)
+                }
+                TypingRow(channelId: channelId)
+            }
+            .padding(.bottom, 4)
+        }
+        .defaultScrollAnchor(.top, for: .alignment)
+        .defaultScrollAnchor(.bottom, for: .initialOffset)
+        .defaultScrollAnchor(.bottom, for: .sizeChanges)
+        .scrollDismissesKeyboard(.interactively)
+        .background(Color.ocBackground)
+    }
+
+    private var canPost: Bool {
+        guard let channel else { return false }
+        return channel.joined || channel.kind != .public
+    }
+
     private var placeholder: String {
-        guard let channel else { return "Message" }
-        return channel.kind == .direct ? "Message \(directory.title(of: channel))" : "Message #\(channel.name ?? "")"
+        guard let channel else { return String(localized: "Message") }
+        return channel.kind == .direct
+            ? String(localized: "Message \(directory.title(of: channel))")
+            : String(localized: "Message #\(channel.name ?? "")")
     }
 
     private var subtitle: String? {
@@ -144,9 +185,9 @@ struct ChannelView: View {
                 if let status = directory.member(id)?.status, !status.text.isEmpty {
                     return [status.emoji, status.text].compactMap { $0 }.joined(separator: " ")
                 }
-                return session.online.contains(id) ? "Active now" : nil
+                return session.online.contains(id) ? String(localized: "Active now") : nil
             }
-            return "\(others.count + 1) people"
+            return String(localized: "\(others.count + 1) people")
         }
         return channel.topic.isEmpty ? nil : channel.topic
     }
@@ -159,16 +200,13 @@ struct ChannelView: View {
             delete: { message in Task { await perform { try await session.delete(message) } } },
             openThread: { message in openThread(message.id) },
             retry: { session.retry($0) },
-            discard: { session.discard($0) }
+            discard: { session.discard($0) },
+            tools: tools
         )
     }
 
     private func openThread(_ root: String) {
-        if sizeClass == .regular {
-            thread = root
-        } else {
-            router.open(.thread(channel: channelId, root: root))
-        }
+        router.openThread(channel: channelId, root: root)
     }
 
     private func loadOlder() {
@@ -212,7 +250,7 @@ private struct ChannelIntro: View {
             Text(channel.kind == .direct ? directory.title(of: channel) : "#\(channel.name ?? "")")
                 .font(.title2.bold())
                 .padding(.top, 6)
-            Text(channel.kind == .direct ? "This is the start of your conversation." : (channel.topic.isEmpty ? "This is the start of the channel." : channel.topic))
+            Text(channel.kind == .direct ? String(localized: "This is the start of your conversation.") : (channel.topic.isEmpty ? String(localized: "This is the start of the channel.") : channel.topic))
                 .font(.subheadline)
                 .foregroundStyle(Color.ocMutedForeground)
         }
@@ -230,6 +268,8 @@ struct ThreadView: View {
     @State private var data = Live(TimelineData())
     @State private var editing: Message?
     @State private var error: String?
+    @State private var tools: [AvailableTool] = []
+    @State private var tray = AttachmentTray()
 
     var body: some View {
         let entries = TimelineEntry.build(messages: data.value.messages, drafts: data.value.drafts, me: session.meId, threadRoot: rootId)
@@ -249,6 +289,9 @@ struct ThreadView: View {
                         .padding(.vertical, 10)
                     }
                 }
+                ForEach(data.value.ephemerals.filter { !$0.isExpired }) { ephemeral in
+                    EphemeralRow(ephemeral: ephemeral)
+                }
                 TypingRow(channelId: channelId, threadId: rootId)
             }
             .padding(.top, 8)
@@ -258,14 +301,18 @@ struct ThreadView: View {
         .defaultScrollAnchor(.bottom, for: .sizeChanges)
         .scrollDismissesKeyboard(.interactively)
         .background(Color.ocBackground)
+        .modifier(AttachmentDrop(tray: tray))
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Composer(
-                placeholder: "Reply",
+                placeholder: String(localized: "Reply"),
                 channelId: channelId,
                 threadId: rootId,
-                channelName: directory.channel(channelId).map { $0.kind == .direct ? "the conversation" : "#\($0.name ?? "")" },
+                channelName: directory.channel(channelId).map { $0.kind == .direct ? String(localized: "the conversation") : "#\($0.name ?? "")" },
+                tray: tray,
                 editing: $editing,
-                send: { body, also in session.send(body, in: channelId, thread: rootId, alsoInChannel: also) },
+                send: { body, also, attachments in
+                    session.send(body, in: channelId, thread: rootId, alsoInChannel: also, attachments: attachments)
+                },
                 save: { message, body in Task { do { try await session.edit(message, body: body) } catch { self.error = error.localizedDescription } } }
             )
         }
@@ -281,11 +328,13 @@ struct ThreadView: View {
             data.observe(session.store) { db in
                 TimelineData(
                     messages: try db.fetch(Message.self, in: scope, .thread(rootId)),
-                    drafts: try db.fetch(Draft.self, in: scope).filter { $0.threadId == rootId }
+                    drafts: try db.fetch(Draft.self, in: scope).filter { $0.threadId == rootId },
+                    ephemerals: try db.fetch(Ephemeral.self, in: scope, .thread(rootId))
                 )
             }
         }
         .task(id: session.generation) { try? await session.loadThread(rootId) }
+        .task(id: session.generation) { tools = await session.availableTools(.messageAction, channelId: channelId) }
     }
 
     private var actions: MessageActions {
@@ -296,7 +345,8 @@ struct ThreadView: View {
             delete: { message in Task { do { try await session.delete(message) } catch { self.error = error.localizedDescription } } },
             openThread: nil,
             retry: { session.retry($0) },
-            discard: { session.discard($0) }
+            discard: { session.discard($0) },
+            tools: tools
         )
     }
 }

@@ -95,7 +95,11 @@ function issueReference() {
 
 type ExtensionOptions = {
   mention?: Partial<MentionOptions>;
-  nodeViews?: { mention?: NodeViewRenderer; issueReference?: NodeViewRenderer };
+  nodeViews?: {
+    mention?: NodeViewRenderer;
+    issueReference?: NodeViewRenderer;
+    image?: NodeViewRenderer;
+  };
   collaborative?: boolean;
   codeBlock?: AnyExtension;
 };
@@ -116,7 +120,7 @@ export function documentExtensions(options: ExtensionOptions = {}): AnyExtension
     TaskList,
     TaskItem.configure({ nested: true }),
     TableKit.configure({ table: { resizable: false } }),
-    Image,
+    views.image ? Image.extend({ addNodeView: () => views.image! }) : Image,
     mention.configure({
       renderText: ({ node }) => `@${String(node.attrs['label'] ?? 'someone')}`,
       ...options.mention,

@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { beforeAll, describe, expect, it } from 'vite-plus/test';
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { eventSequences } from '@opencompany/db/schema';
 import { createHarness, origin, type Harness, type Member } from './testing/harness.ts';
 import type { MediaEvent } from './modules/calls/media.ts';
@@ -136,6 +136,56 @@ describe('calls', () => {
       expect(await ids(carol)).toContain(attended.id);
       expect(await ids(carol)).not.toContain(missed.id);
       expect(await ids(alice)).not.toContain(live.id);
+    });
+
+    it('rings the other side of a direct call on the devices that take calls', async () => {
+      const device = (person: string, purpose: string) =>
+        `https://push.example.com/ring-${person}-${purpose}`;
+      const pushedTo = (endpoint: string) => t.pushed.filter((push) => push.endpoint === endpoint);
+      for (const [person, client] of [
+        ['alice', alice],
+        ['bob', bob],
+        ['carol', carol],
+      ] as const)
+        for (const purpose of ['alerts', 'calls'] as const)
+          await client.rpc.notifications.subscribe({
+            endpoint: device(person, purpose),
+            keys: { p256dh: 'k', auth: 'a' },
+            purpose,
+          });
+
+      const room = await alice.rpc.channels.create({ workspaceId, name: 'no-ring' });
+      await carol.rpc.channels.join({ channelId: room.id });
+      await alice.rpc.calls.start({ channelId: room.id });
+
+      const direct = await alice.rpc.channels.openDirect({ workspaceId, userIds: [bob.id] });
+      const call = await alice.rpc.calls.start({ channelId: direct.id });
+      await vi.waitFor(() => expect(pushedTo(device('bob', 'calls'))).toHaveLength(1));
+      expect(pushedTo(device('bob', 'calls'))[0]).toMatchObject({
+        ttl: 30,
+        payload: {
+          title: alice.name,
+          body: 'Incoming call',
+          url: `/acme-calls/c/${direct.id}`,
+          event: {
+            type: 'call',
+            workspaceId,
+            callId: call.id,
+            channelId: direct.id,
+            caller: { id: alice.id, name: alice.name },
+          },
+        },
+      });
+      await vi.waitFor(() => expect(pushedTo(device('bob', 'alerts'))).toHaveLength(1));
+      expect(pushedTo(device('bob', 'alerts'))[0]!.payload.event).toMatchObject({
+        type: 'message',
+        channelId: direct.id,
+      });
+
+      await bob.rpc.calls.start({ channelId: direct.id });
+      expect(pushedTo(device('bob', 'calls'))).toHaveLength(1);
+      expect(pushedTo(device('alice', 'calls'))).toEqual([]);
+      expect(pushedTo(device('carol', 'calls'))).toEqual([]);
     });
 
     it('hides calls in private conversations from outsiders', async () => {

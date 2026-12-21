@@ -2,20 +2,24 @@ import { Agent } from 'node:https';
 import { and, eq, inArray } from 'drizzle-orm';
 import { generateVAPIDKeys, sendNotification, WebPushError, type VapidKeys } from 'web-push';
 import { z } from 'zod';
-import { pushSubscriptions, settings } from '@opencompany/db/schema';
+import { pushSubscriptions, settings, type pushPurpose } from '@opencompany/db/schema';
 import type { Database } from '@opencompany/db';
 import { publicLookup } from '../lib/addresses.ts';
 import type { Logger } from '../lib/logger.ts';
-import { assignmentOf, recipientsOf, type Delivery } from './recipients.ts';
+import { unreadCounts } from '../modules/inbox/model.ts';
+import { assignmentOf, recipientsOf, ringOf, type Delivery } from './recipients.ts';
 import type { Desktop } from './desktop.ts';
 
 export type Push = ReturnType<typeof createPush>;
 
 export type Send = typeof sendNotification;
 
+export type PushPurpose = (typeof pushPurpose.enumValues)[number];
+
 const VapidSetting = z.object({ publicKey: z.string(), privateKey: z.string() });
 const vapidSetting = 'vapid_keys';
 const day = 60 * 60 * 24;
+const ringLifetime = 30;
 const goneStatuses = new Set([404, 410]);
 
 /** Sends only to endpoints on public addresses, and connects to the address it checked. */
@@ -44,22 +48,29 @@ export function createPush(
     return keys;
   }
 
-  async function deliver({ userIds, notification }: Delivery) {
-    if (userIds.length === 0) return;
-    const atDesktop = await desktop.deliver(userIds, notification);
-    const away = userIds.filter((userId) => !atDesktop.has(userId));
-    if (away.length === 0) return;
-    const [subscriptions, { publicKey, privateKey }] = await Promise.all([
-      db.select().from(pushSubscriptions).where(inArray(pushSubscriptions.userId, away)),
+  async function push(
+    { userIds, notification, event }: Delivery,
+    purpose: PushPurpose,
+    TTL: number,
+  ) {
+    const subscriptions = await db
+      .select()
+      .from(pushSubscriptions)
+      .where(
+        and(inArray(pushSubscriptions.userId, userIds), eq(pushSubscriptions.purpose, purpose)),
+      );
+    if (subscriptions.length === 0) return;
+    const [badges, { publicKey, privateKey }] = await Promise.all([
+      unreadCounts(db, [...new Set(subscriptions.map(({ userId }) => userId))]),
       vapidKeys(),
     ]);
-    const payload = JSON.stringify(notification);
     await Promise.all(
-      subscriptions.map(async ({ endpoint, p256dh, auth }) => {
+      subscriptions.map(async ({ userId, endpoint, p256dh, auth }) => {
+        const payload = JSON.stringify({ ...notification, event, badge: badges.get(userId) ?? 0 });
         try {
           await send({ endpoint, keys: { p256dh, auth } }, payload, {
             vapidDetails: { subject, publicKey, privateKey },
-            TTL: day,
+            TTL,
             urgency: 'high',
           });
         } catch (error) {
@@ -73,6 +84,13 @@ export function createPush(
     );
   }
 
+  async function deliver(delivery: Delivery) {
+    if (delivery.userIds.length === 0) return;
+    const atDesktop = await desktop.deliver(delivery.userIds, delivery.notification);
+    const away = delivery.userIds.filter((userId) => !atDesktop.has(userId));
+    if (away.length > 0) await push({ ...delivery, userIds: away }, 'alerts', day);
+  }
+
   return {
     async publicKey() {
       return (await vapidKeys()).publicKey;
@@ -80,14 +98,19 @@ export function createPush(
 
     async subscribe(
       userId: string,
-      subscription: { endpoint: string; p256dh: string; auth: string },
+      subscription: { endpoint: string; p256dh: string; auth: string; purpose: PushPurpose },
     ) {
       await db
         .insert(pushSubscriptions)
         .values({ userId, ...subscription })
         .onConflictDoUpdate({
           target: pushSubscriptions.endpoint,
-          set: { userId, p256dh: subscription.p256dh, auth: subscription.auth },
+          set: {
+            userId,
+            p256dh: subscription.p256dh,
+            auth: subscription.auth,
+            purpose: subscription.purpose,
+          },
         });
     },
 
@@ -112,6 +135,15 @@ export function createPush(
         if (delivery) await deliver(delivery);
       } catch (error) {
         logger.error({ err: error, messageId }, 'push notification failed');
+      }
+    },
+
+    async notifyCall(callId: string) {
+      try {
+        const delivery = await ringOf(db, callId);
+        if (delivery) await push(delivery, 'calls', ringLifetime);
+      } catch (error) {
+        logger.error({ err: error, callId }, 'push notification failed');
       }
     },
   };

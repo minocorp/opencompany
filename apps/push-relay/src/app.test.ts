@@ -55,11 +55,17 @@ async function subscribe(
   relay: ReturnType<typeof setup>['relay'],
   serverKey: string,
   environment = 'production',
+  pushType?: 'alert' | 'voip',
 ) {
   const response = await relay.request('/v1/subscriptions', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ deviceToken: deviceToken.toUpperCase(), environment, serverKey }),
+    body: JSON.stringify({
+      deviceToken: deviceToken.toUpperCase(),
+      environment,
+      serverKey,
+      ...(pushType && { pushType }),
+    }),
   });
   expect(response.status).toBe(201);
   return ((await response.json()) as { endpoint: string }).endpoint;
@@ -113,6 +119,7 @@ describe('push relay', () => {
     expect(forwarded).toMatchObject({
       token: deviceToken,
       environment: 'production',
+      pushType: 'alert',
       priority: 10,
       collapseId: undefined,
     });
@@ -141,6 +148,25 @@ describe('push relay', () => {
       expiration: 0,
       collapseId: 'channel-1',
     });
+  });
+
+  it('rings an app through VoIP push with nothing but the message', async () => {
+    const { relay, sent } = setup(() => ({ status: 200, reason: undefined }));
+    const vapid = generateVAPIDKeys();
+    const phone = device();
+    const endpoint = await subscribe(relay, vapid.publicKey, 'production', 'voip');
+    const ring = JSON.stringify({ title: 'Mina', body: 'Incoming call' });
+    const response = await push(relay, endpoint, phone, vapid, ring, {
+      TTL: 30,
+      urgency: 'low',
+      topic: 'call-1',
+    });
+    expect(response.status).toBe(201);
+    const [forwarded] = sent;
+    expect(forwarded).toMatchObject({ pushType: 'voip', priority: 10, collapseId: undefined });
+    const payload = JSON.parse(forwarded!.payload) as Record<string, string>;
+    expect(Object.keys(payload)).toEqual(['m']);
+    expect(decrypt(Buffer.from(payload.m!, 'base64url'), phone)).toBe(ring);
   });
 
   it('only takes pushes from the server the endpoint was made for', async () => {
@@ -221,5 +247,16 @@ describe('push relay', () => {
       body: JSON.stringify({ deviceToken: 'nope', environment: 'production', serverKey: 'AA' }),
     });
     expect(response.status).toBe(400);
+    const unknownType = await relay.request('/v1/subscriptions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        deviceToken,
+        environment: 'production',
+        serverKey: generateVAPIDKeys().publicKey,
+        pushType: 'background',
+      }),
+    });
+    expect(unknownType.status).toBe(400);
   });
 });
