@@ -21,6 +21,8 @@ describe('sign-up and password reset', () => {
       passwordReset: true,
       google: true,
       mobile: true,
+      maxUploadBytes: 1024 * 1024,
+      pageEditor: 1,
     });
     const first = await signUp('first@example.com');
     expect(first.status).toBe(201);
