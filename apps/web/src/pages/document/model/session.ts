@@ -3,16 +3,13 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import * as Y from 'yjs';
 import { cursorColor } from '@opencompany/editor';
 import type { Viewer } from '@/entities/session';
-import { peersFrom, samePeers, type Peer } from '../lib/peers.ts';
+import { collaborationUrl, peersFrom, samePeers, type Peer } from '@/shared/collaboration';
 
 export type DocumentSession = {
   document: Y.Doc;
   provider: HocuspocusProvider;
   user: Omit<Peer, 'clientId'>;
 };
-
-const collaborationUrl = () =>
-  `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/collaboration`;
 
 const unclaimedGrace = 1000;
 

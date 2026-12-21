@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
+import { WebSocket } from 'ws';
 import { sessions } from '@opencompany/db/schema';
 import { generateToken, hashToken } from './auth/token.ts';
 import { createHarness, json, type Harness } from './testing/harness.ts';
@@ -33,6 +34,18 @@ describe('mobile app sign-in', () => {
   }
 
   const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
+
+  async function authenticate(documentId: string, headers: Record<string, string>) {
+    const url = new URL('/collaboration', await t.listen());
+    url.protocol = 'ws:';
+    const socket = new WebSocket(url, { headers });
+    await new Promise((resolve) => socket.once('open', resolve));
+    const reply = new Promise<Buffer>((resolve) => socket.once('message', resolve));
+    socket.send(Buffer.from([documentId.length, ...Buffer.from(documentId), 2, 0, 0]));
+    const answer = await reply;
+    socket.close();
+    return { type: answer[documentId.length + 1], outcome: answer[documentId.length + 2] };
+  }
 
   beforeAll(async () => {
     t = await createHarness();
@@ -123,6 +136,15 @@ describe('mobile app sign-in', () => {
     expect(created.status).toBe(200);
     const workspaces = await t.fetch('/api/workspaces', { headers: bearer(token) });
     expect(await workspaces.json()).toMatchObject([{ slug: 'pocket' }]);
+  });
+
+  it('opens pages live with the app session as a bearer token', async () => {
+    const token = await signedIn('mobile-pages@example.com');
+    const rpc = t.client(bearer(token));
+    const workspace = await rpc.workspaces.create({ name: 'Notes', slug: 'notes' });
+    const page = await rpc.documents.create({ workspaceId: workspace.id, title: 'Plan' });
+    expect(await authenticate(page.id, bearer(token))).toEqual({ type: 2, outcome: 2 });
+    expect(await authenticate(page.id, bearer(`${token}x`))).toEqual({ type: 2, outcome: 1 });
   });
 
   it('extends an app session while it is used', async () => {

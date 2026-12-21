@@ -133,11 +133,16 @@
     }
   }
 
-  & span[data-issue]:not([data-node-view-wrapper]) {
+  & span[data-issue]:not([data-node-view-wrapper]),
+  & span[data-mention]:not([data-node-view-wrapper]) {
     border-radius: 0.375rem;
     background: var(--muted);
     padding: 0 0.35em;
     font-weight: 500;
+
+    &.ProseMirror-selectednode {
+      outline: 2px solid var(--ring);
+    }
   }
 
   & code {

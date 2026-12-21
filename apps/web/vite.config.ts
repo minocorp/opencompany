@@ -1,10 +1,20 @@
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite-plus';
+import { defineConfig, type Plugin } from 'vite-plus';
 import { emojibase } from './emojibase.ts';
 
 const server = 'http://localhost:3000';
+
+const embed: Plugin = {
+  name: 'opencompany:embed',
+  configureServer(dev) {
+    dev.middlewares.use((request, _response, next) => {
+      if (request.url?.startsWith('/embed/editor/')) request.url = '/embed.html';
+      next();
+    });
+  },
+};
 
 export default defineConfig({
   plugins: [
@@ -17,9 +27,15 @@ export default defineConfig({
     react(),
     tailwindcss(),
     emojibase(),
+    embed,
   ],
   resolve: {
     alias: { '@': `${import.meta.dirname}/src` },
+  },
+  build: {
+    rolldownOptions: {
+      input: [`${import.meta.dirname}/index.html`, `${import.meta.dirname}/embed.html`],
+    },
   },
   server: {
     proxy: {

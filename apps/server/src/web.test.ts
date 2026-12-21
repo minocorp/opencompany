@@ -11,6 +11,7 @@ describe('web app', () => {
     const root = await mkdtemp(join(tmpdir(), 'opencompany-web-'));
     await mkdir(join(root, 'assets'));
     await writeFile(join(root, 'index.html'), '<!doctype html><title>app</title>');
+    await writeFile(join(root, 'embed.html'), '<!doctype html><title>editor</title>');
     await writeFile(join(root, 'assets', 'main-abc123.js'), 'console.log(1)');
     await writeFile(join(root, 'sw.js'), 'self.skipWaiting()');
     const harness = await createHarness();
@@ -22,6 +23,20 @@ describe('web app', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-cache');
     expect(await response.text()).toContain('<title>app</title>');
+    expect(response.headers.get('content-security-policy')).toBeNull();
+  });
+
+  it('serves the page editor for the app with a policy that keeps it to this server', async () => {
+    const response = await fetch('/embed/editor/0190f2d4-8a3b-7c1d-9e2f-3a4b5c6d7e8f');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-cache');
+    expect(await response.text()).toContain('<title>editor</title>');
+    const policy = response.headers.get('content-security-policy') ?? '';
+    expect(policy).toContain("script-src 'self'");
+    expect(policy).toContain("connect-src 'none'");
+    expect(policy).toContain('opencompany-file:');
+    expect((await fetch('/embed.html')).headers.get('content-security-policy')).toBe(policy);
+    expect((await fetch('/embed/other')).status).toBe(404);
   });
 
   it('caches hashed assets forever', async () => {

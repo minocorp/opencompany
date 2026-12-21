@@ -1,7 +1,7 @@
 import { AvatarGroup, AvatarGroupCount } from '@opencompany/ui/components/avatar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@opencompany/ui/components/tooltip';
 import { UserAvatar } from '@/entities/member';
-import type { Peer } from '../lib/peers.ts';
+import type { Peer } from '@/shared/collaboration';
 
 const visible = 4;
 
