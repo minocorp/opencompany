@@ -27,7 +27,7 @@ jobs:
 
       - name: read the version, which a tag must match
         run: |
-          version=$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"$/\1/p' apps/ios/project.yml)
+          version=$(sed -nE "s/^ *MARKETING_VERSION: *['\"]?([^'\"]+)['\"]? *$/\1/p" apps/ios/project.yml)
           test -n "$version"
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_NAME" != "ios-v$version" ]; then
             echo "::error::$GITHUB_REF_NAME does not match version $version in apps/ios/project.yml"
