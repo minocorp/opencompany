@@ -3,9 +3,12 @@ import { connect, constants, type ClientHttp2Session } from 'node:http2';
 
 export type Environment = 'production' | 'development';
 
+type PushType = 'alert' | 'voip';
+
 export type Notification = {
   token: string;
   environment: Environment;
+  pushType: PushType;
   priority: 5 | 10;
   expiration: number;
   collapseId: string | undefined;
@@ -88,8 +91,8 @@ export function createApns({
         ':method': 'POST',
         ':path': `/3/device/${notification.token}`,
         authorization: `bearer ${providerToken()}`,
-        'apns-topic': topic,
-        'apns-push-type': 'alert',
+        'apns-topic': notification.pushType === 'voip' ? `${topic}.voip` : topic,
+        'apns-push-type': notification.pushType,
         'apns-priority': String(notification.priority),
         'apns-expiration': String(notification.expiration),
         ...(notification.collapseId && { 'apns-collapse-id': notification.collapseId }),
