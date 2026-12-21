@@ -107,9 +107,7 @@ apps/ios/
 
 ## 다음
 
-- 공유 확장, 알림에서 바로 답장, 사진과 파일 첨부.
-- 통화(LiveKit + CallKit), 페이지 편집, 봇 UI 부품.
-- 한국어 String Catalog.
+[v0.2](v0.2.md): 봇 메시지, 첨부, 알림, 공유 확장, 통화, 페이지 편집, 사이클, 채널, 한국어. 화면은 [mockup/v0.2.html](mockup/v0.2.html).
 
 ## 결정
 
