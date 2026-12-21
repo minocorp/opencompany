@@ -29,7 +29,7 @@ struct NewIssueView: View {
                                 ForEach(directory.teams) { Text($0.name).tag($0.id) }
                             }
                         } label: {
-                            Chip(title: directory.team(draft.teamId)?.name ?? "Team") {
+                            Chip(title: directory.team(draft.teamId)?.name ?? String(localized: "Team")) {
                                 if let team = directory.team(draft.teamId) { Avatar(team: team, size: 20) }
                                 Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(Color.ocMutedForeground)
                             }

@@ -19,8 +19,14 @@ public final class WorkspaceSession: Identifiable {
         var until: Date
     }
 
+    public enum CallSignal: Sendable {
+        case changed(Call)
+        case declined(callId: String, userId: String)
+        case knocked(requestId: String)
+    }
+
     enum Reload: CaseIterable, Sendable {
-        case workspace, channels, members, teams, labels, projects, favorites, documents, inbox
+        case workspace, channels, members, teams, labels, projects, favorites, documents, inbox, bots, calls
     }
 
     public nonisolated let id: String
@@ -31,8 +37,11 @@ public final class WorkspaceSession: Identifiable {
     public private(set) var online: Set<String> = []
     public private(set) var typists: [String: [TypingEntry]] = [:]
     public internal(set) var unreadInbox = 0
+    public private(set) var callsAvailable: Bool
     public private(set) var generation = 0
     @ObservationIgnored public var onEnd: (Ending) -> Void = { _ in }
+    @ObservationIgnored public var onCall: (CallSignal) -> Void = { _ in }
+    @ObservationIgnored public var handoff: Handoff?
 
     @ObservationIgnored private var cursor: Int?
     @ObservationIgnored private var streamTask: Task<Void, Never>?
@@ -44,12 +53,24 @@ public final class WorkspaceSession: Identifiable {
     @ObservationIgnored var lastTypingSent: [String: Date] = [:]
     @ObservationIgnored var delivering: Set<String> = []
     @ObservationIgnored var pendingReads: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored var tools: [String: (loadedAt: Date, tools: [AvailableTool])] = [:]
+    @ObservationIgnored var resources: [String: AppResource] = [:]
 
     public init(id: String, meId: String, client: APIClient, store: Store) {
         self.id = id
         self.meId = meId
         self.client = client
         self.store = store
+        callsAvailable = UserDefaults.standard.bool(forKey: Self.callsKey(id))
+    }
+
+    func setCallsAvailable(_ available: Bool) {
+        callsAvailable = available
+        UserDefaults.standard.set(available, forKey: Self.callsKey(id))
+    }
+
+    private static func callsKey(_ id: String) -> String {
+        "calls.\(id)"
     }
 
     public func start() {
@@ -93,6 +114,7 @@ public final class WorkspaceSession: Identifiable {
                         connection = .live
                         Task {
                             if resync { await refresh() }
+                            if let handoff { await adopt(handoff.takeDrafts(in: id)) }
                             flushOutbox()
                         }
                     }
@@ -163,6 +185,8 @@ public final class WorkspaceSession: Identifiable {
             schedule(.projects)
         case .teams:
             schedule(.teams)
+        case .cycles(let teamId):
+            Task { try? await loadCycles(teamId) }
         case .labels:
             schedule(.labels)
         case .favorites:
@@ -173,7 +197,19 @@ public final class WorkspaceSession: Identifiable {
             schedule(.documents)
         case .workspace:
             schedule(.workspace)
-        case .calls, .other:
+        case .bots:
+            schedule(.bots)
+        case .ephemeral(_, let channelId):
+            Task { try? await loadEphemerals(in: channelId) }
+        case .ephemeralDeleted(let ephemeralId, _):
+            enqueue { db in try db.remove(Ephemeral.self, keys: [ephemeralId], in: scope) }
+        case .call(let callId):
+            Task { await refreshCall(callId) }
+        case .callDeclined(let callId, let userId):
+            onCall(.declined(callId: callId, userId: userId))
+        case .callKnocked(let requestId):
+            onCall(.knocked(requestId: requestId))
+        case .other:
             break
         }
     }

@@ -18,6 +18,8 @@
 		<string>ai.minocorp.opencompany App Store</string>
 		<key>ai.minocorp.opencompany.notifications</key>
 		<string>ai.minocorp.opencompany.notifications App Store</string>
+		<key>ai.minocorp.opencompany.share</key>
+		<string>ai.minocorp.opencompany.share App Store</string>
 	</dict>
 	<key>manageAppVersionAndBuildNumber</key>
 	<false/>

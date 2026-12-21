@@ -23,7 +23,11 @@ public struct Team: Codable, Hashable, Sendable, Identifiable {
     public var workspaceId: String
     public var name: String
     public var key: String
+    public var cycleWeeks: Int?
+    public var cyclesStartOn: String?
     public var statuses: [IssueStatus]
+
+    public var usesCycles: Bool { cycleWeeks != nil }
 
     public func status(_ id: String) -> IssueStatus? {
         statuses.first { $0.id == id }
@@ -38,6 +42,39 @@ public struct Team: Codable, Hashable, Sendable, Identifiable {
     }
 }
 
+public struct Cycle: Codable, Hashable, Sendable, Identifiable {
+    public enum Phase: Sendable {
+        case past, current, upcoming
+    }
+
+    public struct Point: Codable, Hashable, Sendable {
+        public var date: String
+        public var scope: Int
+        public var started: Int
+        public var completed: Int
+    }
+
+    public var id: String
+    public var teamId: String
+    public var number: Int
+    public var startsOn: String
+    public var endsOn: String
+    public var closedAt: Date?
+    public var scope: Int
+    public var started: Int
+    public var completed: Int
+    public var history: [Point]
+
+    public var progress: Double {
+        scope == 0 ? 0 : Double(completed) / Double(scope)
+    }
+
+    public func phase(on day: String) -> Phase {
+        if closedAt != nil || endsOn < day { return .past }
+        return startsOn <= day ? .current : .upcoming
+    }
+}
+
 public enum Priority: Int, CaseIterable, Sendable, Identifiable {
     case none = 0, urgent = 1, high = 2, medium = 3, low = 4
 
@@ -45,11 +82,11 @@ public enum Priority: Int, CaseIterable, Sendable, Identifiable {
 
     public var label: String {
         switch self {
-        case .none: "No priority"
-        case .urgent: "Urgent"
-        case .high: "High"
-        case .medium: "Medium"
-        case .low: "Low"
+        case .none: String(localized: "No priority")
+        case .urgent: String(localized: "Urgent")
+        case .high: String(localized: "High")
+        case .medium: String(localized: "Medium")
+        case .low: String(localized: "Low")
         }
     }
 
@@ -114,12 +151,12 @@ public enum ProjectStatus: String, OpenEnum, CaseIterable {
 
     public var label: String {
         switch self {
-        case .planned: "Planned"
-        case .started: "In progress"
-        case .paused: "Paused"
-        case .completed: "Completed"
-        case .canceled: "Canceled"
-        case .unknown: "Other"
+        case .planned: String(localized: "Planned")
+        case .started: String(localized: "In progress")
+        case .paused: String(localized: "Paused")
+        case .completed: String(localized: "Completed")
+        case .canceled: String(localized: "Canceled")
+        case .unknown: String(localized: "Other")
         }
     }
 }
@@ -155,7 +192,7 @@ public struct Page: Codable, Hashable, Sendable, Identifiable {
     public var markdown: String?
     public var snippet: String?
 
-    public var displayTitle: String { title.isEmpty ? "Untitled" : title }
+    public var displayTitle: String { title.isEmpty ? String(localized: "Untitled") : title }
 }
 
 public struct Favorite: Codable, Hashable, Sendable, Identifiable {

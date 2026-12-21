@@ -12,7 +12,12 @@ struct HomeView: View {
             Group {
                 Section {
                     NavigationLink(value: Route.projects) {
-                        PlaceRow(title: "Projects") { RowSymbol("hexagon") }
+                        PlaceRow(title: String(localized: "Projects")) { RowSymbol("hexagon") }
+                    }
+                    if session.callsAvailable {
+                        NavigationLink(value: Route.calls) {
+                            PlaceRow(title: String(localized: "Calls")) { RowSymbol("headphones") }
+                        }
                     }
                 }
                 HomeSections()
@@ -23,16 +28,11 @@ struct HomeView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(Color.ocBackground)
-        .navigationTitle(account.workspaces.value.first { $0.id == session.id }?.name ?? "Home")
+        .navigationTitle(account.workspaces.value.first { $0.id == session.id }?.name ?? String(localized: "Home"))
         .toolbarTitleMenu { WorkspaceMenu() }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Menu {
-                    Button("New message", systemImage: "bubble.left") { router.sheet = .newMessage }
-                    Button("New issue", systemImage: "plus.circle") { router.sheet = .newIssue(teamId: nil, projectId: nil) }
-                } label: {
-                    Label("New", systemImage: "square.and.pencil")
-                }
+                NewItemsMenu()
                 Button {
                     router.sheet = .settings
                 } label: {
@@ -59,8 +59,17 @@ struct HomeSections: View {
             Section { ForEach(directory.favorites) { FavoriteRow(favorite: $0) } } header: { GroupHeading("Favorites") }
         }
         let loose = rooms.filter { channel in channel.categoryId == nil || !directory.categories.contains { $0.id == channel.categoryId } }
-        if !loose.isEmpty {
-            Section { ForEach(loose) { ChannelRow(channel: $0) } } header: { GroupHeading("Channels") }
+        Section {
+            ForEach(loose) { ChannelRow(channel: $0) }
+        } header: {
+            HStack {
+                GroupHeading("Channels")
+                Spacer()
+                NavigationLink(value: Route.browseChannels) {
+                    Text("See all").font(.footnote.weight(.semibold)).foregroundStyle(Color.ocInfo)
+                }
+                .buttonStyle(.plain)
+            }
         }
         ForEach(directory.categories) { category in
             let members = rooms.filter { $0.categoryId == category.id }
@@ -70,6 +79,18 @@ struct HomeSections: View {
         }
         if !directs.isEmpty {
             Section { ForEach(directs) { ChannelRow(channel: $0) } } header: { GroupHeading("Direct messages") }
+        }
+        let pages = directory.documents.filter { $0.parentId == nil }.sorted { $0.position < $1.position }
+        if !pages.isEmpty {
+            Section {
+                ForEach(pages) { page in
+                    NavigationLink(value: Route.document(page.id)) {
+                        PlaceRow(title: page.displayTitle) { DocumentIcon(icon: page.icon) }
+                    }
+                }
+            } header: {
+                GroupHeading("Pages")
+            }
         }
         if !directory.teams.isEmpty {
             Section {
@@ -81,6 +102,21 @@ struct HomeSections: View {
             } header: {
                 GroupHeading("Teams")
             }
+        }
+    }
+}
+
+struct NewItemsMenu: View {
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        Menu {
+            Button("New message", systemImage: "bubble.left") { router.sheet = .newMessage }
+            Button("New channel", systemImage: "number") { router.sheet = .newChannel }
+            Button("New page", systemImage: "doc.badge.plus") { router.sheet = .newPage(parentId: nil) }
+            Button("New issue", systemImage: "plus.circle") { router.sheet = .newIssue(teamId: nil, projectId: nil) }
+        } label: {
+            Label("New", systemImage: "square.and.pencil")
         }
     }
 }
@@ -143,7 +179,7 @@ struct FavoriteRow: View {
         } else if let id = favorite.documentId {
             NavigationLink(value: Route.document(id)) {
                 let document = directory.document(id)
-                PlaceRow(title: document?.displayTitle ?? "Page") { DocumentIcon(icon: document?.icon) }
+                PlaceRow(title: document?.displayTitle ?? String(localized: "Page")) { DocumentIcon(icon: document?.icon) }
             }
         }
     }
@@ -187,7 +223,7 @@ struct PlaceRow<Icon: View>: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityValue(count.map { "\($0) unread" } ?? (unread ? "Unread" : ""))
+        .accessibilityValue(count.map { String(localized: "\($0) unread") } ?? (unread ? String(localized: "Unread") : ""))
     }
 }
 
@@ -207,14 +243,19 @@ struct RowSymbol: View {
 }
 
 struct GroupHeading: View {
-    var title: String
+    var title: Text
 
-    init(_ title: String) {
-        self.title = title
+    init(_ key: LocalizedStringKey) {
+        title = Text(key)
+    }
+
+    @_disfavoredOverload
+    init<Title: StringProtocol>(_ title: Title) {
+        self.title = Text(title)
     }
 
     var body: some View {
-        Text(title)
+        title
             .font(.footnote.weight(.semibold))
             .foregroundStyle(Color.ocMutedForeground)
             .textCase(nil)

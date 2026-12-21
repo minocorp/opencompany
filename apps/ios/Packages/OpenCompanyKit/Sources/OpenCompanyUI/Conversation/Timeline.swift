@@ -64,6 +64,44 @@ struct TimelineEntry: Identifiable, Hashable {
 struct TimelineData: Equatable, Sendable {
     var messages: [Message] = []
     var drafts: [Draft] = []
+    var ephemerals: [Ephemeral] = []
+}
+
+struct EphemeralRow: View {
+    var ephemeral: Ephemeral
+    @Environment(WorkspaceSession.self) private var session
+    @Environment(Directory.self) private var directory
+
+    var body: some View {
+        MessageLayout(continuation: false) {
+            Avatar(member: directory.member(ephemeral.authorId), userId: ephemeral.authorId, size: 36)
+        } header: {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(directory.name(ephemeral.authorId)).font(.subheadline.weight(.semibold))
+                Text(Format.time(ephemeral.createdAt)).font(.caption).foregroundStyle(Color.ocMutedForeground).monospacedDigit()
+            }
+        } content: {
+            if let ui = ephemeral.ui, ui.isRenderable {
+                BotUIView(ui: ui, botId: ephemeral.authorId, source: .message(ephemeral.id)).id(ui)
+            } else {
+                MarkdownView(source: directory.markdown(ephemeral.body), compact: true)
+            }
+            HStack(spacing: 6) {
+                Image(systemName: "eye")
+                Text(ephemeral.toolUse.map { String(localized: "Only visible to you · /\($0.tool)") } ?? String(localized: "Only visible to you"))
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Button("Dismiss") { Task { await session.dismiss(ephemeral) } }
+                    .font(.footnote.weight(.semibold))
+                    .buttonStyle(.borderless)
+            }
+            .font(.footnote)
+            .foregroundStyle(Color.ocMutedForeground)
+            .padding(.top, 2)
+        }
+        .padding(.vertical, 4)
+        .background(Color.ocMuted.opacity(0.45))
+    }
 }
 
 struct DaySeparator: View {
@@ -109,12 +147,14 @@ struct TypingRow: View {
 
     private func summary(_ typists: [WorkspaceSession.TypingEntry]) -> String {
         if typists.count == 1, let typist = typists.first {
-            return typist.status.map { "\(directory.name(typist.userId)): \($0)" } ?? "\(directory.name(typist.userId)) is typing"
+            let name = directory.name(typist.userId)
+            if let status = typist.status { return "\(name): \(status)" }
+            return directory.member(typist.userId)?.kind == .bot ? String(localized: "\(name) is working") : String(localized: "\(name) is typing")
         }
         if typists.count == 2 {
-            return "\(directory.name(typists[0].userId)) and \(directory.name(typists[1].userId)) are typing"
+            return String(localized: "\(directory.name(typists[0].userId)) and \(directory.name(typists[1].userId)) are typing")
         }
-        return "Several people are typing"
+        return String(localized: "Several people are typing")
     }
 }
 

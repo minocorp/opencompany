@@ -22,20 +22,20 @@ struct SidebarView: View {
                 NavigationLink(value: Route.projects) {
                     Label("Projects", systemImage: "hexagon")
                 }
+                if session.callsAvailable {
+                    NavigationLink(value: Route.calls) {
+                        Label("Calls", systemImage: "headphones")
+                    }
+                }
             }
             SidebarSections()
         }
         .listStyle(.sidebar)
-        .navigationTitle(account.workspaces.value.first { $0.id == session.id }?.name ?? "Home")
+        .navigationTitle(account.workspaces.value.first { $0.id == session.id }?.name ?? String(localized: "Home"))
         .toolbarTitleMenu { WorkspaceMenu() }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Menu {
-                    Button("New message", systemImage: "bubble.left") { router.sheet = .newMessage }
-                    Button("New issue", systemImage: "plus.circle") { router.sheet = .newIssue(teamId: nil, projectId: nil) }
-                } label: {
-                    Label("New", systemImage: "square.and.pencil")
-                }
+                NewItemsMenu()
                 Button {
                     router.sheet = .settings
                 } label: {
@@ -60,9 +60,24 @@ private struct SidebarSections: View {
         if !directory.favorites.isEmpty {
             Section("Favorites") { ForEach(directory.favorites) { FavoriteRow(favorite: $0) } }
         }
-        Section("Channels") { ForEach(rooms) { ChannelRow(channel: $0) } }
+        Section("Channels") {
+            ForEach(rooms) { ChannelRow(channel: $0) }
+            NavigationLink(value: Route.browseChannels) {
+                Label("Browse channels", systemImage: "magnifyingglass")
+            }
+        }
         if !directs.isEmpty {
             Section("Direct messages") { ForEach(directs) { ChannelRow(channel: $0) } }
+        }
+        let pages = directory.documents.filter { $0.parentId == nil }.sorted { $0.position < $1.position }
+        if !pages.isEmpty {
+            Section("Pages") {
+                ForEach(pages) { page in
+                    NavigationLink(value: Route.document(page.id)) {
+                        PlaceRow(title: page.displayTitle) { DocumentIcon(icon: page.icon) }
+                    }
+                }
+            }
         }
         if !directory.teams.isEmpty {
             Section("Teams") {

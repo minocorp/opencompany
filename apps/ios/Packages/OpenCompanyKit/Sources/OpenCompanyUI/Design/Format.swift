@@ -19,9 +19,9 @@ enum Format {
 
     static func day(_ date: Date, now: Date = .now) -> String {
         let calendar = Calendar.current
-        if calendar.isDate(date, inSameDayAs: now) { return "Today" }
+        if calendar.isDate(date, inSameDayAs: now) { return String(localized: "Today") }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {
-            return "Yesterday"
+            return String(localized: "Yesterday")
         }
         if calendar.isDate(date, equalTo: now, toGranularity: .year) {
             return date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
@@ -30,7 +30,7 @@ enum Format {
     }
 
     static func relative(_ date: Date, now: Date = .now) -> String {
-        if now.timeIntervalSince(date) < 60 { return "just now" }
+        if now.timeIntervalSince(date) < 60 { return String(localized: "just now") }
         return date.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated))
     }
 

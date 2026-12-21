@@ -56,6 +56,9 @@ public final class Store: Sendable {
                     """
             )
         }
+        migrator.registerMigration("refresh cache for v0.2") { db in
+            try db.execute(sql: "DELETE FROM entity WHERE kind != 'draft'")
+        }
         return migrator
     }
 }

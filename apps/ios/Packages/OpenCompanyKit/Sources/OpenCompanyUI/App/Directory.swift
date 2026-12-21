@@ -14,7 +14,7 @@ enum Place: Hashable {
         case .direct(let names): names
         case .issue(let issue): issue.identifier
         case .document(let document): document.displayTitle
-        case .unknown: "a conversation"
+        case .unknown: String(localized: "a conversation")
         }
     }
 }
@@ -33,6 +33,7 @@ final class Directory {
     private let favoriteList: Live<[Favorite]>
     private let documentList: Live<[Page]>
     private let issueChannels: Live<[String: Issue]>
+    private let botList: Live<[String: Bot]>
 
     init(session: WorkspaceSession) {
         let scope = session.id
@@ -52,6 +53,9 @@ final class Directory {
         issueChannels = Live(store, initial: [:]) { db in
             Dictionary(try db.fetch(Issue.self, in: scope).map { ($0.channelId, $0) }, uniquingKeysWith: { $1 })
         }
+        botList = Live(store, initial: [:]) { db in
+            Dictionary(try db.fetch(Bot.self, in: scope).map { ($0.id, $0) }, uniquingKeysWith: { $1 })
+        }
     }
 
     var people: [Member] { members.value.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
@@ -68,7 +72,7 @@ final class Directory {
     }
 
     func name(_ id: String?) -> String {
-        member(id)?.name ?? "Someone"
+        member(id)?.name ?? String(localized: "Someone")
     }
 
     func channel(_ id: String?) -> Channel? {
@@ -128,6 +132,19 @@ final class Directory {
         }
     }
 
+    func bot(_ id: String?) -> Bot? {
+        id.flatMap { botList.value[$0] }
+    }
+
+    var bots: [Bot] { botList.value.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
+
+    func homeBot(of channel: Channel) -> Bot? {
+        guard channel.kind == .direct else { return nil }
+        let others = others(in: channel)
+        guard others.count == 1, let bot = bot(others.first), bot.home != nil, !bot.blocked else { return nil }
+        return bot
+    }
+
     func others(in channel: Channel) -> [String] {
         let others = channel.participantIds.filter { $0 != meId }
         return others.isEmpty ? [meId] : others
@@ -138,7 +155,7 @@ final class Directory {
         case .direct:
             others(in: channel).map { name($0) }.formatted(.list(type: .and, width: .short))
         default:
-            channel.name ?? "Untitled"
+            channel.name ?? String(localized: "Untitled")
         }
     }
 

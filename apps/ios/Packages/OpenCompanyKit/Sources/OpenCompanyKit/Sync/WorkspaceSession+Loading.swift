@@ -38,9 +38,11 @@ extension WorkspaceSession {
                     try db.replace(list, in: scope)
                     try db.replace(groups, in: scope)
                 }.value
+                await shareDirectory()
             case .members:
                 let list = try await client.send(API.members(scope))
                 await enqueue { db in try db.replace(list, in: scope) }.value
+                await shareDirectory()
             case .teams:
                 let list = try await client.send(API.teams(scope))
                 await enqueue { db in try db.replace(list, in: scope) }.value
@@ -66,6 +68,21 @@ extension WorkspaceSession {
                     }
                     try db.replace(merged, in: scope)
                 }.value
+            case .bots:
+                let list = try await client.send(API.bots(scope))
+                await enqueue { db in try db.replace(list, in: scope) }.value
+            case .calls:
+                let available = try await client.send(API.callsAvailable).available
+                setCallsAvailable(available)
+                guard available else { return }
+                let live = try await client.send(API.activeCalls(scope))
+                await enqueue { db in
+                    let ended = try db.fetch(Call.self, in: scope).filter(\.isLive).filter { call in
+                        !live.contains { $0.id == call.id }
+                    }
+                    try db.remove(Call.self, keys: ended.map(\.id), in: scope)
+                    try db.save(live, in: scope)
+                }.value
             case .inbox:
                 async let count = client.send(API.unreadInbox(scope))
                 async let page = client.send(API.inbox(scope, filter: .unread))
@@ -74,6 +91,31 @@ extension WorkspaceSession {
                 await storeInbox(items, filter: .unread, before: nil)
             }
         } catch {}
+    }
+
+    func shareDirectory() async {
+        guard let handoff else { return }
+        let scope = id
+        let snapshot = try? await store.read { db -> SharedWorkspace? in
+            guard let workspace = try db.fetchOne(Workspace.self, key: scope, in: "") else { return nil }
+            let people = try db.fetch(Member.self, in: scope).filter { $0.kind == .human }.map {
+                SharedWorkspace.Person(id: $0.userId, name: $0.name, avatarId: $0.avatarId)
+            }
+            let conversations = try db.fetch(Channel.self, in: scope)
+                .filter { $0.isConversation && $0.joined && !$0.hidden && !$0.isArchived }
+                .sorted { ($0.lastMessageId ?? "") > ($1.lastMessageId ?? "") }
+                .map {
+                    SharedWorkspace.Conversation(
+                        id: $0.id,
+                        kind: $0.kind,
+                        name: $0.name,
+                        participantIds: $0.participantIds,
+                        lastMessageId: $0.lastMessageId
+                    )
+                }
+            return SharedWorkspace(id: workspace.id, name: workspace.name, people: people, conversations: conversations)
+        }
+        if let snapshot { handoff.save(snapshot) }
     }
 
     func refreshChannel(_ channelId: String) async {
@@ -225,6 +267,7 @@ extension IssueQuery {
         if let assigneeId, issue.assigneeId != assigneeId { return false }
         if let creatorId, issue.creatorId != creatorId { return false }
         if let projectId, issue.projectId != projectId { return false }
+        if let cycleId, issue.cycleId != cycleId { return false }
         if !categories.isEmpty, !categories.contains(category ?? .unknown) { return false }
         return text == nil
     }

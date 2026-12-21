@@ -10,7 +10,7 @@ struct StatusIcon: View {
             .font(.system(size: size * 0.86, weight: .semibold))
             .foregroundStyle(status.map { Color(hex: $0.color) } ?? .ocMutedForeground)
             .frame(width: size, height: size)
-            .accessibilityLabel(status?.name ?? "Status")
+            .accessibilityLabel(status?.name ?? String(localized: "Status"))
     }
 
     static func symbol(_ category: StatusCategory) -> String {

@@ -13,6 +13,7 @@ public final class AccountSession: Identifiable {
     public let me: Live<Me?>
     public private(set) var workspace: WorkspaceSession?
     public private(set) var loaded = false
+    public private(set) var options: ServerOptions?
     @ObservationIgnored public var onSignedOut: () -> Void = {}
     private var unread: [String: Int] = [:]
 
@@ -25,7 +26,12 @@ public final class AccountSession: Identifiable {
         workspaces = Live(store, initial: []) { db in try db.fetch(Workspace.self, in: "") }
         me = Live(store, initial: nil) { db in try db.fetchOne(Me.self, key: "me", in: "") }
         loaded = !workspaces.value.isEmpty
+        options = ServerOptions.cached(for: account.id)
     }
+
+    public var uploadLimit: Int { options?.uploadLimit ?? ServerOptions.defaultUploadLimit }
+
+    private var optionsKey: String { ServerOptions.key(for: id) }
 
     public var badge: Int {
         unread.reduce(0) { total, entry in
@@ -51,7 +57,12 @@ public final class AccountSession: Identifiable {
     public func refresh() async throws {
         async let list = client.send(API.workspaces)
         async let profile = client.send(API.me)
+        async let serverOptions = try? client.send(API.options)
         let (workspaces, me) = try await (list, profile)
+        if let fetched = await serverOptions {
+            options = fetched
+            AppGroup.defaults.set(try? JSONEncoder().encode(fetched), forKey: optionsKey)
+        }
         try await store.write { db in
             try db.replace(workspaces, in: "")
             try db.save(me, in: "")
@@ -85,6 +96,7 @@ public final class AccountSession: Identifiable {
         let session = WorkspaceSession(id: workspaceId, meId: account.userId, client: client, store: store)
         session.unreadInbox = unread[workspaceId] ?? 0
         session.onEnd = { [weak self] ending in self?.ended(ending) }
+        session.handoff = Handoff(accountId: account.id)
         workspace = session
         AppGroup.defaults.set(workspaceId, forKey: "workspace.\(account.id)")
         session.start()

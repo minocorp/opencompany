@@ -41,6 +41,7 @@ jobs:
           IOS_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
           IOS_PROVISIONING_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
           IOS_NOTIFICATIONS_PROVISIONING_PROFILE: ${{ secrets.IOS_NOTIFICATIONS_PROVISIONING_PROFILE }}
+          IOS_SHARE_PROVISIONING_PROFILE: ${{ secrets.IOS_SHARE_PROVISIONING_PROFILE }}
         run: |
           keychain="$RUNNER_TEMP/signing.keychain-db"
           password=$(openssl rand -hex 16)
@@ -54,7 +55,7 @@ jobs:
           security list-keychains -d user -s "$keychain" "$(security default-keychain -d user | tr -d '" ')"
           profiles="$HOME/Library/MobileDevice/Provisioning Profiles"
           mkdir -p "$profiles"
-          for profile in "$IOS_PROVISIONING_PROFILE" "$IOS_NOTIFICATIONS_PROVISIONING_PROFILE"; do
+          for profile in "$IOS_PROVISIONING_PROFILE" "$IOS_NOTIFICATIONS_PROVISIONING_PROFILE" "$IOS_SHARE_PROVISIONING_PROFILE"; do
             printf '%s' "$profile" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
             uuid=$(security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" | plutil -extract UUID raw -)
             mv "$RUNNER_TEMP/profile.mobileprovision" "$profiles/$uuid.mobileprovision"

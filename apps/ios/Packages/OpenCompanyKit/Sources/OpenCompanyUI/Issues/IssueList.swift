@@ -90,7 +90,7 @@ struct IssueSections: View {
         var groups: [String: Group] = [:]
         for issue in issues {
             let status = directory.status(of: issue)
-            let name = status?.name ?? "Other"
+            let name = status?.name ?? String(localized: "Other")
             let key = "\(status?.category.rawValue ?? "unknown"):\(name.lowercased())"
             groups[key, default: Group(id: key, name: name, category: status?.category ?? .unknown, position: status?.position ?? .max, issues: [])].issues.append(issue)
         }
@@ -182,22 +182,41 @@ struct TeamIssuesView: View {
     @Environment(Directory.self) private var directory
     @Environment(Router.self) private var router
     @State private var issues = Live<[Issue]>([])
+    @State private var showsCycles = false
 
     var body: some View {
         let team = directory.team(teamId)
         let open = issues.value.filter { directory.status(of: $0)?.category.isOpen ?? true }
-        List {
-            IssueSections(issues: open, showAssignee: true)
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .background(Color.ocBackground)
-        .overlay {
-            if open.isEmpty {
-                ContentUnavailableView("No open issues", systemImage: "checkmark.circle", description: Text("New issues for this team show up here."))
+        Group {
+            if showsCycles, team?.usesCycles == true {
+                TeamCycles(teamId: teamId)
+            } else {
+                List {
+                    IssueSections(issues: open, showAssignee: true)
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .background(Color.ocBackground)
+                .overlay {
+                    if open.isEmpty {
+                        ContentUnavailableView("No open issues", systemImage: "checkmark.circle", description: Text("New issues for this team show up here."))
+                    }
+                }
             }
         }
-        .navigationTitle(team?.name ?? "Issues")
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if team?.usesCycles == true {
+                Picker("View", selection: $showsCycles) {
+                    Text("Issues").tag(false)
+                    Text("Cycles").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(Color.ocBackground)
+            }
+        }
+        .navigationTitle(team?.name ?? String(localized: "Issues"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("New issue", systemImage: "plus") { router.sheet = .newIssue(teamId: teamId, projectId: nil) }

@@ -9,11 +9,13 @@ struct IssueDraft: Equatable {
     var labelIds: [String] = []
     var projectId: String?
     var dueDate: String?
+    var cycleId: String?
 }
 
 struct PropertyChips: View {
     var draft: IssueDraft
     var showsPlaceholders: Bool
+    var cycles: [Cycle] = []
     var change: (IssueChange, IssueDraft) -> Void
     @Environment(Directory.self) private var directory
     @State private var pickingDate = false
@@ -30,7 +32,7 @@ struct PropertyChips: View {
                     }
                 } label: {
                     let status = draft.statusId.flatMap { team.status($0) }
-                    Chip(title: status?.name ?? "Status") { StatusIcon(status: status, size: 18) }
+                    Chip(title: status?.name ?? String(localized: "Status")) { StatusIcon(status: status, size: 18) }
                 }
                 .accessibilityLabel("Status")
             }
@@ -41,7 +43,7 @@ struct PropertyChips: View {
                     }
                 }
             } label: {
-                Chip(title: draft.priority == .none ? "Priority" : draft.priority.label, placeholder: draft.priority == .none) {
+                Chip(title: draft.priority == .none ? String(localized: "Priority") : draft.priority.label, placeholder: draft.priority == .none) {
                     PriorityIcon(priority: draft.priority)
                 }
             }
@@ -60,7 +62,7 @@ struct PropertyChips: View {
                 if let assignee = draft.assigneeId {
                     Chip(title: directory.name(assignee)) { Avatar(member: directory.member(assignee), userId: assignee, size: 20) }
                 } else {
-                    Chip(title: "Assignee", placeholder: true) { Image(systemName: "person.crop.circle").font(.system(size: 17)) }
+                    Chip(title: String(localized: "Assignee"), placeholder: true) { Image(systemName: "person.crop.circle").font(.system(size: 17)) }
                 }
             }
             .accessibilityLabel("Assignee")
@@ -78,7 +80,7 @@ struct PropertyChips: View {
                     }
                 } label: {
                     if draft.labelIds.isEmpty {
-                        Chip(title: "Labels", placeholder: true) { Image(systemName: "tag").font(.system(size: 15)) }
+                        Chip(title: String(localized: "Labels"), placeholder: true) { Image(systemName: "tag").font(.system(size: 15)) }
                     } else {
                         HStack(spacing: 8) {
                             ForEach(draft.labelIds.compactMap(directory.label)) { label in
@@ -104,10 +106,33 @@ struct PropertyChips: View {
                     if let project = directory.project(draft.projectId) {
                         Chip(title: project.name) { ProjectIcon(status: project.status, size: 18) }
                     } else {
-                        Chip(title: "Project", placeholder: true) { Image(systemName: "hexagon").font(.system(size: 15)) }
+                        Chip(title: String(localized: "Project"), placeholder: true) { Image(systemName: "hexagon").font(.system(size: 15)) }
                     }
                 }
                 .accessibilityLabel("Project")
+            }
+            if team?.usesCycles == true, draft.cycleId != nil || showsPlaceholders {
+                let choices = cycleChoices
+                Menu {
+                    Picker("Cycle", selection: Binding { draft.cycleId ?? "" } set: { id in
+                        let value = id.isEmpty ? nil : id
+                        update(IssueChange().cycle(value)) { $0.cycleId = value }
+                    }) {
+                        Text("No cycle").tag("")
+                        ForEach(choices) { cycle in
+                            Text("\(cycle.title) · \(cycle.range)").tag(cycle.id)
+                        }
+                    }
+                } label: {
+                    if let cycle = cycles.first(where: { $0.id == draft.cycleId }) {
+                        Chip(title: cycle.title) { Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 14)) }
+                    } else if draft.cycleId != nil {
+                        Chip(title: String(localized: "Cycle")) { Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 14)) }
+                    } else {
+                        Chip(title: String(localized: "Cycle"), placeholder: true) { Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 14)) }
+                    }
+                }
+                .accessibilityLabel("Cycle")
             }
             if draft.dueDate != nil || showsPlaceholders {
                 Button {
@@ -116,7 +141,7 @@ struct PropertyChips: View {
                     if let due = Format.due(draft.dueDate) {
                         Chip(title: due.label, tint: due.soon ? .ocWarning : nil) { Image(systemName: "calendar").font(.system(size: 15)) }
                     } else {
-                        Chip(title: "Due date", placeholder: true) { Image(systemName: "calendar").font(.system(size: 15)) }
+                        Chip(title: String(localized: "Due date"), placeholder: true) { Image(systemName: "calendar").font(.system(size: 15)) }
                     }
                 }
                 .buttonStyle(.plain)
@@ -129,6 +154,15 @@ struct PropertyChips: View {
             }
             .presentationDetents([.medium, .large])
         }
+    }
+
+    private var cycleChoices: [Cycle] {
+        let today = Format.dayString(.now)
+        let current = cycles.first { $0.phase(on: today) == .current }
+        let next = cycles.first { $0.phase(on: today) == .upcoming }
+        let assigned = cycles.first { $0.id == draft.cycleId }
+        var seen = Set<String>()
+        return [current, next, assigned].compactMap { $0 }.filter { seen.insert($0.id).inserted }
     }
 
     private func update(_ change: IssueChange, _ apply: (inout IssueDraft) -> Void) {

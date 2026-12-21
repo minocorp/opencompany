@@ -11,12 +11,18 @@ public struct WorkspaceEvent: Decodable, Sendable {
         case issueDeleted(id: String)
         case projects
         case teams
+        case cycles(teamId: String)
         case labels
         case favorites
         case inbox
         case documents
         case workspace
-        case calls
+        case bots
+        case ephemeral(id: String, channelId: String)
+        case ephemeralDeleted(id: String, channelId: String)
+        case call(id: String)
+        case callDeclined(id: String, userId: String)
+        case callKnocked(requestId: String)
         case other
     }
 
@@ -45,6 +51,24 @@ public struct WorkspaceEvent: Decodable, Sendable {
         var issueId: String
     }
 
+    private struct TeamData: Decodable {
+        var teamId: String
+    }
+
+    private struct EphemeralData: Decodable {
+        var ephemeralId: String
+        var channelId: String
+    }
+
+    private struct CallData: Decodable {
+        var callId: String
+        var userId: String?
+    }
+
+    private struct KnockData: Decodable {
+        var requestId: String
+    }
+
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: Keys.self)
         seq = try container.decode(Int.self, forKey: .seq)
@@ -71,8 +95,10 @@ public struct WorkspaceEvent: Decodable, Sendable {
             return .issueDeleted(id: try container.decode(IssueData.self, forKey: .data).issueId)
         case "project.created", "project.updated", "project.deleted":
             return .projects
-        case "team.created", "team.updated", "cycle.changed":
+        case "team.created", "team.updated":
             return .teams
+        case "cycle.changed":
+            return .cycles(teamId: try container.decode(TeamData.self, forKey: .data).teamId)
         case "label.created", "label.deleted":
             return .labels
         case "favorite.changed":
@@ -83,8 +109,21 @@ public struct WorkspaceEvent: Decodable, Sendable {
             return .documents
         case "workspace.updated":
             return .workspace
+        case "bot.created", "bot.updated", "bot.deleted":
+            return .bots
+        case "ephemeral.created":
+            let data = try container.decode(EphemeralData.self, forKey: .data)
+            return .ephemeral(id: data.ephemeralId, channelId: data.channelId)
+        case "ephemeral.deleted":
+            let data = try container.decode(EphemeralData.self, forKey: .data)
+            return .ephemeralDeleted(id: data.ephemeralId, channelId: data.channelId)
         case "call.started", "call.updated", "call.ended":
-            return .calls
+            return .call(id: try container.decode(CallData.self, forKey: .data).callId)
+        case "call.declined":
+            let data = try container.decode(CallData.self, forKey: .data)
+            return .callDeclined(id: data.callId, userId: data.userId ?? "")
+        case "call.knocked":
+            return .callKnocked(requestId: try container.decode(KnockData.self, forKey: .data).requestId)
         default:
             return .other
         }

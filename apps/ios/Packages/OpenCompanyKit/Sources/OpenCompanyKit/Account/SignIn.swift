@@ -32,10 +32,10 @@ public enum SignInError: Error, Hashable, Sendable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .unexpectedCallback: "Signing in didn’t finish. Try again."
-        case .unreachable: "Couldn’t reach this server. Check the address and your connection."
-        case .notOpenCompany: "This address isn’t an opencompany server."
-        case .outdated: "This server needs an update before the app can sign in."
+        case .unexpectedCallback: String(localized: "Signing in didn’t finish. Try again.")
+        case .unreachable: String(localized: "Couldn’t reach this server. Check the address and your connection.")
+        case .notOpenCompany: String(localized: "This address isn’t an opencompany server.")
+        case .outdated: String(localized: "This server needs an update before the app can sign in.")
         }
     }
 }

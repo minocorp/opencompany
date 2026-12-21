@@ -44,12 +44,12 @@ struct SettingsView: View {
                     Button {
                         openWeb("settings/profile")
                     } label: {
-                        SettingsRow(title: "Profile", symbol: "person.crop.circle", value: "Web")
+                        SettingsRow(title: String(localized: "Profile"), symbol: "person.crop.circle", value: String(localized: "Web"))
                     }
                     Button {
                         if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
                     } label: {
-                        SettingsRow(title: "Notifications", symbol: "bell", value: notificationLabel)
+                        SettingsRow(title: String(localized: "Notifications"), symbol: "bell", value: notificationLabel)
                     }
                     Picker(selection: $app.appearance) {
                         ForEach(Appearance.allCases) { Text($0.label).tag($0) }
@@ -72,7 +72,7 @@ struct SettingsView: View {
                         }
                         Button(action: createInvite) {
                             HStack {
-                                SettingsRow(title: "Invite people", symbol: "person.badge.plus", value: nil)
+                                SettingsRow(title: String(localized: "Invite people"), symbol: "person.badge.plus", value: nil)
                                 if inviting { ProgressView() }
                             }
                         }
@@ -80,7 +80,7 @@ struct SettingsView: View {
                         Button {
                             openWeb("settings/members")
                         } label: {
-                            SettingsRow(title: "Members, bots and API keys", symbol: "arrow.up.right.square", value: "Web")
+                            SettingsRow(title: String(localized: "Members, bots and API keys"), symbol: "arrow.up.right.square", value: String(localized: "Web"))
                         }
                     }
                 }
@@ -104,7 +104,7 @@ struct SettingsView: View {
                         dismiss()
                         app.addingAccount = true
                     } label: {
-                        SettingsRow(title: "Add another account", symbol: "plus.circle", value: nil)
+                        SettingsRow(title: String(localized: "Add another account"), symbol: "plus.circle", value: nil)
                     }
                 }
                 Section {
@@ -147,8 +147,8 @@ struct SettingsView: View {
 
     private var notificationLabel: String {
         switch notifications {
-        case .authorized, .provisional, .ephemeral: "On"
-        case .denied: "Off"
+        case .authorized, .provisional, .ephemeral: String(localized: "On")
+        case .denied: String(localized: "Off")
         default: ""
         }
     }

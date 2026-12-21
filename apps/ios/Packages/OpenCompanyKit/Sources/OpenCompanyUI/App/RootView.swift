@@ -15,6 +15,7 @@ public struct RootView: View {
                 OnboardingView()
             }
         }
+        .environment(\.calls, app.calls)
         .preferredColorScheme(app.appearance.scheme)
         .tint(Color.ocForeground)
         .sheet(isPresented: $app.addingAccount) {
@@ -37,7 +38,7 @@ private struct AccountView: View {
                     .environment(workspace)
                     .environment(app.directory(for: workspace))
                     .id(workspace.id)
-            } else if session.loaded {
+            } else if session.loaded, session.workspaces.value.isEmpty {
                 NoWorkspaceView()
             } else {
                 Color.ocBackground.ignoresSafeArea()
@@ -73,6 +74,7 @@ private struct NoWorkspaceView: View {
 struct WorkspaceShell: View {
     var workspace: WorkspaceSession
     @Environment(AppModel.self) private var app
+    @Environment(AccountSession.self) private var account
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
@@ -85,14 +87,36 @@ struct WorkspaceShell: View {
             }
         }
         .environment(app.router)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let calls = app.calls { CallBanner(calls: calls) }
+        }
         .onAppear { router.regular = sizeClass == .regular }
         .onChange(of: sizeClass) { router.regular = sizeClass == .regular }
+        .task(id: workspace.id) { app.calls?.watch(workspace, account: account) }
+        .onChange(of: app.calls?.isExpanded) {
+            if app.calls?.isExpanded == true { router.sheet = nil }
+        }
+        .fullScreenCover(isPresented: Binding {
+            app.calls?.isExpanded == true && app.calls?.activeCallId != nil
+        } set: {
+            app.calls?.isExpanded = $0
+        }) {
+            if let calls = app.calls {
+                CallStage(calls: calls)
+                    .environment(workspace)
+                    .environment(app.directory(for: workspace))
+                    .environment(app.router)
+            }
+        }
         .sheet(item: $router.sheet) { sheet in
             Group {
                 switch sheet {
                 case .settings: SettingsView()
                 case .newIssue(let teamId, let projectId): NewIssueView(teamId: teamId, projectId: projectId)
                 case .newMessage: NewMessageView()
+                case .newChannel: NewChannelView()
+                case .channelInfo(let id): ChannelInfoView(channelId: id)
+                case .newPage(let parentId): PageDetailsSheet(page: nil, parentId: parentId)
                 }
             }
             .environment(workspace)
@@ -149,6 +173,22 @@ private struct SplitShell: View {
             .id(router.selection)
         }
         .navigationSplitViewStyle(.balanced)
+        .inspector(isPresented: Binding { router.sideThread != nil } set: { if !$0 { router.sideThread = nil } }) {
+            if let thread = router.sideThread {
+                NavigationStack {
+                    ThreadView(channelId: thread.channel, rootId: thread.root)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Close", systemImage: "xmark") { router.sideThread = nil }
+                            }
+                        }
+                }
+                .id(thread)
+                .inspectorColumnWidth(min: 320, ideal: 380, max: 460)
+            }
+        }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 1100 } action: { router.setRoomy($0) }
+        .onChange(of: router.selection) { router.sideThread = nil }
     }
 }
 
@@ -176,6 +216,9 @@ struct RouteView: View {
         case .inbox: InboxView()
         case .myIssues: MyIssuesView()
         case .search: SearchView()
+        case .browseChannels: BrowseChannelsView()
+        case .cycle(let id): CycleView(cycleId: id)
+        case .calls: CallsView()
         }
     }
 }
