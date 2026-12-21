@@ -11,28 +11,35 @@ export function rtc(
 ) {
   const upstream = (path: string, protocol: 'http' | 'ws') => {
     const target = new URL(path, media.url);
-    if (protocol === 'ws') target.protocol = target.protocol === 'https:' ? 'wss:' : 'ws:';
+    const secure = target.protocol === 'https:' || target.protocol === 'wss:';
+    target.protocol = secure ? `${protocol}s:` : `${protocol}:`;
     return target;
   };
+  const credentials = (authorization: string | undefined): Record<string, string> =>
+    authorization ? { authorization } : {};
 
   return app.on(
     'GET',
     ['/rtc', '/rtc/*'],
     async (c, next) => {
-      if (c.req.header('origin') !== origin) return c.text('Forbidden', 403);
+      const from = c.req.header('origin');
+      if (from !== undefined && from !== origin) return c.text('Forbidden', 403);
       if (c.req.header('upgrade')?.toLowerCase() === 'websocket') return next();
       const url = new URL(c.req.url);
-      const response = await fetch(upstream(url.pathname + url.search, 'http'));
+      const response = await fetch(upstream(url.pathname + url.search, 'http'), {
+        headers: credentials(c.req.header('authorization')),
+      });
       return c.newResponse(response.body, response);
     },
     upgradeWebSocket((c) => {
       const url = new URL(c.req.url);
+      const headers = credentials(c.req.header('authorization'));
       let server: WebSocket | undefined;
       const pending: (Buffer | ArrayBuffer | string)[] = [];
       return {
         onOpen(_event, client) {
           client.raw!.binaryType = 'arraybuffer';
-          server = new WebSocket(upstream(url.pathname + url.search, 'ws'));
+          server = new WebSocket(upstream(url.pathname + url.search, 'ws'), { headers });
           server.binaryType = 'arraybuffer';
           server.on('open', () => {
             for (const data of pending.splice(0)) server!.send(data);
