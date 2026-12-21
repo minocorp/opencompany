@@ -20,7 +20,7 @@ public struct PushMessage: Codable, Hashable, Sendable {
 }
 
 public struct PushRelay: Sendable {
-    public static let standard = PushRelay(url: URL(string: "https://push.minocorp.io")!)
+    public static let standard = PushRelay(url: URL(string: "https://opencompany-push.minocorp.io")!)
 
     public var url: URL
 

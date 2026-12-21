@@ -19,8 +19,8 @@ On iPad the app shows a sidebar, and threads open beside the conversation.
 
 ## Notifications
 
-Apple only delivers notifications from servers that hold the app's signing key, and a self-hosted server can't hold that key. So your server sends each notification to a relay that minocorp runs at `push.minocorp.io`, and the relay hands it to Apple.
+Apple only delivers notifications from servers that hold the app's signing key, and a self-hosted server can't hold that key. So your server sends each notification to a relay that minocorp runs at `opencompany-push.minocorp.io`, and the relay hands it to Apple.
 
 Your server encrypts each notification for your phone before it leaves. The relay and Apple only ever see the encrypted text, and the phone decrypts it. The relay stores nothing. Your server holds a delivery address with your phone's push token sealed inside. Only the relay can open that address, and it only accepts notifications signed by your server.
 
-Your server needs outbound HTTPS to `push.minocorp.io`. There is nothing to configure.
+Your server needs outbound HTTPS to `opencompany-push.minocorp.io`. There is nothing to configure.
