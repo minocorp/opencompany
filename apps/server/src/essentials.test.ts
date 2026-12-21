@@ -216,11 +216,24 @@ describe('chat essentials', () => {
       await alice.rpc.messages.send({ channelId, body: 'no one is called' });
       const root = await alice.rpc.messages.send({ channelId, body: `hey <@${bob.id}> **look**` });
       await vi.waitFor(() => expect(pushedTo(bobDevice)).toHaveLength(1));
+      const { count: unread } = await bob.rpc.inbox.unreadCount({ workspaceId });
+      expect(unread).toBeGreaterThan(0);
       expect(pushedTo(bobDevice)[0]).toEqual({
         title: '#push',
         body: `${alice.name}: hey @${bob.name} look`,
         url: `/essentials/c/${channelId}`,
         tag: channelId,
+        event: {
+          type: 'message',
+          workspaceId,
+          channelId,
+          threadId: null,
+          messageId: root.id,
+          author: { id: alice.id, name: alice.name },
+          channel: { name: 'push', kind: 'public' },
+          preview: `hey @${bob.name} look`,
+        },
+        badge: unread,
       });
 
       await bob.rpc.messages.send({ channelId, threadId: root.id, body: 'on it' });
@@ -230,10 +243,16 @@ describe('chat essentials', () => {
         url: `/essentials/c/${channelId}?thread=${root.id}`,
       });
 
+      await bob.rpc.inbox.markRead({ workspaceId });
       const direct = await alice.rpc.channels.openDirect({ workspaceId, userIds: [bob.id] });
       await alice.rpc.messages.send({ channelId: direct.id, body: 'psst' });
       await vi.waitFor(() => expect(pushedTo(bobDevice)).toHaveLength(2));
-      expect(pushedTo(bobDevice)[1]).toMatchObject({ title: alice.name, body: 'psst' });
+      expect(pushedTo(bobDevice)[1]).toMatchObject({
+        title: alice.name,
+        body: 'psst',
+        event: { type: 'message', channel: { name: null, kind: 'direct' } },
+        badge: 0,
+      });
       expect(pushedTo(aliceDevice)).toHaveLength(1);
     });
 

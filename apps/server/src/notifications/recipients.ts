@@ -1,5 +1,6 @@
-import { and, count, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import {
+  calls,
   channelMembers,
   channels,
   documents,
@@ -19,7 +20,43 @@ import { isOpen } from '../modules/channels/access.ts';
 import { identifierOf } from '../modules/issues/model.ts';
 import type { DesktopNotification } from './desktop.ts';
 
-export type Delivery = { userIds: string[]; notification: DesktopNotification };
+type Person = { id: string | null; name: string };
+
+type About =
+  | { issueId: string; identifier: string; title: string }
+  | { documentId: string; title: string };
+
+type PushEvent =
+  | {
+      type: 'message';
+      workspaceId: string;
+      channelId: string;
+      threadId: string | null;
+      messageId: string;
+      author: Person;
+      channel: { name: string | null; kind: NonNullable<Sent>['kind'] };
+      preview: string;
+    }
+  | ({
+      type: 'comment';
+      workspaceId: string;
+      channelId: string;
+      threadId: string | null;
+      messageId: string;
+      author: Person;
+      preview: string;
+    } & About)
+  | {
+      type: 'assignment';
+      workspaceId: string;
+      issueId: string;
+      identifier: string;
+      title: string;
+      actor: Person;
+    }
+  | { type: 'call'; workspaceId: string; callId: string; channelId: string; caller: Person };
+
+export type Delivery = { userIds: string[]; notification: DesktopNotification; event: PushEvent };
 
 type Sent = Awaited<ReturnType<typeof findSent>>;
 
@@ -36,7 +73,12 @@ export async function recipientsOf(db: Database, messageId: string): Promise<Del
   const audience = await audienceOf(db, messageId);
   if (!audience) return null;
   const { message, subject, userIds } = audience;
-  return { userIds, notification: await describe(db, message, subject) };
+  const text = await preview(db, message);
+  return {
+    userIds,
+    notification: describe(message, subject, text),
+    event: eventOf(message, subject, text),
+  };
 }
 
 export async function assignedIssue(db: Database, issueId: string, actorId: string) {
@@ -64,13 +106,69 @@ export async function assignmentOf(
   const issue = await assignedIssue(db, issueId, actorId);
   if (!issue) return null;
   const [actor] = await db.select({ name: users.name }).from(users).where(eq(users.id, actorId));
+  const actorName = actor?.name ?? 'Someone';
   return {
     userIds: [issue.assigneeId],
     notification: {
       title: `${issue.identifier} ${issue.title}`,
-      body: `${actor?.name ?? 'Someone'} assigned this to you`,
+      body: `${actorName} assigned this to you`,
       url: `/${issue.slug}/issue/${issue.identifier}`,
       tag: issue.identifier,
+    },
+    event: {
+      type: 'assignment',
+      workspaceId: issue.workspaceId,
+      issueId,
+      identifier: issue.identifier,
+      title: issue.title,
+      actor: { id: actorId, name: actorName },
+    },
+  };
+}
+
+export async function ringOf(db: Database, callId: string): Promise<Delivery | null> {
+  const [call] = await db
+    .select({
+      workspaceId: calls.workspaceId,
+      channelId: channels.id,
+      startedBy: calls.startedBy,
+      callerName: users.name,
+      kind: channels.kind,
+      slug: workspaces.slug,
+    })
+    .from(calls)
+    .innerJoin(channels, eq(channels.id, calls.channelId))
+    .innerJoin(workspaces, eq(workspaces.id, calls.workspaceId))
+    .leftJoin(users, eq(users.id, calls.startedBy))
+    .where(and(eq(calls.id, callId), isNull(calls.endedAt)));
+  if (!call?.startedBy || call.kind !== 'direct') return null;
+  const callees = await db
+    .select({ userId: channelMembers.userId })
+    .from(channelMembers)
+    .innerJoin(users, eq(users.id, channelMembers.userId))
+    .where(
+      and(
+        eq(channelMembers.channelId, call.channelId),
+        eq(users.kind, 'human'),
+        ne(channelMembers.userId, call.startedBy),
+      ),
+    );
+  if (callees.length === 0) return null;
+  const caller = call.callerName ?? 'Someone';
+  return {
+    userIds: callees.map(({ userId }) => userId),
+    notification: {
+      title: caller,
+      body: 'Incoming call',
+      url: `/${call.slug}/c/${call.channelId}`,
+      tag: callId,
+    },
+    event: {
+      type: 'call',
+      workspaceId: call.workspaceId,
+      callId,
+      channelId: call.channelId,
+      caller: { id: call.startedBy, name: caller },
     },
   };
 }
@@ -94,14 +192,19 @@ export async function audienceOf(db: Database, messageId: string): Promise<Audie
   return { message, subject, userIds, mentionedIds };
 }
 
-type Subject = { title: string; url: string; tag: string; ownerIds: string[] };
+type Subject = { title: string; url: string; tag: string; ownerIds: string[]; about: About };
 
 const present = (ids: (string | null)[]) => ids.filter((id): id is string => id !== null);
 
 async function subjectOf(db: Database, message: NonNullable<Sent>): Promise<Subject | null> {
   if (message.kind === 'issue') {
     const [issue] = await db
-      .select({ title: issues.title, assigneeId: issues.assigneeId, creatorId: issues.creatorId })
+      .select({
+        id: issues.id,
+        title: issues.title,
+        assigneeId: issues.assigneeId,
+        creatorId: issues.creatorId,
+      })
       .from(issues)
       .where(eq(issues.channelId, message.channelId));
     if (!issue) return null;
@@ -110,6 +213,7 @@ async function subjectOf(db: Database, message: NonNullable<Sent>): Promise<Subj
       url: `/${message.slug}/issue/${message.channelName}`,
       tag: message.channelName!,
       ownerIds: present([issue.assigneeId, issue.creatorId]),
+      about: { issueId: issue.id, identifier: message.channelName!, title: issue.title },
     };
   }
   if (message.kind === 'document') {
@@ -123,6 +227,7 @@ async function subjectOf(db: Database, message: NonNullable<Sent>): Promise<Subj
       url: `/${message.slug}/doc/${document.id}?comments=open`,
       tag: document.id,
       ownerIds: present([document.creatorId]),
+      about: { documentId: document.id, title: document.title },
     };
   }
   return null;
@@ -219,26 +324,37 @@ async function visibleTo(db: Database, message: NonNullable<Sent>, candidates: s
   return rows.map(({ userId }) => userId);
 }
 
-async function describe(
-  db: Database,
+function describe(
   message: NonNullable<Sent>,
   subject: Subject | null,
-): Promise<DesktopNotification> {
+  text: string,
+): DesktopNotification {
   const author = message.authorName ?? 'Someone';
   if (subject)
-    return {
-      title: subject.title,
-      body: `${author}: ${await preview(db, message)}`,
-      url: subject.url,
-      tag: subject.tag,
-    };
+    return { title: subject.title, body: `${author}: ${text}`, url: subject.url, tag: subject.tag };
   const place = message.kind === 'direct' ? author : `#${message.channelName}`;
-  const text = await preview(db, message);
   return {
     title: message.threadId ? `Thread in ${place}` : place,
     body: message.kind === 'direct' && !message.threadId ? text : `${author}: ${text}`,
     url: `/${message.slug}/c/${message.channelId}${message.threadId ? `?thread=${message.threadId}` : ''}`,
     tag: message.threadId ?? message.channelId,
+  };
+}
+
+function eventOf(message: NonNullable<Sent>, subject: Subject | null, text: string): PushEvent {
+  const shared = {
+    workspaceId: message.workspaceId,
+    channelId: message.channelId,
+    threadId: message.threadId,
+    messageId: message.id,
+    author: { id: message.authorId, name: message.authorName ?? 'Someone' },
+    preview: text,
+  };
+  if (subject) return { type: 'comment', ...shared, ...subject.about };
+  return {
+    type: 'message',
+    ...shared,
+    channel: { name: message.channelName, kind: message.kind },
   };
 }
 

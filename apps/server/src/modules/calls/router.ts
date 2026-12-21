@@ -248,6 +248,7 @@ export const calls = {
       );
       await openRoom(context, callId, started);
       if (cardMessageId) notifyMessage(context, cardMessageId);
+      if (started && channel.kind === 'direct') void context.push.notifyCall(callId);
       return findCall(context.db, callId);
     }),
 

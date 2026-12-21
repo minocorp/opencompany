@@ -1,0 +1,57 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8a737b43-ae83-4970-adc9-4121da7bda86",
+  "prevIds": ["f83fed03-4ec9-4903-8b94-8975d8e88839"],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "push_purpose"],
+      "writes": [
+        "s|enum|public.push_purpose",
+        "n|enum|public.push_purpose",
+        "e|enum|public.push_purpose",
+        "n|type|public.push_purpose"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "push_subscriptions", "purpose"],
+      "writes": [
+        "s|col|public.push_subscriptions.purpose",
+        "n|col|public.push_subscriptions.purpose",
+        "e|col|public.push_subscriptions.purpose"
+      ],
+      "reads": ["n|tbl|public.push_subscriptions", "n|sch|public", "n|enum|public.push_purpose"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "push_purpose",
+        "values": ["alerts", "calls"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "push_subscriptions",
+        "name": "purpose",
+        "type": "push_purpose",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'alerts'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

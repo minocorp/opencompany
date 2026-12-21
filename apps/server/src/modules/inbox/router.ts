@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, isNull, lt, or } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, lt } from 'drizzle-orm';
 import { openapi } from '@orpc/openapi';
 import { z } from 'zod';
 import {
@@ -15,7 +15,7 @@ import { visibleTo } from '../channels/access.ts';
 import { identifierOf } from '../issues/model.ts';
 import { Message, messageColumns } from '../messages/model.ts';
 import { requireMember } from '../workspaces/access.ts';
-import { markNotificationsRead } from './model.ts';
+import { markNotificationsRead, unreadFor } from './model.ts';
 
 const InboxItem = z.object({
   id: z.uuid(),
@@ -126,11 +126,7 @@ export const inbox = {
           and(
             eq(table.userId, context.actor.id),
             eq(table.workspaceId, input.workspaceId),
-            isNull(table.readAt),
-            or(
-              isNull(table.messageId),
-              and(isNull(messages.deletedAt), visibleTo(context.actor.id)),
-            ),
+            unreadFor(context.actor.id),
           ),
         );
       return { count: row?.count ?? 0 };

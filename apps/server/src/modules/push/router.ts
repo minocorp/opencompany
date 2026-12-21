@@ -33,11 +33,23 @@ export const notifications = {
         method: 'POST',
         path: '/notifications/subscriptions',
         summary: 'Receive push notifications in this browser',
+        description:
+          'An `alerts` subscription, the default, gets notifications. A `calls` subscription gets only rings for direct calls, for apps that show incoming calls.',
       }),
     )
-    .input(z.object({ endpoint: Endpoint, keys: z.object({ p256dh: Key, auth: Key }) }))
+    .input(
+      z.object({
+        endpoint: Endpoint,
+        keys: z.object({ p256dh: Key, auth: Key }),
+        purpose: z.enum(['alerts', 'calls']).default('alerts'),
+      }),
+    )
     .handler(async ({ input, context }) => {
-      await context.push.subscribe(context.actor.id, { endpoint: input.endpoint, ...input.keys });
+      await context.push.subscribe(context.actor.id, {
+        endpoint: input.endpoint,
+        ...input.keys,
+        purpose: input.purpose,
+      });
     }),
 
   unsubscribe: human

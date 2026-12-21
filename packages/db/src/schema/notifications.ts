@@ -1,4 +1,4 @@
-import { boolean, check, index, snakeCase, text, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, index, pgEnum, snakeCase, text, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { messages } from './chat.ts';
 import { documents } from './documents.ts';
@@ -6,6 +6,8 @@ import { issues } from './issues.ts';
 import { workspaceRef } from './workspaces.ts';
 import { createdAt, id, timestamptz } from './columns.ts';
 import { userRef, users } from './identity.ts';
+
+export const pushPurpose = pgEnum('push_purpose', ['alerts', 'calls']);
 
 export const pushSubscriptions = snakeCase.table(
   'push_subscriptions',
@@ -15,6 +17,7 @@ export const pushSubscriptions = snakeCase.table(
     endpoint: text().notNull().unique(),
     p256dh: text().notNull(),
     auth: text().notNull(),
+    purpose: pushPurpose().notNull().default('alerts'),
     createdAt: createdAt(),
   },
   (table) => [index().on(table.userId)],

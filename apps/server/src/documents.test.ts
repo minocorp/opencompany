@@ -308,7 +308,10 @@ describe('documents', () => {
         keys: { p256dh: 'k', auth: 'a' },
       });
       const page = await alice.rpc.documents.create({ workspaceId, title: 'Roadmap' });
-      await bob.rpc.messages.send({ channelId: page.channelId, body: 'Looks good' });
+      const comment = await bob.rpc.messages.send({
+        channelId: page.channelId,
+        body: 'Looks good',
+      });
       const channels = await bob.rpc.channels.list({ workspaceId });
       expect(channels.some(({ id }) => id === page.channelId)).toBe(false);
       await vi.waitFor(() =>
@@ -319,6 +322,18 @@ describe('documents', () => {
         body: `${bob.name}: Looks good`,
         url: `/docs-co/doc/${page.id}?comments=open`,
         tag: page.id,
+        event: {
+          type: 'comment',
+          workspaceId,
+          channelId: page.channelId,
+          threadId: null,
+          messageId: comment.id,
+          author: { id: bob.id, name: bob.name },
+          preview: 'Looks good',
+          documentId: page.id,
+          title: 'Roadmap',
+        },
+        badge: (await alice.rpc.inbox.unreadCount({ workspaceId })).count,
       });
     });
   });

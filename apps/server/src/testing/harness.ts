@@ -32,7 +32,18 @@ export const json = (body: unknown) => ({
 
 type Sent = { to: string; subject: string; text: string; html: string };
 
-type Pushed = { endpoint: string; payload: { title: string; body: string; url: string } };
+type Pushed = {
+  endpoint: string;
+  payload: {
+    title: string;
+    body: string;
+    url: string;
+    tag: string;
+    event: Record<string, unknown>;
+    badge: number;
+  };
+  ttl: number | undefined;
+};
 
 export type Harness = Awaited<ReturnType<typeof createHarness>>;
 
@@ -72,8 +83,16 @@ export async function createHarness() {
     return new Response(null, { status: url.includes('fail') ? 500 : 204 });
   };
 
-  const send = async (subscription: { endpoint: string }, payload?: string | Buffer | null) => {
-    pushed.push({ endpoint: subscription.endpoint, payload: JSON.parse(String(payload)) });
+  const send = async (
+    subscription: { endpoint: string },
+    payload?: string | Buffer | null,
+    options?: { TTL?: number | undefined },
+  ) => {
+    pushed.push({
+      endpoint: subscription.endpoint,
+      payload: JSON.parse(String(payload)),
+      ttl: options?.TTL,
+    });
     return { statusCode: 201, body: '', headers: {} };
   };
   let accounts = 0;

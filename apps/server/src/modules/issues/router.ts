@@ -127,8 +127,9 @@ function notifyAssignment(
 ) {
   void context.announce.assignment(issueId, context.actor.id, previousAssigneeId);
   if (!assigneeId) return;
-  void context.push.notifyAssignment(issueId, context.actor.id);
-  void context.inbox.assignment(issueId, context.actor.id);
+  void context.inbox
+    .assignment(issueId, context.actor.id)
+    .then(() => context.push.notifyAssignment(issueId, context.actor.id));
 }
 
 export const issues = {
