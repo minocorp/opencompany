@@ -63,7 +63,7 @@ Swift 6, SwiftUI, iOS 26 이상. 외부 의존성은 GRDB 하나다.
 
 ### 푸시: Web Push 그대로, 중계는 minocorp
 
-셀프 호스팅 서버는 우리 APNs 키를 가질 수 없다. 그래서 `apps/push-relay`를 `push.minocorp.io`에 둔다.
+셀프 호스팅 서버는 우리 APNs 키를 가질 수 없다. 그래서 `apps/push-relay`를 `opencompany-push.minocorp.io`에 둔다.
 
 ```
 서버 ──Web Push(VAPID, aes128gcm)──▶ 중계 ──APNs──▶ NSE가 풀어서 보여 줌
